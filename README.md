@@ -49,3 +49,9 @@ com.saudi.salariesapp/
 ```
 
 يبني GitHub Actions ملف APK تلقائياً مع كل push (ملف `.github/workflows/android.yml`).
+
+---
+
+## مشاريع أخرى في هذا المستودع
+
+- [`x-ray-tracker/`](x-ray-tracker/README.md) — تطبيق X-Ray Tracker لتحليل ومراقبة حسابات ووسوم X (Expo + Node.js + Supabase).

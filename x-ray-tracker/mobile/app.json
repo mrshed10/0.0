@@ -1,0 +1,38 @@
+{
+  "expo": {
+    "name": "X-Ray Tracker",
+    "slug": "x-ray-tracker",
+    "scheme": "xraytracker",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.xraytracker.app"
+    },
+    "android": {
+      "package": "com.xraytracker.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#0F172A",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      ["expo-localization", { "supportsRTL": true, "forcesRTL": true }],
+      ["expo-notifications", { "color": "#1D9BF0" }],
+      "@react-native-community/datetimepicker"
+    ],
+    "extra": {
+      "apiUrl": "http://localhost:8080",
+      "eas": { "projectId": "" }
+    }
+  }
+}

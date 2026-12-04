@@ -1,0 +1,45 @@
+{
+  "provider": {
+    "twitterapi_io": {
+      "baseUrl": "https://api.twitterapi.io",
+      "timeoutMs": 20000,
+      "maxRetries": 2
+    }
+  },
+
+  "points": {
+    "dailyAllowance": 100,
+    "timezone": "Asia/Riyadh",
+    "costs": {
+      "hashtag_analyze": 10,
+      "follower_audit": 15,
+      "tweet_inspect": 5,
+      "monitor_add": 20,
+      "monitor_view": 0
+    }
+  },
+
+  "limits": {
+    "followerAuditSampleSize": 400,
+    "tweetInspectorMaxPages": 5,
+    "hashtagMaxSearchCalls": 30,
+    "monitorMaxAccountsPerDevice": 5,
+    "monitorMaxFollowingTracked": 2000
+  },
+
+  "followerAudit": {
+    "newAccountDays": 30,
+    "followRatioThreshold": 20,
+    "minFollowingForRatio": 200,
+    "inactiveDays": 180,
+    "fakeScoreThreshold": 3,
+    "weights": {
+      "defaultAvatar": 2,
+      "newAccount": 1,
+      "noTweets": 2,
+      "badFollowRatio": 2,
+      "emptyBio": 1,
+      "digitHeavyHandle": 1
+    }
+  }
+}
