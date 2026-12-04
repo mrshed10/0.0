@@ -3,6 +3,7 @@ import type { AccountSnapshot, MonitorEntry, MonitorEvent, PointsResult, Store, 
 
 /** Development store. Everything is lost on restart — configure Supabase for anything real. */
 export class MemoryStore implements Store {
+  readonly kind = 'memory';
   private devices = new Map<string, { pushToken: string | null; platform: string | null }>();
   private monitors = new Map<string, Map<string, { addedAt: string; lastSeenAt: string }>>(); // device -> username -> info
   private snapshots = new Map<string, AccountSnapshot>();

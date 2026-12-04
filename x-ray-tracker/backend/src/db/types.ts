@@ -41,6 +41,8 @@ export interface PointsResult {
 }
 
 export interface Store {
+  /** 'supabase' or 'memory' — reported by /health so a deployment can be checked from a browser. */
+  readonly kind: string;
   upsertDevice(deviceId: string, pushToken?: string | null, platform?: string | null): Promise<void>;
   getPushTokens(deviceIds: string[]): Promise<string[]>;
 

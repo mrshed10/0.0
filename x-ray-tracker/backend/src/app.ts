@@ -33,7 +33,7 @@ export function createApp(deps: { provider: DataProvider; store: Store; notifier
   const auditCache = new TtlCache<FollowerAuditResult>(6 * 3600_000);
 
   app.get('/health', (_req, res) => {
-    res.json({ ok: true, provider: provider.name });
+    res.json({ ok: true, provider: provider.name, store: store.kind });
   });
 
   const v1 = express.Router();

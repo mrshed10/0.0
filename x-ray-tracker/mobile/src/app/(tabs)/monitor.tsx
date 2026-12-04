@@ -17,8 +17,10 @@ export default function MonitorScreen() {
   const [saving, setSaving] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    setRefreshing(true);
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async (pulled = false) => {
+    if (pulled) setRefreshing(true);
     try {
       const r = await api.listMonitors();
       setItems(r.monitors);
@@ -28,6 +30,7 @@ export default function MonitorScreen() {
       setError(errorMessage(e));
     } finally {
       setRefreshing(false);
+      setLoading(false);
     }
   }, []);
 
@@ -63,7 +66,7 @@ export default function MonitorScreen() {
         data={items}
         keyExtractor={(m) => m.username}
         contentContainerStyle={ui.screen}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} />}
         ListHeaderComponent={
           <View style={{ gap: space.sm }}>
             <ErrorBox message={error} />
@@ -85,7 +88,7 @@ export default function MonitorScreen() {
             <Text style={{ color: colors.muted, fontSize: 18 }}>‹</Text>
           </Pressable>
         )}
-        ListEmptyComponent={!refreshing ? <Empty icon="📡" text="لا تراقب أي حساب بعد. اضغط + لإضافة حساب." /> : undefined}
+        ListEmptyComponent={!loading ? <Empty icon="📡" text="لا تراقب أي حساب بعد. اضغط + لإضافة حساب." /> : undefined}
         ListFooterComponent={items.length ? <Text style={[ui.muted, { textAlign: 'center', marginTop: space.md }]}>اضغط مطولاً على حساب لإيقاف مراقبته</Text> : undefined}
       />
 

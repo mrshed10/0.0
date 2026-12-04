@@ -3,6 +3,7 @@ import type { AccountSnapshot, MonitorEntry, MonitorEvent, PointsResult, Store, 
 
 /** Postgres-backed store. Schema: supabase/migrations/001_init.sql */
 export class SupabaseStore implements Store {
+  readonly kind = 'supabase';
   private db: SupabaseClient;
 
   constructor(url: string, serviceRoleKey: string) {

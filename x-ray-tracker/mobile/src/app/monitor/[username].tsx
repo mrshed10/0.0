@@ -23,8 +23,10 @@ export default function MonitorDetailScreen() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    setRefreshing(true);
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async (pulled = false) => {
+    if (pulled) setRefreshing(true);
     try {
       const d = await api.monitorDetail(username);
       setData(d);
@@ -35,6 +37,7 @@ export default function MonitorDetailScreen() {
       setError(errorMessage(e));
     } finally {
       setRefreshing(false);
+      setLoading(false);
     }
   }, [username]);
 
@@ -101,13 +104,13 @@ export default function MonitorDetailScreen() {
         keyExtractor={(e) => e.id}
         contentContainerStyle={ui.screen}
         ListHeaderComponent={header}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} />}
         ItemSeparatorComponent={() => <View style={{ height: space.sm }} />}
         renderItem={({ item }) => <EventRow e={item} />}
         onEndReached={more}
         onEndReachedThreshold={0.4}
         ListEmptyComponent={
-          !refreshing ? (
+          !loading ? (
             <Empty icon="⏳" text={tab === 'profile' ? 'تم حفظ اللقطة الأولى للحساب؛ أي تغيير على الملف الشخصي سيظهر هنا بعد الفحص التالي' : 'لم يُرصد نشاط متابعة بعد'} />
           ) : undefined
         }

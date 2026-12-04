@@ -35,5 +35,35 @@ export async function setApiUrl(url: string): Promise<string> {
   return u;
 }
 
+export type AppMode = 'server' | 'demo';
+const MODE_KEY = 'xray.mode';
+let mode: AppMode | null = null;
+const modeListeners = new Set<(m: AppMode) => void>();
+
+/**
+ * 'demo' runs entirely on the phone with fake data (no server needed).
+ * Default: demo when the build has no real server address baked in.
+ */
+export async function getMode(): Promise<AppMode> {
+  if (!mode) {
+    const saved = (await AsyncStorage.getItem(MODE_KEY)) as AppMode | null;
+    const savedUrl = await AsyncStorage.getItem(KEY);
+    const noServer = !savedUrl && /localhost|127\.0\.0\.1/.test(DEFAULT_API_URL);
+    mode = saved ?? (noServer ? 'demo' : 'server');
+  }
+  return mode;
+}
+
+export async function setMode(m: AppMode) {
+  mode = m;
+  await AsyncStorage.setItem(MODE_KEY, m);
+  modeListeners.forEach((l) => l(m));
+}
+
+export function onModeChange(l: (m: AppMode) => void) {
+  modeListeners.add(l);
+  return () => void modeListeners.delete(l);
+}
+
 export const EAS_PROJECT_ID: string | undefined =
   (Constants.expoConfig?.extra?.eas?.projectId as string | undefined) || undefined;

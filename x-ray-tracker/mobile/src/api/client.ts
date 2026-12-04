@@ -1,4 +1,4 @@
-import { getApiUrl } from '../config';
+import { getApiUrl, getMode } from '../config';
 import { getDeviceId } from '../lib/device';
 import type {
   FollowerAuditResult, HashtagAnalysis, InspectResult, MonitorDetail, MonitorEntry, Usage, XUser,
@@ -17,6 +17,9 @@ export function onPointsChange(l: Listener) {
   pointsListeners.add(l);
   return () => void pointsListeners.delete(l);
 }
+export function emitPoints(remaining: number, allowance: number) {
+  pointsListeners.forEach((l) => l(remaining, allowance));
+}
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const deviceId = await getDeviceId();
@@ -31,7 +34,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
   const remaining = res.headers.get('x-points-remaining');
   const allowance = res.headers.get('x-points-allowance');
-  if (remaining !== null && allowance !== null) pointsListeners.forEach((l) => l(Number(remaining), Number(allowance)));
+  if (remaining !== null && allowance !== null) emitPoints(Number(remaining), Number(allowance));
 
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new ApiError(res.status, body?.error ?? 'unknown_error', body);
@@ -58,7 +61,7 @@ export async function checkServer(url: string): Promise<{ ok: boolean; provider?
   }
 }
 
-export const api = {
+const serverApi = {
   registerDevice: (pushToken: string | null, platform: string) =>
     request<{ ok: true }>('/v1/devices', { method: 'POST', body: JSON.stringify({ pushToken, platform }) }),
   usage: () => request<Usage>('/v1/usage'),
@@ -79,6 +82,23 @@ export const api = {
   monitorDetail: (username: string, before?: string | null) =>
     request<MonitorDetail>(`/v1/monitors/${encodeURIComponent(username)}${qs({ before })}`),
 };
+
+export type Api = typeof serverApi;
+
+/**
+ * Every screen calls `api.*`. Each call is routed at call time to the real backend or,
+ * in demo mode, to the on-device demo engine (no server, fake data) — see ./demo.ts.
+ */
+export const api: Api = new Proxy({} as Api, {
+  get: (_t, key: keyof Api) =>
+    async (...args: any[]) => {
+      if ((await getMode()) === 'demo') {
+        const { demoApi } = await import('./demo');
+        return (demoApi as any)[key](...args);
+      }
+      return (serverApi as any)[key](...args);
+    },
+});
 
 const MESSAGES: Record<string, string> = {
   network_error: 'تعذّر الاتصال بالخادم. تحقق من الإنترنت أو من عنوان الخادم في الإعدادات ⚙️.',

@@ -4,5 +4,11 @@ import { ExpoNotifier } from '../lib/push.ts';
 import { createProvider } from '../providers/index.ts';
 import { runMonitorCycle } from '../services/monitor.ts';
 
-const r = await runMonitorCycle(createProvider(), createStore(), new ExpoNotifier());
+const store = createStore();
+if (store.kind !== 'supabase') {
+  console.error('monitor:once needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (the in-memory store has no monitors).');
+  process.exit(1);
+}
+const r = await runMonitorCycle(createProvider(), store, new ExpoNotifier());
 console.log(JSON.stringify(r));
+process.exit(0);

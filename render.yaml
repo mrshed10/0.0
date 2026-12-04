@@ -1,0 +1,28 @@
+# Render Blueprint for the X-Ray Tracker backend (x-ray-tracker/backend).
+# Render → New → Blueprint → pick this repository. See x-ray-tracker/DEPLOY.md.
+services:
+  - type: web
+    name: xray-tracker-api
+    runtime: node
+    plan: free
+    region: frankfurt
+    rootDir: x-ray-tracker/backend
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATA_PROVIDER
+        value: twitterapi_io
+      # Free instances sleep when idle, so the hourly check runs from GitHub Actions instead
+      # (.github/workflows/x-ray-tracker-monitor.yml). On a paid always-on plan you can set "7 * * * *".
+      - key: MONITOR_CRON
+        value: "off"
+      - key: TWITTERAPI_IO_KEY
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
