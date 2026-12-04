@@ -1,4 +1,4 @@
-import { API_URL } from '../config';
+import { getApiUrl } from '../config';
 import { getDeviceId } from '../lib/device';
 import type {
   FollowerAuditResult, HashtagAnalysis, InspectResult, MonitorDetail, MonitorEntry, Usage, XUser,
@@ -22,7 +22,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const deviceId = await getDeviceId();
   let res: Response;
   try {
-    res = await fetch(API_URL + path, {
+    res = await fetch((await getApiUrl()) + path, {
       ...init,
       headers: { 'Content-Type': 'application/json', 'X-Device-Id': deviceId, ...(init.headers ?? {}) },
     });
@@ -44,6 +44,19 @@ const qs = (params: Record<string, string | number | undefined | null>) => {
     .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`);
   return parts.length ? `?${parts.join('&')}` : '';
 };
+
+/** Used by the settings screen to test a server address before saving it. */
+export async function checkServer(url: string): Promise<{ ok: boolean; provider?: string }> {
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 8000);
+    const r = await fetch(url.replace(/\/+$/, '') + '/health', { signal: ctrl.signal }).finally(() => clearTimeout(timer));
+    const b = await r.json();
+    return { ok: !!b?.ok, provider: b?.provider };
+  } catch {
+    return { ok: false };
+  }
+}
 
 export const api = {
   registerDevice: (pushToken: string | null, platform: string) =>
@@ -68,7 +81,7 @@ export const api = {
 };
 
 const MESSAGES: Record<string, string> = {
-  network_error: 'تعذّر الاتصال بالخادم. تحقق من الإنترنت أو عنوان الخادم.',
+  network_error: 'تعذّر الاتصال بالخادم. تحقق من الإنترنت أو من عنوان الخادم في الإعدادات ⚙️.',
   daily_points_exhausted: 'انتهى رصيد نقاطك اليومي. يتجدد الرصيد غداً.',
   user_not_found: 'الحساب غير موجود أو موقوف.',
   not_found: 'لم يتم العثور على نتائج.',

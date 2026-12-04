@@ -41,6 +41,7 @@ export default function RootLayout() {
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="monitor/[username]" options={{ title: 'سجل التغييرات' }} />
+        <Stack.Screen name="settings" options={{ title: 'الإعدادات', presentation: 'modal' }} />
       </Stack>
     </>
   );

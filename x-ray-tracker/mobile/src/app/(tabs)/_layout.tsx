@@ -1,5 +1,6 @@
 import { Tabs } from 'expo-router/tabs';
-import { Text } from 'react-native';
+import { router } from 'expo-router';
+import { Pressable, Text } from 'react-native';
 import { PointsBadge } from '../../components/PointsBadge';
 import { colors } from '../../theme';
 
@@ -17,6 +18,11 @@ export default function TabsLayout() {
         headerTitleStyle: { fontWeight: '700' },
         sceneStyle: { backgroundColor: colors.bg },
         headerRight: () => <PointsBadge />,
+        headerLeft: () => (
+          <Pressable onPress={() => router.push('/settings')} hitSlop={10} style={{ marginHorizontal: 14 }} accessibilityLabel="الإعدادات">
+            <Text style={{ fontSize: 20 }}>⚙️</Text>
+          </Pressable>
+        ),
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'محلل الهاشتاق', tabBarLabel: 'الهاشتاق', tabBarIcon: icon('#️⃣') }} />
