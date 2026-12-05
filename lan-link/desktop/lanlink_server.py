@@ -5,8 +5,10 @@ LanLink Desktop Host — برنامج الكمبيوتر.
 يعمل كخادم محلي على الشبكة (Wi-Fi/LAN) بدون أي خادم خارجي:
   * HTTP/REST + JSON على منفذ قابل للتخصيص (افتراضي 8765) لتطبيق الهاتف.
   * UDP على المنفذ 8766 للرد على طلبات الاكتشاف التلقائي من الهاتف.
-  * لوحة تحكم محلية (http://127.0.0.1:<port>/) تعرض عنوان IP ورمز الاقتران
-    وحالة الاتصال والسجل والملفات المستلمة، ولا تُفتح إلا من نفس الجهاز.
+  * يستمع على كل الواجهات (0.0.0.0): Wi-Fi، Ethernet، نقطة الاتصال، و USB (adb reverse).
+  * جسر بلوتوث (SPP/RFCOMM) اختياري يمرر نفس الـ API.
+  * لوحة تحكم محلية تعرض كل عناوين IP مع اسم المحول، رمز QR للاقتران، حالة جدار الحماية،
+    والاتصال عبر USB/بلوتوث. لا تُفتح إلا من نفس الجهاز ومع مفتاح سري.
 
 يعتمد على مكتبة Python القياسية فقط (Python 3.9+). التشغيل:
     python lanlink_server.py [--port 8765] [--data-dir ~/LanLink] [--name "مكتبي"]
@@ -34,7 +36,13 @@ from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-VERSION = "1.0.0"
+import firewall
+import netinfo
+import qrgen
+from bt_bridge import BluetoothBridge
+from usb_adb import AdbManager
+
+VERSION = "1.1.0"
 PROTOCOL = 1
 APP_ID = "lanlink"
 DEFAULT_PORT = 8765
@@ -51,6 +59,7 @@ MAX_FILE_BYTES = 4 * 1024 ** 3   # 4 GB
 MAX_EVENTS = 500
 MAX_OUTBOX = 500
 LONG_POLL_MAX = 25.0
+TRANSPORT_LABELS = {"wifi": "Wi-Fi", "usb": "USB", "bluetooth": "البلوتوث"}
 
 
 # ---------------------------------------------------------------- utilities
@@ -77,27 +86,6 @@ def console(text: str) -> None:
 
 def now() -> float:
     return time.time()
-
-
-def local_ipv4_addresses() -> list[str]:
-    """عناوين IPv4 المحلية للجهاز، الأرجح (واجهة المسار الافتراضي) أولاً."""
-    found: list[str] = []
-    try:
-        # لا تُرسل أي حزمة فعلياً؛ فقط نسأل النظام عن الواجهة التي سيستخدمها.
-        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
-            s.connect(("10.255.255.255", 1))
-            found.append(s.getsockname()[0])
-    except OSError:
-        pass
-    try:
-        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
-            ip = info[4][0]
-            if ip not in found:
-                found.append(ip)
-    except OSError:
-        pass
-    usable = [ip for ip in found if not ip.startswith("127.")]
-    return usable or ["127.0.0.1"]
 
 
 _FORBIDDEN = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
@@ -162,6 +150,19 @@ class HostState:
                 cfg = {}
         self.name = name or cfg.get("name") or socket.gethostname()
         self.pair_code = cfg.get("pair_code") or self._new_code()
+        # معرّف ثابت للكمبيوتر: يتيح للهاتف إيجاده مجدداً لو تغيّر عنوان IP (DHCP)
+        self.server_id = cfg.get("server_id") or secrets.token_hex(6)
+        self.dashboard_key = cfg.get("dashboard_key") or secrets.token_urlsafe(18)
+        self.preferred_ip: str | None = cfg.get("preferred_ip")
+        self.usb_enabled = bool(cfg.get("usb_enabled", False))
+        self.bt_target: str | None = cfg.get("bt_target")
+        self.net: dict = {"interfaces": [], "excluded": []}
+        self.net_checked = 0.0
+        self.firewall: dict = {"supported": sys.platform == "win32", "ok": None, "problems": [], "checking": True}
+        self.discovery_hits: dict[str, float] = {}   # IP الهاتف -> آخر طلب اكتشاف UDP
+        self.tcp_seen: dict[str, float] = {}         # IP -> آخر طلب TCP على /api
+        self.adb: AdbManager | None = None
+        self.bt: BluetoothBridge | None = None
         # token -> {"id", "name", "paired_at"}
         self.devices: dict[str, dict] = cfg.get("devices", {})
         # بيانات حية غير محفوظة: id -> {...}
@@ -177,7 +178,9 @@ class HostState:
         return f"{secrets.randbelow(10**6):06d}"
 
     def _save(self) -> None:
-        data = {"name": self.name, "port": self.port, "pair_code": self.pair_code, "devices": self.devices}
+        data = {"name": self.name, "port": self.port, "pair_code": self.pair_code, "server_id": self.server_id,
+                "dashboard_key": self.dashboard_key, "preferred_ip": self.preferred_ip,
+                "usb_enabled": self.usb_enabled, "bt_target": self.bt_target, "devices": self.devices}
         tmp = self.config_path.with_suffix(".tmp")
         tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), "utf-8")
         os.replace(tmp, self.config_path)
@@ -224,15 +227,20 @@ class HostState:
                 raise ApiError(401, "UNAUTHORIZED", "الجهاز غير مقترن أو أُلغي اقترانه. أعد الاقتران برمز جديد.")
             return dev
 
-    def touch(self, dev: dict, address: str, latency_ms: float | None) -> None:
+    def touch(self, dev: dict, address: str, latency_ms: float | None, transport: str = "wifi") -> None:
         with self.lock:
             live = self.live.setdefault(dev["id"], {"first_seen": now()})
             was = self._status_of(live)
-            live.update(last_seen=now(), address=address)
+            changed = live.get("transport") not in (None, transport)
+            live.update(last_seen=now(), address=address, transport=transport)
             if latency_ms is not None and 0 <= latency_ms < 60000:
                 live["latency_ms"] = round(latency_ms, 1)
+        label = TRANSPORT_LABELS.get(transport, transport)
         if was != "connected":
-            self.log("status", "متصل" if was == "disconnected" else "عاد الاتصال بعد انقطاع مؤقت", dev["name"])
+            self.log("status", ("متصل" if was == "disconnected" else "عاد الاتصال بعد انقطاع مؤقت") + f" عبر {label}",
+                     dev["name"])
+        elif changed:
+            self.log("status", f"تحوّل الاتصال إلى {label}", dev["name"])
 
     def revoke(self, dev_id: str) -> bool:
         with self.lock:
@@ -251,6 +259,71 @@ class HostState:
             self._save()
         self.log("pair", "تم توليد رمز اقتران جديد")
         return self.pair_code
+
+    # -- network addresses
+    def refresh_network(self, force: bool = False) -> dict:
+        if force or now() - self.net_checked > 20:
+            net = netinfo.scan()
+            with self.lock:
+                self.net, self.net_checked = net, now()
+        return self.net
+
+    def usable_ips(self) -> list[str]:
+        return [i["ip"] for i in self.net["interfaces"] if i["kind"] not in ("virtual", "vpn")]
+
+    def primary_ip(self) -> str | None:
+        ifaces = self.net["interfaces"]
+        ips = [i["ip"] for i in ifaces]
+        if self.preferred_ip in ips:
+            return self.preferred_ip
+        rec = next((i["ip"] for i in ifaces if i["recommended"]), None)
+        return rec or (ips[0] if ips else None)
+
+    def select_ip(self, ip: str | None) -> None:
+        with self.lock:
+            self.preferred_ip = ip or None
+            self._save()
+        self.log("network", f"اختيار العنوان {ip} لعرضه للهاتف" if ip else "العودة للاختيار التلقائي للعنوان")
+
+    def pair_uri(self) -> str | None:
+        ip = self.primary_ip()
+        if not ip:
+            return None
+        alt = [x for x in self.usable_ips() if x != ip][:4]
+        q = {"v": "1", "h": ip, "p": str(self.port), "c": self.pair_code, "id": self.server_id}
+        if alt:
+            q["alt"] = ",".join(alt)
+        name = urllib.parse.quote(self.name, safe="")
+        uri = "lanlink://pair?" + urllib.parse.urlencode(q, safe=",")
+        return uri + (f"&n={name}" if len(name) <= 48 else "")
+
+    def note_discovery(self, ip: str) -> None:
+        with self.lock:
+            self.discovery_hits[ip] = now()
+
+    def note_tcp(self, ip: str) -> None:
+        if ip not in ("127.0.0.1", "::1"):
+            with self.lock:
+                self.tcp_seen[ip] = now()
+
+    def hints(self) -> list[str]:
+        """تشخيص تلقائي من جهة الكمبيوتر."""
+        out = []
+        t = now()
+        for ip, ts in self.discovery_hits.items():
+            if t - ts < 120 and self.tcp_seen.get(ip, 0) < ts - 5:
+                out.append(f"الهاتف ({ip}) يجد الكمبيوتر عبر الاكتشاف (UDP) لكن اتصال TCP على المنفذ {self.port} "
+                           "لا يصل: غالباً جدار الحماية يحجبه. اضغط \"إصلاح جدار الحماية\".")
+        if not self.net["interfaces"]:
+            out.append("لم يُعثر على أي شبكة محلية صالحة. تأكد أن الكمبيوتر متصل بـ Wi-Fi أو كابل.")
+        elif not any(i["recommended"] for i in self.net["interfaces"]):
+            out.append("كل العناوين المتاحة افتراضية أو VPN. اتصل بشبكة Wi-Fi الحقيقية أو استخدم USB.")
+        for e in self.net["excluded"]:
+            if e["ip"].startswith("169.254."):
+                out.append(f"المحول \"{e['name']}\" بعنوان {e['ip']} (APIPA): لم يحصل على عنوان من الراوتر — تم تجاهله.")
+        if self.firewall.get("problems") and self.firewall.get("ok") is False:
+            out.append("جدار حماية ويندوز قد يمنع الهاتف من الاتصال (التفاصيل في بطاقة جدار الحماية).")
+        return out
 
     # -- status
     @staticmethod
@@ -273,6 +346,7 @@ class HostState:
                     "id": dev["id"], "name": dev["name"],
                     "status": self._status_of(live),
                     "address": live.get("address"),
+                    "transport": live.get("transport"),
                     "latencyMs": live.get("latency_ms"),
                     "lastSeen": live.get("last_seen"),
                 })
@@ -282,8 +356,13 @@ class HostState:
             files = sorted(self.files_dir.iterdir(), key=lambda p: p.stat().st_mtime, reverse=True)[:30] \
                 if self.files_dir.exists() else []
             return {
-                "name": self.name, "version": VERSION, "port": self.port,
-                "addresses": local_ipv4_addresses(), "pairCode": self.pair_code,
+                "name": self.name, "version": VERSION, "port": self.port, "serverId": self.server_id,
+                "listen": "0.0.0.0", "interfaces": self.net["interfaces"], "excluded": self.net["excluded"],
+                "primaryIp": self.primary_ip(), "preferredIp": self.preferred_ip,
+                "addresses": self.usable_ips(), "pairCode": self.pair_code, "pairUri": self.pair_uri(),
+                "firewall": self.firewall, "hints": self.hints(),
+                "usb": self.adb.status() if self.adb else None,
+                "bluetooth": self.bt.status() if self.bt else None,
                 "overall": overall, "devices": devices, "events": self.events[-150:],
                 "outbox": self.outbox[-50:], "dataDir": str(self.data_dir),
                 "files": [{"name": p.name, "size": p.stat().st_size} for p in files if p.is_file()],
@@ -366,6 +445,24 @@ class Handler(BaseHTTPRequestHandler):
     def is_local(self) -> bool:
         return self.client_ip in ("127.0.0.1", "::1", "::ffff:127.0.0.1")
 
+    def transport(self) -> str:
+        """الطلبات من 127.0.0.1 على مسارات /api تأتي إما من جسر البلوتوث أو من adb reverse (USB)."""
+        if not self.is_local():
+            return "wifi"
+        return "bluetooth" if self.headers.get("X-LanLink-Via") == "bluetooth" else "usb"
+
+    def cookie(self, name: str) -> str | None:
+        for part in (self.headers.get("Cookie") or "").split(";"):
+            k, _, v = part.strip().partition("=")
+            if k == name:
+                return v
+        return None
+
+    def has_dashboard_key(self) -> bool:
+        key = self.state.dashboard_key
+        given = self.headers.get("X-Dashboard-Key") or self.cookie("llk") or ""
+        return secrets.compare_digest(given, key)
+
     def send_json(self, status: int, payload: dict) -> None:
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
@@ -400,18 +497,25 @@ class Handler(BaseHTTPRequestHandler):
             latency = float(lat) if lat else None
         except ValueError:
             latency = None
-        self.state.touch(dev, self.client_ip, latency)
+        transport = self.transport()
+        address = self.client_ip if transport == "wifi" else TRANSPORT_LABELS[transport]
+        self.state.touch(dev, address, latency, transport)
         return dev
 
     def require_local(self) -> None:
+        # من نفس الجهاز فقط + مفتاح سري: يمنع تطبيقات الهاتف (عبر USB) ومواقع الويب من التحكم باللوحة
         if not self.is_local():
             raise ApiError(403, "LOCAL_ONLY", "لوحة التحكم متاحة من جهاز الكمبيوتر نفسه فقط.")
+        if not self.has_dashboard_key():
+            raise ApiError(403, "DASHBOARD_KEY", "افتح لوحة التحكم من الرابط الظاهر في نافذة البرنامج.")
 
     def dispatch(self, method: str) -> None:
         parsed = urllib.parse.urlparse(self.path)
         route = (method, parsed.path.rstrip("/") or "/")
         query = urllib.parse.parse_qs(parsed.query)
         handler = ROUTES.get(route)
+        if route[1].startswith("/api/"):
+            self.state.note_tcp(self.client_ip)
         try:
             if handler is None:
                 if any(r[1] == route[1] for r in ROUTES):
@@ -450,7 +554,8 @@ class Handler(BaseHTTPRequestHandler):
     # ------------------------------------------------ public API (phone)
     def api_info(self, q):
         self.send_json(200, {"ok": True, "app": APP_ID, "protocol": PROTOCOL, "version": VERSION,
-                             "name": self.state.name, "requiresPairing": True})
+                             "name": self.state.name, "id": self.state.server_id, "port": self.state.port,
+                             "addresses": self.state.usable_ips(), "requiresPairing": True})
 
     def api_pair(self, q):
         data = self.read_json()
@@ -532,14 +637,28 @@ class Handler(BaseHTTPRequestHandler):
 
     # ------------------------------------------------ local dashboard
     def local_page(self, q):
-        self.require_local()
-        try:
-            body = DASHBOARD_FILE.read_bytes()
-        except OSError:
-            body = "<h1>dashboard.html مفقود</h1>".encode("utf-8")
-        self.send_response(200)
+        if not self.is_local():
+            raise ApiError(403, "LOCAL_ONLY", "لوحة التحكم متاحة من جهاز الكمبيوتر نفسه فقط.")
+        key = (q.get("k") or [""])[0]
+        set_cookie = bool(key) and secrets.compare_digest(key, self.state.dashboard_key)
+        if not (set_cookie or self.has_dashboard_key()):
+            body = ("<html dir=rtl><meta charset=utf-8><body style='font-family:sans-serif;padding:40px'>"
+                    "<h2>LanLink</h2><p>لأمانك، افتح لوحة التحكم من الرابط الظاهر في نافذة البرنامج "
+                    "(يحتوي مفتاحاً سرياً)، أو أعد تشغيل البرنامج ليفتحها تلقائياً.</p></body></html>").encode("utf-8")
+            status = 403
+        else:
+            status = 200
+            try:
+                body = DASHBOARD_FILE.read_bytes()
+            except OSError:
+                body = "<h1>dashboard.html مفقود</h1>".encode("utf-8")
+        self.send_response(status)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Referrer-Policy", "no-referrer")
+        if set_cookie:
+            self.send_header("Set-Cookie", f"llk={self.state.dashboard_key}; Path=/; HttpOnly; SameSite=Strict")
         self.end_headers()
         self.wfile.write(body)
 
@@ -570,6 +689,75 @@ class Handler(BaseHTTPRequestHandler):
         open_path(self.state.files_dir)
         self.send_json(200, {"ok": True})
 
+    def local_select_ip(self, q):
+        self.require_local()
+        ip = self.read_json().get("ip")
+        if ip and ip not in [i["ip"] for i in self.state.net["interfaces"]]:
+            raise ApiError(400, "BAD_REQUEST", "العنوان غير موجود في قائمة عناوين هذا الكمبيوتر.")
+        self.state.select_ip(ip)
+        self.send_json(200, {"ok": True, "primaryIp": self.state.primary_ip()})
+
+    def local_refresh_net(self, q):
+        self.require_local()
+        self.state.refresh_network(force=True)
+        self.send_json(200, {"ok": True, "interfaces": self.state.net["interfaces"]})
+
+    def local_qr(self, q):
+        self.require_local()
+        uri = self.state.pair_uri()
+        if not uri:
+            raise ApiError(404, "NO_ADDRESS", "لا يوجد عنوان شبكة صالح لعرضه في رمز QR.")
+        body = qrgen.to_svg(uri, scale=6).encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "image/svg+xml")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def local_firewall_check(self, q):
+        self.require_local()
+        self.send_json(200, {"ok": True, "firewall": refresh_firewall(self.state)})
+
+    def local_firewall_fix(self, q):
+        self.require_local()
+        ok, msg = firewall.fix(sys.executable, self.state.port, DISCOVERY_PORT)
+        self.state.log("firewall" if ok else "warning", msg)
+        result = refresh_firewall(self.state)
+        self.send_json(200, {"ok": True, "applied": ok, "message": msg, "firewall": result})
+
+    def local_usb(self, q):
+        self.require_local()
+        data = self.read_json()
+        adb = self.state.adb
+        if "adbPath" in data and adb:
+            adb.adb_path = str(data["adbPath"]).strip().strip('"') or None
+        if "enabled" in data and adb:
+            self.state.usb_enabled = bool(data["enabled"])
+            with self.state.lock:
+                self.state._save()
+            adb.set_enabled(self.state.usb_enabled)
+            self.state.log("usb", "تفعيل وضع USB" if self.state.usb_enabled else "إيقاف وضع USB")
+        self.send_json(200, {"ok": True, "usb": adb.status() if adb else None})
+
+    def local_bluetooth(self, q):
+        self.require_local()
+        target = self.read_json().get("target")
+        target = str(target).strip() if target else None
+        bt = self.state.bt
+        if bt:
+            bt.start(target)
+        self.state.bt_target = target
+        with self.state.lock:
+            self.state._save()
+        self.state.log("bluetooth", f"تفعيل جسر البلوتوث على {target}" if target else "إيقاف جسر البلوتوث")
+        self.send_json(200, {"ok": True, "bluetooth": bt.status() if bt else None})
+
+
+def refresh_firewall(state: HostState) -> dict:
+    state.firewall = {**firewall.check(sys.executable, state.port, DISCOVERY_PORT), "checkedAt": now()}
+    return state.firewall
+
 
 ROUTES = {
     ("GET", "/api/info"): Handler.api_info,
@@ -585,6 +773,13 @@ ROUTES = {
     ("POST", "/local/pair-code"): Handler.local_new_code,
     ("POST", "/local/revoke"): Handler.local_revoke,
     ("POST", "/local/open-folder"): Handler.local_open_folder,
+    ("POST", "/local/select-ip"): Handler.local_select_ip,
+    ("POST", "/local/refresh-net"): Handler.local_refresh_net,
+    ("GET", "/local/qr.svg"): Handler.local_qr,
+    ("POST", "/local/firewall/check"): Handler.local_firewall_check,
+    ("POST", "/local/firewall/fix"): Handler.local_firewall_fix,
+    ("POST", "/local/usb"): Handler.local_usb,
+    ("POST", "/local/bluetooth"): Handler.local_bluetooth,
 }
 
 
@@ -614,8 +809,10 @@ class DiscoveryResponder(threading.Thread):
                 return
             if data.strip() != DISCOVERY_MAGIC:
                 continue
+            self.state.note_discovery(addr[0])
             reply = json.dumps({"app": APP_ID, "protocol": PROTOCOL, "name": self.state.name,
-                                "port": self.state.port, "version": VERSION}, ensure_ascii=False)
+                                "id": self.state.server_id, "port": self.state.port, "version": VERSION,
+                                "addresses": self.state.usable_ips()}, ensure_ascii=False)
             try:
                 self.sock.sendto(reply.encode("utf-8"), addr)
             except OSError:
@@ -630,7 +827,36 @@ def build_server(port: int, data_dir: Path, name: str | None, host: str = "0.0.0
     httpd = ThreadingHTTPServer((host, port), handler)
     httpd.daemon_threads = True
     state.port = httpd.server_address[1]  # لو طُلب المنفذ 0 (اختبارات)
+    state.refresh_network(force=True)
+    state.adb = AdbManager(state.port, lambda kind, text, dev=None: state.log(kind, text, dev),
+                           extra_dirs=[state.data_dir])
+    state.bt = BluetoothBridge(state.port, lambda kind, text: state.log(kind, text))
     return httpd, state
+
+
+class BackgroundChecks(threading.Thread):
+    """تحديث قائمة الشبكات (كل 20 ث) وحالة جدار الحماية (كل دقيقتين) دون إبطاء اللوحة."""
+
+    def __init__(self, state: HostState):
+        super().__init__(daemon=True, name="checks")
+        self.state = state
+
+    def run(self) -> None:
+        last_fw = 0.0
+        last_ips: list[str] = self.state.usable_ips()
+        while True:
+            try:
+                self.state.refresh_network(force=True)
+                ips = self.state.usable_ips()
+                if ips != last_ips:
+                    self.state.log("network", "تغيّرت عناوين الشبكة: " + (", ".join(ips) or "لا يوجد"))
+                    last_ips = ips
+                if now() - last_fw > 120:
+                    refresh_firewall(self.state)
+                    last_fw = now()
+            except Exception as e:  # noqa: BLE001
+                self.state.log("warning", f"فشل فحص الشبكة: {e}")
+            time.sleep(20)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -663,22 +889,33 @@ def main(argv: list[str] | None = None) -> int:
 
     if not a.no_discovery:
         DiscoveryResponder(state).start()
+    BackgroundChecks(state).start()
+    if state.usb_enabled and state.adb:
+        state.adb.set_enabled(True)
+    if state.bt_target and state.bt:
+        state.bt.start(state.bt_target)
 
-    ips = state.snapshot()["addresses"]
+    dashboard = f"http://127.0.0.1:{state.port}/?k={state.dashboard_key}"
+    lines = []
+    for i in state.net["interfaces"]:
+        tag = "  ← موصى به" if i["recommended"] else ("  (افتراضي)" if i["kind"] in ("virtual", "vpn") else "")
+        lines.append(f"      {i['ip']}:{state.port}   [{i['name']}]{tag}")
+    for e in state.net["excluded"]:
+        lines.append(f"      ✗ {e['ip']}  [{e['name']}] {e['reason']}")
     banner = "\n".join([
-        "=" * 56,
+        "=" * 64,
         f"  LanLink {VERSION} — {state.name}",
-        "  أدخل في الهاتف أحد العناوين التالية:",
-        *[f"      {ip}:{state.port}" for ip in ips],
+        f"  يستمع على كل الواجهات 0.0.0.0:{state.port}. عناوين هذا الكمبيوتر:",
+        *(lines or ["      (لا توجد شبكة محلية — استخدم USB أو البلوتوث)"]),
         f"  رمز الاقتران: {state.pair_code}",
-        f"  لوحة التحكم:  http://127.0.0.1:{state.port}/",
+        f"  لوحة التحكم:  {dashboard}",
         f"  الملفات:      {state.files_dir}",
-        "=" * 56,
+        "=" * 64,
     ])
     console(banner)
-    state.log("server", f"بدأ الاستماع على المنفذ {state.port}")
+    state.log("server", f"بدأ الاستماع على 0.0.0.0:{state.port}")
     if not a.no_browser:
-        threading.Timer(0.8, lambda: webbrowser.open(f"http://127.0.0.1:{state.port}/")).start()
+        threading.Timer(0.8, lambda: webbrowser.open(dashboard)).start()
     try:
         httpd.serve_forever(poll_interval=0.5)
     except KeyboardInterrupt:

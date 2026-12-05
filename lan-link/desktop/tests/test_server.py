@@ -30,6 +30,8 @@ class ServerTest(unittest.TestCase):
     def req(self, method, path, body=None, token=None, headers=None, raw=None):
         conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
         h = dict(headers or {})
+        if path.startswith("/local/") and "X-Dashboard-Key" not in h:
+            h["X-Dashboard-Key"] = self.state.dashboard_key
         if token:
             h["Authorization"] = f"Bearer {token}"
         data = raw
@@ -132,10 +134,22 @@ class ServerTest(unittest.TestCase):
 
     def test_dashboard_and_errors(self):
         conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
-        conn.request("GET", "/")
+        conn.request("GET", "/")                     # بدون مفتاح: مرفوض
+        r = conn.getresponse()
+        r.read()
+        self.assertEqual(r.status, 403)
+        conn.request("GET", f"/?k={self.state.dashboard_key}")
         r = conn.getresponse()
         self.assertEqual(r.status, 200)
         self.assertIn("LanLink", r.read().decode())
+        cookie = r.getheader("Set-Cookie").split(";")[0]
+        conn.request("GET", "/local/state", headers={"Cookie": cookie})   # الكوكي يكفي بعدها
+        r = conn.getresponse()
+        self.assertEqual(r.status, 200)
+        r.read()
+        conn.close()
+        status, data = self.req("GET", "/local/state", headers={"X-Dashboard-Key": "wrong"})
+        self.assertEqual(data["error"]["code"], "DASHBOARD_KEY")
         status, data = self.req("GET", "/nope")
         self.assertEqual(status, 404)
         status, data = self.req("GET", "/api/messages")
@@ -163,6 +177,99 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(srv.safe_filename("..%2F..%2Fetc%2Fpasswd"), "passwd")
         self.assertEqual(srv.safe_filename('a<b>:c?.txt'), "a_b__c_.txt")
         self.assertEqual(srv.safe_filename(""), "file")
+
+
+class ServerV11Test(ServerTest):
+    """ميزات الإصدار 1.1: معرّف الخادم، رابط QR، النقل عبر USB/البلوتوث، التشخيص."""
+
+    def test_info_has_id_and_addresses(self):
+        status, data = self.req("GET", "/api/info")
+        self.assertEqual(data["id"], self.state.server_id)
+        self.assertEqual(data["port"], self.port)
+        self.assertIsInstance(data["addresses"], list)
+
+    def test_server_id_and_key_persist(self):
+        cfg = json.loads((Path(self.tmp.name) / "config.json").read_text("utf-8"))
+        self.assertEqual(cfg["server_id"], self.state.server_id)
+        self.assertEqual(cfg["dashboard_key"], self.state.dashboard_key)
+
+    def test_pair_uri_and_qr(self):
+        self.state.net = {"interfaces": [
+            {"ip": "192.168.9.15", "kind": "wifi", "recommended": True},
+            {"ip": "192.168.137.1", "kind": "hotspot", "recommended": False},
+            {"ip": "172.25.80.1", "kind": "virtual", "recommended": False}], "excluded": []}
+        uri = self.state.pair_uri()
+        q = urllib.parse.parse_qs(urllib.parse.urlparse(uri).query)
+        self.assertTrue(uri.startswith("lanlink://pair?"))
+        self.assertEqual(q["h"], ["192.168.9.15"])
+        self.assertEqual(q["c"], [self.state.pair_code])
+        self.assertEqual(q["alt"], ["192.168.137.1"])          # الافتراضي لا يُرسل للهاتف
+        self.state.select_ip("192.168.137.1")
+        self.assertIn("h=192.168.137.1", self.state.pair_uri())
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+        conn.request("GET", "/local/qr.svg", headers={"X-Dashboard-Key": self.state.dashboard_key})
+        r = conn.getresponse()
+        self.assertEqual(r.status, 200)
+        self.assertTrue(r.read().startswith(b"<svg"))
+        conn.close()
+        status, data = self.req("POST", "/local/select-ip", {"ip": "8.8.8.8"})
+        self.assertEqual(status, 400)
+
+    def test_transport_labels(self):
+        token = self.pair()
+        self.req("GET", "/api/ping", token=token)
+        self.assertEqual(self.state.snapshot()["devices"][0]["transport"], "usb")   # 127.0.0.1 بدون ترويسة
+        self.req("GET", "/api/ping", token=token, headers={"X-LanLink-Via": "bluetooth"})
+        dev = self.state.snapshot()["devices"][0]
+        self.assertEqual(dev["transport"], "bluetooth")
+        self.assertEqual(dev["address"], "البلوتوث")
+
+    def test_bluetooth_frames_end_to_end(self):
+        """إطارات البلوتوث عبر زوج مقابس (بديل عن قناة RFCOMM الحقيقية)."""
+        import base64
+        from bt_bridge import FrameServer
+        token = self.pair()
+        a, b = socket.socketpair()
+        srv = FrameServer(self.port)
+
+        def rd(n):
+            d = b.recv(n)
+            return d if d else None
+        threading.Thread(target=srv.serve, args=(rd, b.sendall), daemon=True).start()
+        f = a.makefile("rwb")
+
+        def call(i, m, p, body=b"", headers=None):
+            frame = {"i": i, "m": m, "p": p, "h": {"Authorization": f"Bearer {token}", **(headers or {})},
+                     "b": base64.b64encode(body).decode()}
+            f.write((json.dumps(frame) + "\n").encode())
+            f.flush()
+            resp = json.loads(f.readline())
+            self.assertEqual(resp["i"], i)
+            return resp["s"], json.loads(base64.b64decode(resp["b"]) or b"{}")
+
+        f.write(b"garbage from an old connection\n{\"t\":\"ping\"}\n")
+        f.flush()
+        self.assertEqual(json.loads(f.readline()), {"t": "pong"})
+        s, d = call(1, "GET", "/api/ping")
+        self.assertEqual(s, 200)
+        s, d = call(2, "POST", "/api/messages", json.dumps({"text": "عبر البلوتوث"}).encode(),
+                    {"Content-Type": "application/json"})
+        self.assertEqual(s, 200)
+        s, d = call(3, "PUT", "/api/files", b"x" * 5000, {"X-File-Name": "bt.bin"})
+        self.assertEqual((s, d["size"]), (200, 5000))
+        s, d = call(4, "GET", "/local/state")                  # اللوحة ممنوعة عبر الجسر
+        self.assertEqual(s, 403)
+        self.assertEqual(self.state.snapshot()["devices"][0]["transport"], "bluetooth")
+        a.close()
+        b.close()
+
+    def test_discovery_without_tcp_hint(self):
+        self.state.note_discovery("192.168.9.33")
+        hints = " ".join(self.state.hints())
+        self.assertIn("192.168.9.33", hints)
+        self.state.discovery_hits["192.168.9.33"] -= 10
+        self.state.note_tcp("192.168.9.33")
+        self.assertNotIn("192.168.9.33", " ".join(self.state.hints()))
 
 
 def _free_udp_port():
