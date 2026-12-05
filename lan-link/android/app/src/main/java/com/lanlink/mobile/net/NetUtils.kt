@@ -55,6 +55,13 @@ object NetUtils {
         return (1..254).map { formatIpv4(base or it) }.filter { it != phoneIp }
     }
 
+    /** نص نطاق الفحص للعرض، مثل "192.168.9.1 – 192.168.9.254". */
+    fun scanRangeLabel(phoneIp: String?): String? {
+        val v = phoneIp?.let(::parseIpv4) ?: return null
+        val base = v and -256
+        return "${formatIpv4(base or 1)} – ${formatIpv4(base or 254)}"
+    }
+
     /** تأخير إعادة المحاولة: 1، 2، 4، 8 ثم 10 ثوانٍ كحد أقصى. */
     fun backoffMillis(attempt: Int): Long {
         val exp = (attempt - 1).coerceIn(0, 4)

@@ -17,9 +17,11 @@ data class NetworkInfo(
     val isCellularOnly: Boolean = false,
     val phoneIp: String? = null,
     val prefix: Int? = null,
+    val gateway: String? = null,       // عنوان الراوتر
 ) {
     /** تحذير عن الشبكة بالنسبة لعنوان كمبيوتر معيّن، أو null إن كان كل شيء سليماً. */
     fun warningFor(hostIp: String?): String? = when {
+        hostIp == "127.0.0.1" -> null
         !available -> "الهاتف غير متصل بأي شبكة. شغّل Wi-Fi."
         isCellularOnly -> "الهاتف يستخدم بيانات الجوال وليس Wi-Fi؛ لن يصل إلى الكمبيوتر على الشبكة المحلية."
         !isLocal -> "الهاتف ليس على شبكة Wi-Fi محلية."
@@ -65,10 +67,12 @@ class NetworkMonitor(context: Context, private val onChange: (NetworkInfo) -> Un
         val local = caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
             caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
         val cellular = caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) && !local
-        val addr = cm.getLinkProperties(net)?.linkAddresses?.firstOrNull { it.address is Inet4Address }
+        val lp = cm.getLinkProperties(net)
+        val addr = lp?.linkAddresses?.firstOrNull { it.address is Inet4Address }
+        val gw = lp?.routes?.firstOrNull { it.isDefaultRoute && it.gateway is Inet4Address }?.gateway?.hostAddress
         return NetworkInfo(
             available = true, isLocal = local, isCellularOnly = cellular,
-            phoneIp = addr?.address?.hostAddress, prefix = addr?.prefixLength,
+            phoneIp = addr?.address?.hostAddress, prefix = addr?.prefixLength, gateway = gw,
         )
     }
 }

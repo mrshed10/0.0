@@ -1,5 +1,12 @@
 package com.lanlink.mobile.ui
 
+import android.Manifest
+import android.os.Build
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.RadioButton
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.platform.LocalContext
+import com.lanlink.mobile.net.BluetoothLink
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.RepeatMode
@@ -71,9 +78,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lanlink.mobile.ChatItem
 import com.lanlink.mobile.ItemStatus
 import com.lanlink.mobile.LinkState
-import com.lanlink.mobile.LinkViewModel
+import com.lanlink.mobile.LinkEngine
 import com.lanlink.mobile.OutKind
-import com.lanlink.mobile.Saved
+import com.lanlink.mobile.net.Saved
+import com.lanlink.mobile.net.ConnMode
+import com.lanlink.mobile.net.Route
 import com.lanlink.mobile.net.LinkError
 import com.lanlink.mobile.net.NetUtils
 import kotlinx.coroutines.delay
@@ -83,13 +92,21 @@ import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(vm: LinkViewModel, saved: Saved) {
-    val state by vm.state.collectAsStateWithLifecycle()
-    val net by vm.network.collectAsStateWithLifecycle()
-    val items by vm.items.collectAsStateWithLifecycle()
+fun HomeScreen(engine: LinkEngine, saved: Saved) {
+    val state by engine.state.collectAsStateWithLifecycle()
+    val net by engine.network.collectAsStateWithLifecycle()
+    val items by engine.items.collectAsStateWithLifecycle()
+    val diag by engine.diag.collectAsStateWithLifecycle()
+    val notice by engine.notice.collectAsStateWithLifecycle()
+    val keepAlive by engine.keepAlive.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(0) }
     var menu by remember { mutableStateOf(false) }
     var confirmUnpair by remember { mutableStateOf(false) }
+    var modeDialog by remember { mutableStateOf(false) }
+
+    LaunchedEffect(notice) { if (notice != null) { delay(8000); engine.clearNotice() } }
+    val route = (state as? LinkState.Connected)?.route
+    val lanHost = (route as? Route.Lan)?.host ?: saved.hosts.firstOrNull()
 
     Scaffold(
         topBar = {
@@ -97,13 +114,27 @@ fun HomeScreen(vm: LinkViewModel, saved: Saved) {
                 title = {
                     Column {
                         Text(saved.serverName, fontWeight = FontWeight.Bold)
-                        Text("${saved.host}:${saved.port}", style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            when (route) {
+                                is Route.Lan -> "${route.host}:${route.port}"
+                                is Route.Usb -> "USB · 127.0.0.1:${route.port}"
+                                is Route.Bluetooth -> "بلوتوث · ${route.name}"
+                                null -> saved.mode.label
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                        )
                     }
                 },
                 actions = {
                     IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, "المزيد") }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        DropdownMenuItem(text = { Text("مسح المحادثة") }, onClick = { vm.clearChat(); menu = false })
+                        DropdownMenuItem(text = { Text("طريقة الاتصال…") }, onClick = { modeDialog = true; menu = false })
+                        DropdownMenuItem(text = { Text("تشخيص الاتصال") }, onClick = { engine.runDiagnostics(); menu = false })
+                        DropdownMenuItem(
+                            text = { Text((if (keepAlive) "✓ " else "") + "البقاء متصلاً في الخلفية") },
+                            onClick = { engine.setKeepAlive(!keepAlive); menu = false },
+                        )
+                        DropdownMenuItem(text = { Text("مسح المحادثة") }, onClick = { engine.clearChat(); menu = false })
                         DropdownMenuItem(text = { Text("فصل وإلغاء الاقتران") }, onClick = { confirmUnpair = true; menu = false })
                     }
                 },
@@ -111,12 +142,20 @@ fun HomeScreen(vm: LinkViewModel, saved: Saved) {
         },
     ) { pad ->
         Column(Modifier.padding(pad).fillMaxSize().imePadding()) {
-            StatusBar(state, onRetry = vm::retryNow, onRepair = vm::unpair)
-            net.warningFor(saved.host)?.let {
+            StatusBar(state, onRetry = engine::retryNow, onRepair = engine::unpair, onDiagnose = { engine.runDiagnostics() })
+            notice?.let {
                 Text(
-                    "⚠ $it", color = StatusColors.warn, style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.fillMaxWidth().background(StatusColors.warn.copy(alpha = 0.12f)).padding(10.dp),
+                    "ℹ $it", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.primaryContainer).padding(10.dp),
                 )
+            }
+            if (saved.mode == ConnMode.AUTO && route !is Route.Usb && route !is Route.Bluetooth) {
+                net.warningFor(lanHost)?.let {
+                    Text(
+                        "⚠ $it", color = StatusColors.warn, style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.fillMaxWidth().background(StatusColors.warn.copy(alpha = 0.12f)).padding(10.dp),
+                    )
+                }
             }
             TabRow(selectedTabIndex = tab) {
                 listOf("الرسائل", "الملفات", "الأوامر").forEachIndexed { i, t ->
@@ -124,9 +163,9 @@ fun HomeScreen(vm: LinkViewModel, saved: Saved) {
                 }
             }
             when (tab) {
-                0 -> MessagesTab(items, vm)
-                1 -> FilesTab(items.filter { it.kind is OutKind.FileUpload }, vm)
-                else -> CommandsTab(vm)
+                0 -> MessagesTab(items, engine)
+                1 -> FilesTab(items.filter { it.kind is OutKind.FileUpload }, engine)
+                else -> CommandsTab(engine)
             }
         }
     }
@@ -135,29 +174,79 @@ fun HomeScreen(vm: LinkViewModel, saved: Saved) {
         AlertDialog(
             onDismissRequest = { confirmUnpair = false },
             title = { Text("فصل الهاتف؟") },
-            text = { Text("سيُحذف الاقتران من هذا الهاتف، وستحتاج رمز الاقتران للاتصال مجدداً.") },
-            confirmButton = { TextButton(onClick = { confirmUnpair = false; vm.unpair() }) { Text("فصل") } },
+            text = { Text("سيُحذف الاقتران من هذا الهاتف، وستحتاج رمز QR أو رمز الاقتران للاتصال مجدداً.") },
+            confirmButton = { TextButton(onClick = { confirmUnpair = false; engine.unpair() }) { Text("فصل") } },
             dismissButton = { TextButton(onClick = { confirmUnpair = false }) { Text("إلغاء") } },
         )
     }
+    if (modeDialog) ModeDialog(engine, saved) { modeDialog = false }
+    DiagnosisDialog(diag, onDismiss = engine::dismissDiagnostics, onRetry = { engine.runDiagnostics() })
 }
 
-/** شريط حالة الاتصال: لون + نص + زمن الاستجابة + عدّاد إعادة المحاولة. */
+/** اختيار طريقة الاتصال بعد الاقتران: تلقائي (Wi-Fi ← USB ← بلوتوث)، أو USB فقط، أو البلوتوث فقط. */
 @Composable
-fun StatusBar(state: LinkState, onRetry: () -> Unit, onRepair: () -> Unit) {
+private fun ModeDialog(engine: LinkEngine, saved: Saved, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    var mode by remember { mutableStateOf(saved.mode) }
+    var bt by remember { mutableStateOf(saved.btAddress) }
+    var refresh by remember { mutableIntStateOf(0) }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refresh++ }
+    val devices = remember(refresh) { engine.bondedDevices() }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("طريقة الاتصال") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                ConnMode.entries.forEach { m ->
+                    Row(Modifier.fillMaxWidth().clickable { mode = m }, verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = mode == m, onClick = { mode = m })
+                        Text(m.label)
+                    }
+                }
+                Text(
+                    "البلوتوث يُستخدم احتياطياً في الوضع التلقائي إذا اخترت جهازاً:",
+                    style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp),
+                )
+                if (!BluetoothLink.hasPermission(context) && Build.VERSION.SDK_INT >= 31) {
+                    TextButton(onClick = { permission.launch(Manifest.permission.BLUETOOTH_CONNECT) }) { Text("السماح بالبلوتوث") }
+                }
+                devices.forEach { (name, address) ->
+                    Row(Modifier.fillMaxWidth().clickable { bt = address }, verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = bt == address, onClick = { bt = address })
+                        Text(name)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = mode != ConnMode.BLUETOOTH || bt != null,
+                onClick = {
+                    engine.setMode(mode, bt, devices.firstOrNull { it.second == bt }?.first)
+                    onDismiss()
+                },
+            ) { Text("حفظ") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("إلغاء") } },
+    )
+}
+
+/** شريط حالة الاتصال: لون + طريق الاتصال + زمن الاستجابة + عدّاد إعادة المحاولة. */
+@Composable
+fun StatusBar(state: LinkState, onRetry: () -> Unit, onRepair: () -> Unit, onDiagnose: () -> Unit) {
     val (color, title, detail) = when (state) {
         is LinkState.Connected -> Triple(
-            StatusColors.ok, "متصل",
+            StatusColors.ok, "متصل عبر ${state.route.label}",
             "زمن الاستجابة ${state.latencyMs} ms — ${NetUtils.latencyLabel(state.latencyMs)}",
         )
-        LinkState.Connecting -> Triple(StatusColors.warn, "جارٍ الاتصال…", null)
+        is LinkState.Connecting -> Triple(StatusColors.warn, "جارٍ الاتصال…", state.trying?.let { "يجرب: $it" })
         is LinkState.Retrying -> {
             var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
             LaunchedEffect(state) { while (true) { now = System.currentTimeMillis(); delay(250) } }
             val secs = ((state.nextRetryAt - now + 999) / 1000).coerceAtLeast(0)
             Triple(
-                StatusColors.warn, "غير متصل — إعادة المحاولة",
-                "${state.error.title}. ${state.error.hint}\nالمحاولة ${state.attempt} · " +
+                StatusColors.warn, state.error.title,
+                "${state.error.hint}\nالمحاولة ${state.attempt} (كل الطرق المتاحة) · " +
                     if (secs > 0) "التالية خلال $secs ث" else "جارٍ المحاولة…",
             )
         }
@@ -181,7 +270,10 @@ fun StatusBar(state: LinkState, onRetry: () -> Unit, onRepair: () -> Unit) {
             detail?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         }
         when {
-            state is LinkState.Retrying -> TextButton(onClick = onRetry) { Text("حاول الآن") }
+            state is LinkState.Retrying -> Column {
+                TextButton(onClick = onRetry) { Text("حاول الآن") }
+                TextButton(onClick = onDiagnose) { Text("تشخيص") }
+            }
             state is LinkState.NeedsAction && state.error is LinkError.Unauthorized ->
                 TextButton(onClick = onRepair) { Text("إعادة الاقتران") }
             state is LinkState.NeedsAction -> TextButton(onClick = onRetry) { Text("حاول مجدداً") }
@@ -190,7 +282,7 @@ fun StatusBar(state: LinkState, onRetry: () -> Unit, onRepair: () -> Unit) {
 }
 
 @Composable
-private fun MessagesTab(chat: List<ChatItem>, vm: LinkViewModel) {
+private fun MessagesTab(chat: List<ChatItem>, engine: LinkEngine) {
     var text by rememberSaveable { mutableStateOf("") }
     val list = rememberLazyListState()
     LaunchedEffect(chat.size) { if (chat.isNotEmpty()) list.animateScrollToItem(chat.size - 1) }
@@ -205,7 +297,7 @@ private fun MessagesTab(chat: List<ChatItem>, vm: LinkViewModel) {
         } else {
             LazyColumn(Modifier.weight(1f), state = list, contentPadding = PaddingValues(12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(chat, key = { it.id }) { Bubble(it, vm) }
+                items(chat, key = { it.id }) { Bubble(it, engine) }
             }
         }
         Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -213,7 +305,7 @@ private fun MessagesTab(chat: List<ChatItem>, vm: LinkViewModel) {
                 value = text, onValueChange = { text = it }, placeholder = { Text("اكتب رسالة للكمبيوتر…") },
                 modifier = Modifier.weight(1f), maxLines = 4,
             )
-            IconButton(onClick = { vm.sendText(text); text = "" }, enabled = text.isNotBlank()) {
+            IconButton(onClick = { engine.sendText(text); text = "" }, enabled = text.isNotBlank()) {
                 Icon(Icons.AutoMirrored.Filled.Send, "إرسال", tint = MaterialTheme.colorScheme.primary)
             }
         }
@@ -223,7 +315,7 @@ private fun MessagesTab(chat: List<ChatItem>, vm: LinkViewModel) {
 private val timeFmt = SimpleDateFormat("HH:mm", Locale.US)
 
 @Composable
-private fun Bubble(item: ChatItem, vm: LinkViewModel) {
+private fun Bubble(item: ChatItem, engine: LinkEngine) {
     val mine = !item.fromPc
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.Start else Arrangement.End) {
         Card(
@@ -247,7 +339,7 @@ private fun Bubble(item: ChatItem, vm: LinkViewModel) {
                         Spacer(Modifier.width(6.dp))
                         StatusLabel(item.status)
                         if (item.status == ItemStatus.FAILED) {
-                            TextButton(onClick = { vm.retryItem(item.id) }) { Text("إعادة") }
+                            TextButton(onClick = { engine.retryItem(item.id) }) { Text("إعادة") }
                         }
                     }
                 }
@@ -268,9 +360,9 @@ private fun StatusLabel(status: ItemStatus) {
 }
 
 @Composable
-private fun FilesTab(files: List<ChatItem>, vm: LinkViewModel) {
+private fun FilesTab(files: List<ChatItem>, engine: LinkEngine) {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        if (uris.isNotEmpty()) vm.sendFiles(uris)
+        if (uris.isNotEmpty()) engine.sendFiles(uris)
     }
     Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(onClick = { picker.launch(arrayOf("*/*")) }, modifier = Modifier.fillMaxWidth()) {
@@ -284,21 +376,21 @@ private fun FilesTab(files: List<ChatItem>, vm: LinkViewModel) {
             style = MaterialTheme.typography.bodySmall,
         )
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(files.reversed(), key = { it.id }) { Bubble(it, vm) }
+            items(files.reversed(), key = { it.id }) { Bubble(it, engine) }
         }
     }
 }
 
 @Composable
-private fun CommandsTab(vm: LinkViewModel) {
+private fun CommandsTab(engine: LinkEngine) {
     var dialog by remember { mutableStateOf<String?>(null) }
     var input by remember { mutableStateOf("") }
     Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("أوامر آمنة يُنفّذها الكمبيوتر (قائمة محددة مسبقاً):", style = MaterialTheme.typography.bodySmall)
         CommandButton(Icons.Default.NotificationsActive, "إظهار تنبيه على الكمبيوتر") { input = ""; dialog = "notify" }
         CommandButton(Icons.Default.Link, "فتح رابط في متصفح الكمبيوتر") { input = "https://"; dialog = "open_url" }
-        CommandButton(Icons.Default.Folder, "فتح مجلد الملفات المستلمة") { vm.sendCommand("open_received_folder", "فتح مجلد الملفات المستلمة") }
-        CommandButton(Icons.Default.Info, "معلومات الكمبيوتر") { vm.sendCommand("system_info", "معلومات الكمبيوتر") }
+        CommandButton(Icons.Default.Folder, "فتح مجلد الملفات المستلمة") { engine.sendCommand("open_received_folder", "فتح مجلد الملفات المستلمة") }
+        CommandButton(Icons.Default.Info, "معلومات الكمبيوتر") { engine.sendCommand("system_info", "معلومات الكمبيوتر") }
         Text("نتيجة كل أمر تظهر في تبويب الرسائل.", style = MaterialTheme.typography.bodySmall)
     }
     dialog?.let { cmd ->
@@ -308,8 +400,8 @@ private fun CommandsTab(vm: LinkViewModel) {
             text = { OutlinedTextField(value = input, onValueChange = { input = it }, singleLine = cmd == "open_url") },
             confirmButton = {
                 TextButton(enabled = input.isNotBlank(), onClick = {
-                    if (cmd == "notify") vm.sendCommand("notify", "تنبيه: $input", mapOf("text" to input))
-                    else vm.sendCommand("open_url", "فتح $input", mapOf("url" to input.trim()))
+                    if (cmd == "notify") engine.sendCommand("notify", "تنبيه: $input", mapOf("text" to input))
+                    else engine.sendCommand("open_url", "فتح $input", mapOf("url" to input.trim()))
                     dialog = null
                 }) { Text("إرسال") }
             },

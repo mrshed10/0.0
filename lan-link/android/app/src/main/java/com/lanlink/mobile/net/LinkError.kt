@@ -10,29 +10,51 @@ import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 
 /**
- * كل أخطاء الشبكة مُترجمة إلى رسالة عربية مفهومة + تلميح للحل.
+ * كل أخطاء الاتصال مُترجمة إلى رسالة عربية مفهومة + تلميح للحل.
  * retryable = هل يعيد التطبيق المحاولة تلقائياً أم يحتاج تدخل المستخدم.
  */
 sealed class LinkError(val title: String, val hint: String, val retryable: Boolean) {
     data object NoNetwork : LinkError(
         "الهاتف غير متصل بأي شبكة",
-        "شغّل Wi-Fi واتصل بنفس الشبكة الموجود عليها الكمبيوتر.", true,
+        "شغّل Wi-Fi واتصل بنفس شبكة الكمبيوتر، أو استخدم USB / البلوتوث.", true,
     )
+
+    /** ECONNREFUSED: الكمبيوتر موجود ورد فوراً، لكن لا شيء يستمع على المنفذ. */
     data object Refused : LinkError(
-        "الكمبيوتر رفض الاتصال",
-        "برنامج LanLink غير مشغّل على الكمبيوتر، أو رقم المنفذ خاطئ.", true,
+        "الكمبيوتر يعمل لكن برنامج LanLink مغلق",
+        "الكمبيوتر ردّ برفض الاتصال على هذا المنفذ: شغّل LanLink على الكمبيوتر وتأكد من رقم المنفذ.", true,
     )
+
+    /** لا رد إطلاقاً: جدار حماية يُسقط الحزم، أو عزل الأجهزة، أو الكمبيوتر مطفأ/على شبكة أخرى. */
     data object Timeout : LinkError(
         "لا يوجد رد من الكمبيوتر",
-        "تأكد أن الجهازين على نفس شبكة Wi-Fi، وأن جدار الحماية (Firewall) يسمح للبرنامج.", true,
+        "غالباً جدار الحماية يحجب المنفذ، أو الراوتر يعزل الأجهزة (AP Isolation)، أو الكمبيوتر مطفأ. اضغط \"تشخيص\".", true,
     )
     data object Unreachable : LinkError(
         "لا يمكن الوصول إلى هذا العنوان",
-        "غالباً الهاتف والكمبيوتر على شبكتين مختلفتين (أو شبكة ضيوف تعزل الأجهزة).", true,
+        "الهاتف والكمبيوتر على شبكتين مختلفتين، أو شبكة ضيوف تعزل الأجهزة.", true,
     )
     data object Interrupted : LinkError(
         "انقطع الاتصال أثناء النقل",
         "سيُعاد الإرسال تلقائياً عند عودة الاتصال.", true,
+    )
+    data object UsbNotReady : LinkError(
+        "الاتصال عبر USB غير جاهز",
+        "وصّل الكابل، فعّل \"تصحيح USB\" في الهاتف، وفعّل وضع USB في برنامج الكمبيوتر.", true,
+    )
+    data object BluetoothOff : LinkError(
+        "البلوتوث مطفأ", "شغّل البلوتوث في الهاتف.", true,
+    )
+    data object BluetoothPermission : LinkError(
+        "لا توجد صلاحية البلوتوث", "اسمح للتطبيق بالوصول إلى \"الأجهزة القريبة\" من الإعدادات.", false,
+    )
+    data object BluetoothFailed : LinkError(
+        "تعذّر الاتصال عبر البلوتوث",
+        "تأكد أن الجهازين مقترنان، وأن جسر البلوتوث يعمل في برنامج الكمبيوتر (منفذ COM وارد).", true,
+    )
+    data object OtherServer : LinkError(
+        "جهاز آخر يستخدم هذا العنوان",
+        "تغيّر عنوان الكمبيوتر على الشبكة. جارٍ البحث عنه تلقائياً…", true,
     )
     data object BadAddress : LinkError(
         "عنوان IP غير صالح",
@@ -44,17 +66,23 @@ sealed class LinkError(val title: String, val hint: String, val retryable: Boole
     )
     data object Unauthorized : LinkError(
         "أُلغي اقتران هذا الهاتف",
-        "أعد الاقتران باستخدام الرمز المعروض في برنامج الكمبيوتر.", false,
+        "أعد الاقتران بمسح رمز QR أو بالرمز المعروض في برنامج الكمبيوتر.", false,
     )
     data object BadPairCode : LinkError(
         "رمز الاقتران غير صحيح",
-        "انسخ الرمز المكوّن من 6 أرقام من لوحة برنامج الكمبيوتر.", false,
+        "انسخ الرمز المكوّن من 6 أرقام من لوحة برنامج الكمبيوتر، أو امسح رمز QR.", false,
     )
     class Server(val code: String, message: String, retryable: Boolean = false) :
         LinkError(message, "رمز الخطأ: $code", retryable)
-    class Unknown(detail: String) : LinkError("خطأ غير متوقع في الشبكة", detail, true)
+    class Unknown(detail: String) : LinkError("خطأ غير متوقع في الاتصال", detail, true)
 
     val fullText: String get() = "$title — $hint"
+
+    /** نفس الخطأ مفسّراً حسب طريق الاتصال (مثلاً الرفض على 127.0.0.1 يعني أن adb reverse غير مفعّل). */
+    fun forRoute(route: Route?): LinkError = when {
+        route is Route.Usb && (this == Refused || this == Timeout || this == Unreachable) -> UsbNotReady
+        else -> this
+    }
 
     companion object {
         /** تحويل أي استثناء شبكي إلى LinkError. دالة نقية قابلة للاختبار على JVM. */
