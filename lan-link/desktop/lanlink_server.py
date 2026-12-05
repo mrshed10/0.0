@@ -55,6 +55,26 @@ LONG_POLL_MAX = 25.0
 
 # ---------------------------------------------------------------- utilities
 
+def _utf8_console() -> None:
+    """طرفية ويندوز قد تستخدم ترميزاً قديماً (cp1252) لا يدعم العربية."""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[union-attr]
+        except (AttributeError, ValueError, OSError):
+            pass
+
+
+def console(text: str) -> None:
+    """طباعة لا يمكن أن تُسقط طلباً بسبب الترميز أو غياب الطرفية (exe بلا نافذة)."""
+    try:
+        print(text, flush=True)
+    except (UnicodeEncodeError, OSError, ValueError, AttributeError):
+        try:
+            print(text.encode("ascii", "replace").decode("ascii"), flush=True)
+        except Exception:  # noqa: BLE001
+            pass
+
+
 def now() -> float:
     return time.time()
 
@@ -182,7 +202,7 @@ class HostState:
         except OSError:
             pass
         stamp = datetime.now().strftime("%H:%M:%S")
-        print(f"[{stamp}] {kind:<10} {device or '-':<16} {text}", flush=True)
+        console(f"[{stamp}] {kind:<10} {device or '-':<16} {text}")
         return entry
 
     # -- pairing / auth
@@ -621,6 +641,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--no-browser", action="store_true", help="لا تفتح لوحة التحكم تلقائياً")
     p.add_argument("--no-discovery", action="store_true", help="تعطيل الرد على الاكتشاف التلقائي (UDP)")
     a = p.parse_args(argv)
+    _utf8_console()
 
     data_dir = Path(a.data_dir).expanduser()
     port = a.port
@@ -654,7 +675,7 @@ def main(argv: list[str] | None = None) -> int:
         f"  الملفات:      {state.files_dir}",
         "=" * 56,
     ])
-    print(banner, flush=True)
+    console(banner)
     state.log("server", f"بدأ الاستماع على المنفذ {state.port}")
     if not a.no_browser:
         threading.Timer(0.8, lambda: webbrowser.open(f"http://127.0.0.1:{state.port}/")).start()
