@@ -190,12 +190,12 @@ fun StatusBar(state: LinkState, onRetry: () -> Unit, onRepair: () -> Unit) {
 }
 
 @Composable
-private fun MessagesTab(items: List<ChatItem>, vm: LinkViewModel) {
+private fun MessagesTab(chat: List<ChatItem>, vm: LinkViewModel) {
     var text by rememberSaveable { mutableStateOf("") }
     val list = rememberLazyListState()
-    LaunchedEffect(items.size) { if (items.isNotEmpty()) list.animateScrollToItem(items.size - 1) }
+    LaunchedEffect(chat.size) { if (chat.isNotEmpty()) list.animateScrollToItem(chat.size - 1) }
     Column(Modifier.fillMaxSize()) {
-        if (items.isEmpty()) {
+        if (chat.isEmpty()) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Text(
                     "أرسل نصاً إلى الكمبيوتر، والرسائل التي يرسلها الكمبيوتر تظهر هنا.",
@@ -205,7 +205,7 @@ private fun MessagesTab(items: List<ChatItem>, vm: LinkViewModel) {
         } else {
             LazyColumn(Modifier.weight(1f), state = list, contentPadding = PaddingValues(12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(items, key = { it.id }) { Bubble(it, vm) }
+                items(chat, key = { it.id }) { Bubble(it, vm) }
             }
         }
         Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
