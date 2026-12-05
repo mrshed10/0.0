@@ -26,7 +26,7 @@ jobs:
       - name: Show detected network adapters and firewall status
         run: |
           python netinfo.py
-          python -c "import firewall, sys, json; print(json.dumps(firewall.check(sys.executable, 8765, 8766), ensure_ascii=False, indent=1))"
+          python -c "import firewall, sys, json; sys.stdout.reconfigure(encoding='utf-8'); print(json.dumps(firewall.check(sys.executable, 8765, 8766), ensure_ascii=False, indent=1))"
 
   desktop-exe:
     needs: desktop-tests

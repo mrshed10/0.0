@@ -336,4 +336,10 @@ def same_subnet(ip_a: str, ip_b: str, prefix: int | None) -> bool:
 
 
 if __name__ == "__main__":  # أداة تشخيص سريعة: python netinfo.py
+    import sys
+    for stream in (sys.stdout, sys.stderr):
+        try:  # كونسول ويندوز (cp1252) لا يطبع العربية
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
     print(json.dumps(scan(), ensure_ascii=False, indent=2))
