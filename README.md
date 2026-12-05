@@ -49,3 +49,10 @@ com.saudi.salariesapp/
 ```
 
 يبني GitHub Actions ملف APK تلقائياً مع كل push (ملف `.github/workflows/android.yml`).
+
+---
+
+## مشروع إضافي: LanLink
+
+مجلد [`lan-link/`](lan-link) يحتوي نظاماً مستقلاً لربط تطبيق هاتف ببرنامج كمبيوتر عبر الشبكة المحلية (Wi-Fi) بدون خادم خارجي.
+انظر [`lan-link/README.md`](lan-link/README.md).

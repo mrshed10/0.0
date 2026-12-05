@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- الاتصال داخل الشبكة المحلية عبر HTTP العادي (عناوين IP خاصة لا تملك شهادات TLS).
+     الحماية تتم برمز الاقتران + رمز الجهاز (token). -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

@@ -1,0 +1,65 @@
+name: LanLink build
+
+on:
+  push:
+    paths: ["lan-link/**", ".github/workflows/lanlink.yml"]
+  pull_request:
+    paths: ["lan-link/**", ".github/workflows/lanlink.yml"]
+  workflow_dispatch:
+
+jobs:
+  desktop-tests:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: lan-link/desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Integration tests
+        run: python -m unittest discover -s tests -v
+
+  desktop-exe:
+    needs: desktop-tests
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: lan-link/desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyinstaller
+      - name: Build LanLink.exe
+        run: pyinstaller --onefile --name LanLink --add-data "dashboard.html;." lanlink_server.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lanlink-windows-exe
+          path: lan-link/desktop/dist/LanLink.exe
+
+  android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: lan-link/android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Unit tests
+        run: ./gradlew testDebugUnitTest
+      - name: Build debug APK
+        run: ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lanlink-android-debug-apk
+          path: lan-link/android/app/build/outputs/apk/debug/*.apk

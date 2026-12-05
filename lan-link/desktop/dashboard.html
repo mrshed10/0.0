@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LanLink — لوحة الكمبيوتر</title>
+<style>
+  :root {
+    --bg: #f4f6f8; --card: #fff; --text: #1b2430; --muted: #5f6b7a; --line: #e2e6eb;
+    --ok: #138a52; --warn: #b7791f; --bad: #c53030; --accent: #1f5fbf;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #11161c; --card: #1a2129; --text: #e6ebf0; --muted: #98a4b3; --line: #2a333d;
+            --ok: #3ecf8e; --warn: #f0b450; --bad: #f37272; --accent: #6ea8ff; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, "Segoe UI", Tahoma, sans-serif; background: var(--bg); color: var(--text); }
+  header { display: flex; align-items: center; gap: 12px; padding: 14px 20px; background: var(--card); border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 18px; margin: 0; }
+  header .spacer { flex: 1; }
+  main { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding: 16px 20px; max-width: 1200px; margin: auto; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; min-width: 0; }
+  .card h2 { font-size: 14px; color: var(--muted); margin: 0 0 10px; font-weight: 600; }
+  .wide { grid-column: 1 / -1; }
+  @media (max-width: 760px) { main { grid-template-columns: 1fr; } }
+  .badge { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px; font-weight: 600; font-size: 14px; border: 1px solid currentColor; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
+  .s-connected { color: var(--ok); } .s-retrying { color: var(--warn); } .s-disconnected { color: var(--bad); }
+  .s-retrying .dot { animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { opacity: .25; } }
+  .addr { font: 600 22px/1.3 ui-monospace, Consolas, monospace; direction: ltr; text-align: left; user-select: all; }
+  .code { font: 700 34px/1 ui-monospace, Consolas, monospace; letter-spacing: 6px; direction: ltr; text-align: left; }
+  .muted { color: var(--muted); font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  td, th { text-align: start; padding: 7px 6px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; }
+  button { font: inherit; padding: 7px 14px; border-radius: 7px; border: 1px solid var(--line); background: var(--card); color: var(--text); cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.danger { color: var(--bad); }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  textarea { width: 100%; font: inherit; padding: 8px; border-radius: 7px; border: 1px solid var(--line); background: var(--bg); color: var(--text); resize: vertical; min-height: 60px; }
+  .log { max-height: 380px; overflow: auto; font-size: 13px; }
+  .log div { padding: 5px 0; border-bottom: 1px dashed var(--line); }
+  .log time { color: var(--muted); font-family: ui-monospace, monospace; margin-left: 10px; direction: ltr; display: inline-block; }
+  .k-error, .k-warning { color: var(--bad); } .k-notify { color: var(--warn); font-weight: 600; } .k-file { color: var(--accent); }
+  #banner { display: none; padding: 10px 20px; background: var(--bad); color: #fff; }
+</style>
+</head>
+<body>
+<div id="banner">انقطع الاتصال ببرنامج LanLink على هذا الجهاز. هل أُغلق البرنامج؟ جارٍ إعادة المحاولة…</div>
+<header>
+  <h1>LanLink — <span id="name">…</span></h1>
+  <span class="spacer"></span>
+  <span id="overall" class="badge s-disconnected"><span class="dot"></span><span id="overallText">غير متصل</span></span>
+</header>
+<main>
+  <section class="card">
+    <h2>عنوان هذا الكمبيوتر على الشبكة (أدخله في الهاتف)</h2>
+    <div id="addrs"></div>
+    <p class="muted">يجب أن يكون الهاتف على نفس شبكة Wi-Fi. إن لم يتصل، اسمح للبرنامج في جدار الحماية (Firewall) للشبكات الخاصة.</p>
+  </section>
+
+  <section class="card">
+    <h2>رمز الاقتران</h2>
+    <div class="code" id="code">------</div>
+    <p class="muted">يُطلب مرة واحدة عند ربط هاتف جديد.</p>
+    <button id="newCode">توليد رمز جديد</button>
+  </section>
+
+  <section class="card wide">
+    <h2>الأجهزة المقترنة</h2>
+    <table>
+      <thead><tr><th>الجهاز</th><th>الحالة</th><th>عنوان IP</th><th>زمن الاستجابة</th><th>آخر ظهور</th><th></th></tr></thead>
+      <tbody id="devices"><tr><td colspan="6" class="muted">لا توجد أجهزة مقترنة بعد.</td></tr></tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>إرسال رسالة إلى الهاتف</h2>
+    <textarea id="msg" placeholder="اكتب نصاً يظهر في تطبيق الهاتف…"></textarea>
+    <div class="row" style="margin-top:8px">
+      <button class="primary" id="send">إرسال</button>
+      <span class="muted" id="sendStatus"></span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>الملفات المستلمة</h2>
+    <div class="row" style="margin-bottom:8px"><button id="openFolder">فتح المجلد</button><span class="muted" id="dataDir" dir="ltr"></span></div>
+    <table><tbody id="files"></tbody></table>
+  </section>
+
+  <section class="card wide">
+    <h2>السجل (يُحفظ أيضاً في مجلد logs)</h2>
+    <div class="log" id="log"></div>
+  </section>
+</main>
+<script>
+const STATUS = { connected: "متصل", retrying: "انقطاع مؤقت — إعادة محاولة", disconnected: "غير متصل" };
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmtTime = (ts) => ts ? new Date(ts * 1000).toLocaleTimeString("en-GB") : "—";
+const fmtSize = (n) => n < 1024 ? n + " B" : n < 1048576 ? (n / 1024).toFixed(1) + " KB" : (n / 1048576).toFixed(1) + " MB";
+const badge = (s) => `<span class="badge s-${s}"><span class="dot"></span>${STATUS[s]}</span>`;
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const data = await r.json();
+  if (!data.ok) throw new Error(data.error?.message || "خطأ");
+  return data;
+}
+
+let lastLogId = -1;
+async function refresh() {
+  try {
+    const s = await api("/local/state");
+    $("banner").style.display = "none";
+    $("name").textContent = s.name;
+    $("overall").className = "badge s-" + s.overall;
+    $("overallText").textContent = STATUS[s.overall];
+    $("addrs").innerHTML = s.addresses.map((ip) => `<div class="addr">${esc(ip)}:${s.port}</div>`).join("");
+    $("code").textContent = s.pairCode;
+    $("dataDir").textContent = s.dataDir;
+    $("devices").innerHTML = s.devices.length ? s.devices.map((d) => `<tr>
+        <td>${esc(d.name)}</td><td>${badge(d.status)}</td>
+        <td dir="ltr" style="text-align:start">${esc(d.address || "—")}</td>
+        <td>${d.latencyMs != null && d.status !== "disconnected" ? `<span dir="ltr">${d.latencyMs} ms</span>` : "—"}</td>
+        <td>${fmtTime(d.lastSeen)}</td>
+        <td><button class="danger" data-revoke="${esc(d.id)}">إلغاء الاقتران</button></td></tr>`).join("")
+      : `<tr><td colspan="6" class="muted">لا توجد أجهزة مقترنة بعد.</td></tr>`;
+    $("files").innerHTML = s.files.length ? s.files.map((f) => `<tr><td>${esc(f.name)}</td><td class="muted" dir="ltr">${fmtSize(f.size)}</td></tr>`).join("")
+      : `<tr><td class="muted">لم يُستلم أي ملف بعد.</td></tr>`;
+    const newest = s.events.length ? s.events[s.events.length - 1].id : 0;
+    if (newest !== lastLogId) {
+      lastLogId = newest;
+      $("log").innerHTML = s.events.slice().reverse().map((e) =>
+        `<div class="k-${esc(e.kind)}"><time>${fmtTime(e.ts)}</time>${e.device ? "<b>" + esc(e.device) + ":</b> " : ""}${esc(e.text)}</div>`).join("");
+    }
+  } catch (e) {
+    $("banner").style.display = "block";
+    $("overall").className = "badge s-disconnected";
+    $("overallText").textContent = "البرنامج متوقف";
+  }
+}
+
+$("send").onclick = async () => {
+  const text = $("msg").value.trim();
+  if (!text) return;
+  try { await api("/local/send", { text }); $("msg").value = ""; $("sendStatus").textContent = "أُرسلت ✓ (يستلمها الهاتف فور اتصاله)"; }
+  catch (e) { $("sendStatus").textContent = e.message; }
+  refresh();
+};
+$("newCode").onclick = async () => { if (confirm("توليد رمز جديد؟ الأجهزة المقترنة حالياً تبقى مقترنة.")) { await api("/local/pair-code", {}); refresh(); } };
+$("openFolder").onclick = () => api("/local/open-folder", {});
+$("devices").onclick = async (ev) => {
+  const id = ev.target.dataset.revoke;
+  if (id && confirm("إلغاء اقتران هذا الجهاز؟ سيحتاج إلى رمز الاقتران مرة أخرى.")) { await api("/local/revoke", { id }); refresh(); }
+};
+refresh();
+setInterval(refresh, 1000);
+</script>
+</body>
+</html>
