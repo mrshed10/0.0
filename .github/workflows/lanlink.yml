@@ -23,6 +23,10 @@ jobs:
           python-version: "3.12"
       - name: Integration tests
         run: python -m unittest discover -s tests -v
+      - name: Show detected network adapters and firewall status
+        run: |
+          python netinfo.py
+          python -c "import firewall, sys, json; print(json.dumps(firewall.check(sys.executable, 8765, 8766), ensure_ascii=False, indent=1))"
 
   desktop-exe:
     needs: desktop-tests
