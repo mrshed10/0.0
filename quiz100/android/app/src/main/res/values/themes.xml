@@ -1,0 +1,11 @@
+<resources>
+    <style name="Theme.Quiz100" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">@color/bg</item>
+        <item name="android:colorAccent">@color/gold</item>
+    </style>
+    <color name="bg">#120A2E</color>
+    <color name="gold">#FFCF3F</color>
+    <color name="ic_bg">#1B0F45</color>
+</resources>
