@@ -1,7 +1,7 @@
 package com.hotspotguard.root
 
-import android.util.Log
 import kotlinx.coroutines.Dispatchers
+import com.hotspotguard.core.L
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -65,7 +65,7 @@ object RootShell {
                 val result = runLocked(script)
                 watchdog.cancel()
                 if (timedOut) {
-                    Log.w(TAG, "root command timed out; shell respawns on next call")
+                    L.w(TAG, "root command timed out; shell respawns on next call")
                     kill()
                     available = null
                     ShellResult(124, "timeout")
@@ -98,7 +98,7 @@ object RootShell {
                 sb.append(line).append('\n')
             }
         } catch (e: Exception) {
-            Log.w(TAG, "root command failed", e)
+            L.w(TAG, "root command failed", e)
             kill()
             available = false
             return ShellResult(126, e.message ?: "error")

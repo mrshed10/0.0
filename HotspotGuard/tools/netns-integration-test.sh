@@ -24,4 +24,6 @@ gcc -O2 -Wall -Wextra -Werror -o "$FAKE/hgsniff" app/src/main/native/hgsniff.c
 
 echo "== backend: $BACKEND ($(PATH="$FAKE:$PATH" iptables --version)) =="
 HG_NETNS_IT=1 HG_SNIFF_BIN="$FAKE/hgsniff" PATH="$FAKE:$PATH" \
-  ./gradlew :app:testDebugUnitTest --tests 'com.hotspotguard.NetnsIntegrationTest' --rerun-tasks --no-daemon -q
+  ./gradlew :app:testDebugUnitTest --tests 'com.hotspotguard.NetnsIntegrationTest' --rerun-tasks --no-daemon \
+  | grep -vE '^Picked up' | grep -E 'NetnsIntegrationTest|Error|expected|at com\.hotspotguard|HOTSPOT_GUARD|pkts|DROP|RETURN|BUILD|tests completed|backend' \
+  ; exit "${PIPESTATUS[0]}"

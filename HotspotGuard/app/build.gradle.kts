@@ -72,7 +72,11 @@ android {
         unitTests.all { t ->
             // Opt-in root/netns integration test (see tools/netns-integration-test.sh).
             t.environment("HG_NETNS_IT", System.getenv("HG_NETNS_IT") ?: "")
-            t.testLogging { events("passed", "skipped", "failed", "standardOut"); showStandardStreams = true }
+            t.testLogging {
+                events("passed", "skipped", "failed", "standardOut")
+                showStandardStreams = true
+                exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+            }
         }
     }
     packaging {

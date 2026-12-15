@@ -1,6 +1,5 @@
 package com.hotspotguard.core
 
-import android.util.Log
 import com.hotspotguard.data.GuardSettings
 import com.hotspotguard.root.RootShell
 import com.hotspotguard.root.ShellResult
@@ -49,7 +48,7 @@ object FirewallManager {
             val probe = "-m mac --mac-source 02:00:00:00:00:01 -j RETURN"
             val r = RootShell.run("iptables -w -A $CHAIN $probe && iptables -w -D $CHAIN $probe")
             macMatchSupported = r.ok
-            Log.i(TAG, "xt_mac supported: ${r.ok}")
+            L.i(TAG, "xt_mac supported: ${r.ok}")
         }
     }
 
@@ -133,13 +132,13 @@ object FirewallManager {
         for ((bin, rules) in listOf("iptables" to buildV4(policy, mac), "ip6tables" to buildV6(policy, mac))) {
             var r: ShellResult = RootShell.run(restoreScript(bin, rules))
             if (!r.ok) {
-                Log.w(TAG, "$bin-restore failed (${r.code}): ${r.out}; using per-rule fallback")
+                L.w(TAG, "$bin-restore failed (${r.code}): ${r.out}; using per-rule fallback")
                 r = RootShell.run(fallbackScript(bin, rules))
                 if (!r.ok) errors += "$bin: ${r.out.take(300)}"
             }
             if (ensureJumps) {
                 val j = RootShell.run(ensureJumpsScript(bin, policy.iface))
-                if (j.out.contains("HG_MOVED")) Log.i(TAG, "$bin: FORWARD jumps (re)inserted at top")
+                if (j.out.contains("HG_MOVED")) L.i(TAG, "$bin: FORWARD jumps (re)inserted at top")
                 if (!j.ok) errors += "$bin jumps: ${j.out.take(300)}"
             }
         }
@@ -181,7 +180,7 @@ object FirewallManager {
         val safe = addresses.filter { Net.isV4(it) || Net.isV6(it) }.distinct().take(60)
         if (safe.isEmpty()) return
         val r = RootShell.run("${RootShell.quote(helper)} ctkill ${safe.joinToString(" ")}")
-        Log.i(TAG, "ctkill ${safe.size} addrs -> ${r.out}")
+        L.i(TAG, "ctkill ${safe.size} addrs -> ${r.out}")
     }
 
     // ---- tethering offload -------------------------------------------------------------------

@@ -1,6 +1,5 @@
 package com.hotspotguard.core
 
-import android.util.Log
 import com.hotspotguard.data.DomainDao
 import com.hotspotguard.data.DomainHit
 import com.hotspotguard.root.RootShell
@@ -99,7 +98,7 @@ class SnifferManager(
                 lastError = "sniffer exited ($code)"
             } catch (e: Exception) {
                 lastError = e.message
-                Log.w(TAG, "sniffer failed", e)
+                L.w(TAG, "sniffer failed", e)
             } finally {
                 running = false
                 flush()
@@ -133,12 +132,12 @@ class SnifferManager(
                 val mac = Net.normMac(p[1]) ?: return
                 onDhcp(mac, p[2].takeIf { Net.isV4(it) }, p[3].takeIf { it != "-" }, p[4].takeIf { it != "-" })
             }
-            else -> if (line.startsWith("hgsniff")) { lastError = line; Log.w(TAG, line) }
+            else -> if (line.startsWith("hgsniff")) { lastError = line; L.w(TAG, line) }
         }
     }
 
     private suspend fun flush() {
         val batch = synchronized(pending) { if (pending.isEmpty()) return; ArrayList(pending).also { pending.clear() } }
-        runCatching { domains.insertAll(batch) }.onFailure { Log.w(TAG, "insert failed", it) }
+        runCatching { domains.insertAll(batch) }.onFailure { L.w(TAG, "insert failed", it) }
     }
 }

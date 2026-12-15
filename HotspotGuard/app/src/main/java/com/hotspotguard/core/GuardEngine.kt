@@ -1,7 +1,6 @@
 package com.hotspotguard.core
 
 import android.content.Context
-import android.util.Log
 import com.hotspotguard.data.Access
 import com.hotspotguard.data.AppDatabase
 import com.hotspotguard.data.Device
@@ -76,7 +75,7 @@ class GuardEngine(private val ctx: Context, private val db: AppDatabase, val set
         try {
             cycleLocked(force)
         } catch (e: Exception) {
-            Log.e(TAG, "cycle failed", e)
+            L.e(TAG, "cycle failed", e)
             _status.value = _status.value.copy(error = e.message)
         }
     }
@@ -164,7 +163,7 @@ class GuardEngine(private val ctx: Context, private val db: AppDatabase, val set
         for (d in dao.dueExpired(now)) {
             if (dao.markExpired(d.mac, now) == 0) continue
             Notifier.expired(ctx, d)
-            Log.i(TAG, "access expired for ${d.mac}")
+            L.i(TAG, "access expired for ${d.mac}")
         }
 
         // ---- firewall ----------------------------------------------------------------------
