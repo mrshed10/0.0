@@ -94,8 +94,11 @@ abstract class BuildSnifferTask @Inject constructor(
     @get:InputFile
     abstract val source: RegularFileProperty
 
+    @get:Internal
+    abstract val sdkPath: Property<String>
+
     @get:Input
-    abstract val ndkPath: Property<String>
+    abstract val ndkVersion: Property<String>
 
     @get:Input
     abstract val abis: MapProperty<String, String>
@@ -112,7 +115,17 @@ abstract class BuildSnifferTask @Inject constructor(
             else -> "linux-x86_64"
         }
         val exe = if (os.contains("win")) "clang.exe" else "clang"
-        val clang = File(ndkPath.get(), "toolchains/llvm/prebuilt/$host/bin/$exe")
+        val ndkDir = File(sdkPath.get(), "ndk/${ndkVersion.get()}")
+        val clang = File(ndkDir, "toolchains/llvm/prebuilt/$host/bin/$exe")
+        if (!clang.exists()) {
+            // AGP only auto-installs the NDK for CMake/ndk-build; do the same for this task.
+            val sdkmanager = File(sdkPath.get(), "cmdline-tools/latest/bin/" + if (os.contains("win")) "sdkmanager.bat" else "sdkmanager")
+            require(sdkmanager.exists()) {
+                "NDK ${ndkVersion.get()} missing and sdkmanager not found. Install it with: sdkmanager \"ndk;${ndkVersion.get()}\""
+            }
+            logger.lifecycle("Installing NDK ${ndkVersion.get()} …")
+            execOps.exec { commandLine(sdkmanager.absolutePath, "--install", "ndk;${ndkVersion.get()}") }
+        }
         require(clang.exists()) { "NDK clang not found at $clang" }
         abis.get().forEach { (abi, triple) ->
             val out = outputDir.get().dir(abi).file("libhgsniff.so").asFile
@@ -130,7 +143,8 @@ abstract class BuildSnifferTask @Inject constructor(
 
 val buildSniffer = tasks.register<BuildSnifferTask>("buildSniffer") {
     source.set(layout.projectDirectory.file("src/main/native/hgsniff.c"))
-    ndkPath.set(provider { android.ndkDirectory.absolutePath })
+    sdkPath.set(provider { android.sdkDirectory.absolutePath })
+    ndkVersion.set(android.ndkVersion)
     abis.set(snifferAbis)
     outputDir.set(layout.buildDirectory.dir("generated/hgsniff/jniLibs"))
 }
