@@ -1,0 +1,254 @@
+package com.hotspotguard.core
+
+import android.content.Context
+import android.util.Log
+import com.hotspotguard.data.Access
+import com.hotspotguard.data.AppDatabase
+import com.hotspotguard.data.Device
+import com.hotspotguard.data.GuardSettings
+import com.hotspotguard.data.LinkState
+import com.hotspotguard.data.SettingsStore
+import com.hotspotguard.root.RootShell
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
+import java.io.File
+import java.util.concurrent.ConcurrentHashMap
+
+data class EngineStatus(
+    val root: Boolean? = null,
+    val active: Boolean = false,
+    val ifaceUp: Boolean = false,
+    val rulesApplied: Boolean = false,
+    val connected: Int = 0,
+    val blocked: Int = 0,
+    val snifferRunning: Boolean = false,
+    val macMatch: Boolean? = null,
+    val error: String? = null,
+    val lastCycle: Long = 0,
+)
+
+/**
+ * Single source of truth for enforcement. One [cycle] = scan hotspot clients -> merge into Room ->
+ * revoke expired timers -> rebuild HOTSPOT_GUARD -> cut connections of newly blocked clients ->
+ * (re)start the domain sniffer -> schedule the next expiry alarm. Serialized by a mutex so the
+ * service loop, alarms, boot and UI actions can all call it safely.
+ */
+class GuardEngine(private val ctx: Context, private val db: AppDatabase, val settings: SettingsStore) {
+    companion object {
+        private const val TAG = "GuardEngine"
+        private const val ENSURE_JUMPS_EVERY_MS = 30_000L
+        private const val PRUNE_EVERY_MS = 3_600_000L
+    }
+
+    private val mutex = Mutex()
+    private val kicks = Channel<Boolean>(Channel.CONFLATED)
+    private val _status = MutableStateFlow(EngineStatus())
+    val status: StateFlow<EngineStatus> = _status
+
+    val helperPath: String = File(ctx.applicationInfo.nativeLibraryDir, "libhgsniff.so").absolutePath
+
+    private val dhcpInfo = ConcurrentHashMap<String, Pair<String?, String?>>()
+    val sniffer = SnifferManager(helperPath, db.domains()) { mac, _, host, vendor ->
+        dhcpInfo[mac] = host to vendor
+        kick()
+    }
+
+    private var lastPolicy: FwPolicy? = null
+    private var lastEnsure = 0L
+    private var lastPrune = 0L
+    private var prevBlocked: Set<String> = emptySet()
+    private var prevIfaceUp = false
+    private var installed = false
+    private var rootPrepared = false
+    private var lastServiceText = ""
+
+    /** Ask the engine to run a cycle soon (UI action, hotspot event, DHCP hostname...). */
+    fun kick(force: Boolean = false) { kicks.trySend(force) }
+
+    /** Waits up to [ms] for a kick; returns whether a forced cycle was requested. */
+    suspend fun awaitKick(ms: Long): Boolean = withTimeoutOrNull(ms) { kicks.receive() } ?: false
+
+    suspend fun cycle(force: Boolean = false) = mutex.withLock {
+        try {
+            cycleLocked(force)
+        } catch (e: Exception) {
+            Log.e(TAG, "cycle failed", e)
+            _status.value = _status.value.copy(error = e.message)
+        }
+    }
+
+    private suspend fun cycleLocked(forceIn: Boolean) {
+        val s = settings.get()
+        if (!s.protectionEnabled) {
+            if (installed || forceIn) teardownLocked(s)
+            return
+        }
+        if (RootShell.available != true && !RootShell.checkRoot()) {
+            _status.value = EngineStatus(root = false, error = "لم يتم منح صلاحية الروت (Magisk)")
+            return
+        }
+        if (!rootPrepared) {
+            rootPrepared = true
+            // Keep our alarms/service alive in Doze: whitelist ourselves (only affects this app).
+            RootShell.run(
+                "dumpsys deviceidle whitelist +${ctx.packageName} >/dev/null 2>&1\n" +
+                    "appops set ${ctx.packageName} SCHEDULE_EXACT_ALARM allow >/dev/null 2>&1\n" +
+                    "chmod 755 ${RootShell.quote(helperPath)} 2>/dev/null; true"
+            )
+        }
+        if (s.disableOffload && s.savedOffloadState.isEmpty()) {
+            settings.put(GuardSettings.K_SAVED_OFFLOAD, FirewallManager.disableOffload())
+        } else if (!s.disableOffload && s.savedOffloadState.isNotEmpty()) {
+            FirewallManager.restoreOffload(s.savedOffloadState)
+            settings.put(GuardSettings.K_SAVED_OFFLOAD, "")
+        }
+
+        val now = System.currentTimeMillis()
+        val scan = HotspotScanner.scan(s.iface)
+        val dao = db.devices()
+
+        // ---- merge scan into Room --------------------------------------------------------
+        val existing = dao.all().associateBy { it.mac }
+        val newcomers = mutableListOf<Device>()
+        suspend fun observe(old: Device?, fresh: Device) {
+            if (old == null) {
+                if (dao.insertNew(fresh) != -1L) newcomers += fresh
+                return
+            }
+            // lastSeen alone is refreshed at most once a minute to limit DB writes
+            val sameObs = old.lastIp == fresh.lastIp && old.linkState == fresh.linkState && old.ipv6 == fresh.ipv6 &&
+                old.hostname == fresh.hostname && old.vendorClass == fresh.vendorClass
+            if (sameObs && fresh.lastSeen - old.lastSeen < 60_000) return
+            dao.updateObserved(fresh.mac, fresh.lastIp, fresh.linkState, fresh.ipv6, fresh.hostname, fresh.vendorClass, fresh.lastSeen)
+        }
+        if (scan.ok) {
+            for ((mac, c) in scan.clients) {
+                val dh = dhcpInfo[mac]
+                val old = existing[mac]
+                val base = old ?: Device(mac = mac, firstSeen = now, lastSeen = now)
+                observe(
+                    old,
+                    base.copy(
+                        lastIp = c.ip,
+                        linkState = c.linkState,
+                        ipv6 = scan.ipv6[mac]?.sorted()?.joinToString(" ") ?: base.ipv6,
+                        hostname = dh?.first ?: scan.leaseHostnames[mac] ?: base.hostname,
+                        vendorClass = dh?.second ?: base.vendorClass,
+                        lastSeen = if (c.linkState == LinkState.ACTIVE) now else base.lastSeen,
+                    ),
+                )
+            }
+            for (d in existing.values) {
+                if (d.mac !in scan.clients && d.mac !in scan.ipv6 && d.linkState != LinkState.OFFLINE) {
+                    dao.setLinkState(d.mac, LinkState.OFFLINE)
+                }
+            }
+            // IPv6-only neighbours we have not seen over ARP yet
+            for ((mac, addrs) in scan.ipv6) {
+                if (mac in scan.clients) continue
+                val old = existing[mac]
+                val v6 = addrs.sorted().joinToString(" ")
+                if (old == null) {
+                    observe(null, Device(mac = mac, ipv6 = v6, linkState = LinkState.ACTIVE, firstSeen = now, lastSeen = now))
+                } else {
+                    observe(old, old.copy(ipv6 = v6, linkState = LinkState.ACTIVE, lastSeen = now))
+                }
+            }
+        }
+
+        // ---- timers ------------------------------------------------------------------------
+        for (d in dao.dueExpired(now)) {
+            if (dao.markExpired(d.mac, now) == 0) continue
+            Notifier.expired(ctx, d)
+            Log.i(TAG, "access expired for ${d.mac}")
+        }
+
+        // ---- firewall ----------------------------------------------------------------------
+        val devices = dao.all()
+        val blockedDevs = devices.filter { it.isBlocked(s.whitelistMode, now) }
+        val allowedDevs = devices.filter { !it.isBlocked(s.whitelistMode, now) }
+        fun Device.target() = FwTarget(mac, lastIp.takeIf { Net.isV4(it) }, ipv6.split(' ').filter { Net.isGlobalV6(it) })
+        val policy = FwPolicy(
+            iface = s.iface,
+            whitelistMode = s.whitelistMode,
+            blocked = blockedDevs.map { it.target() },
+            allowed = allowedDevs.map { it.target() },
+        )
+        val ifaceCameUp = scan.ifaceUp && !prevIfaceUp
+        prevIfaceUp = scan.ifaceUp
+        val ensure = forceIn || ifaceCameUp || !installed || now - lastEnsure > ENSURE_JUMPS_EVERY_MS
+        var ok = true
+        if (policy != lastPolicy || ensure) {
+            ok = FirewallManager.apply(policy, ensureJumps = ensure)
+            if (ok) lastPolicy = policy else lastPolicy = null
+            if (ensure) lastEnsure = now
+            installed = true
+        }
+        val blockedMacs = blockedDevs.map { it.mac }.toSet()
+        val fresh = blockedDevs.filter { it.mac !in prevBlocked }
+        if (fresh.isNotEmpty()) {
+            FirewallManager.killConnections(helperPath, fresh.flatMap { listOfNotNull(it.lastIp.ifBlank { null }) + it.ipv6.split(' ') })
+        }
+        prevBlocked = blockedMacs
+
+        // ---- notifications for newcomers ----------------------------------------------------
+        if (s.notifyNewDevices) newcomers.forEach { Notifier.newDevice(ctx, it, s.whitelistMode) }
+
+        // ---- sniffer -----------------------------------------------------------------------
+        if (s.domainMonitor && scan.ifaceUp) sniffer.ensureRunning(s.iface) else sniffer.stop()
+
+        // ---- housekeeping ------------------------------------------------------------------
+        ExpiryAlarm.schedule(ctx, dao.nextExpiry(now))
+        if (now - lastPrune > PRUNE_EVERY_MS) {
+            lastPrune = now
+            db.domains().pruneBefore(now - s.logRetentionDays * 86_400_000L)
+        }
+
+        val connected = devices.count { it.linkState == LinkState.ACTIVE }
+        val blockedOnline = blockedDevs.count { it.linkState != LinkState.OFFLINE }
+        _status.value = EngineStatus(
+            root = true, active = true, ifaceUp = scan.ifaceUp, rulesApplied = ok,
+            connected = connected, blocked = blockedOnline, snifferRunning = sniffer.running,
+            macMatch = FirewallManager.macMatchSupported,
+            error = FirewallManager.lastError ?: if (!scan.ok) "تعذّر قراءة جدول ARP" else null,
+            lastCycle = now,
+        )
+        val text = buildString {
+            append(if (scan.ifaceUp) "نقطة الاتصال تعمل" else "نقطة الاتصال متوقفة")
+            append(" • متصل: $connected • محظور: $blockedOnline")
+            if (s.whitelistMode) append(" • قائمة بيضاء")
+        }
+        if (text != lastServiceText) { lastServiceText = text; Notifier.updateService(ctx, text) }
+    }
+
+    /** Called when the user turns protection off: remove only HOTSPOT_GUARD and stop sniffing. */
+    suspend fun shutdown() = mutex.withLock { teardownLocked(settings.get()) }
+
+    private suspend fun teardownLocked(s: GuardSettings) {
+        sniffer.stop()
+        if (RootShell.available == true || RootShell.checkRoot()) {
+            FirewallManager.teardown()
+            if (s.savedOffloadState.isNotEmpty()) {
+                FirewallManager.restoreOffload(s.savedOffloadState)
+                settings.put(GuardSettings.K_SAVED_OFFLOAD, "")
+            }
+        }
+        ExpiryAlarm.schedule(ctx, null)
+        installed = false
+        lastPolicy = null
+        prevBlocked = emptySet()
+        _status.value = EngineStatus(root = RootShell.available, active = false)
+    }
+
+    // ---- user actions (all followed by an immediate cycle) -----------------------------------
+
+    suspend fun setAccess(mac: String, access: Int, expiresAt: Long? = null) {
+        db.devices().setAccess(mac, access, if (access == Access.ALLOWED) expiresAt else null)
+        Notifier.cancelFor(ctx, mac)
+        kick()
+    }
+}

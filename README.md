@@ -49,3 +49,9 @@ com.saudi.salariesapp/
 ```
 
 يبني GitHub Actions ملف APK تلقائياً مع كل push (ملف `.github/workflows/android.yml`).
+
+---
+
+## تطبيقات أخرى في هذا المستودع
+
+- [`HotspotGuard/`](HotspotGuard/README.md) — **حارس الشبكة**: جدار ناري لنقطة الاتصال لأجهزة الروت (مشروع Gradle مستقل).
