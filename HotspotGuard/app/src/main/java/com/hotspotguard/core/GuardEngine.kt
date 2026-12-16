@@ -28,6 +28,8 @@ data class EngineStatus(
     val macMatch: Boolean? = null,
     val error: String? = null,
     val lastCycle: Long = 0,
+    /** Offload was just switched off while the hotspot was running: a hotspot restart is needed. */
+    val restartHotspotNeeded: Boolean = false,
 )
 
 /**
@@ -64,6 +66,13 @@ class GuardEngine(private val ctx: Context, private val db: AppDatabase, val set
     private var installed = false
     private var rootPrepared = false
     private var lastServiceText = ""
+    private var offloadApplied = false
+    private var restartHotspotNeeded = false
+
+    /** Earliest pending access expiry (epoch ms), so the service can wake exactly then. */
+    @Volatile
+    var nextExpiryAt: Long? = null
+        private set
 
     /** Ask the engine to run a cycle soon (UI action, hotspot event, DHCP hostname...). */
     fun kick(force: Boolean = false) { kicks.trySend(force) }
@@ -99,11 +108,17 @@ class GuardEngine(private val ctx: Context, private val db: AppDatabase, val set
                     "chmod 755 ${RootShell.quote(helperPath)} 2>/dev/null; true"
             )
         }
-        if (s.disableOffload && s.savedOffloadState.isEmpty()) {
-            settings.put(GuardSettings.K_SAVED_OFFLOAD, FirewallManager.disableOffload())
+        if (s.disableOffload && !offloadApplied) {
+            // Re-assert once per process (the system or a DeviceConfig sync may have reset it).
+            val wasOff = FirewallManager.offloadDisabledNow()
+            val saved = FirewallManager.disableOffload(s.savedOffloadState)
+            if (saved != s.savedOffloadState) settings.put(GuardSettings.K_SAVED_OFFLOAD, saved)
+            offloadApplied = true
+            if (!wasOff && HotspotScanner.isUp(s.iface)) restartHotspotNeeded = true
         } else if (!s.disableOffload && s.savedOffloadState.isNotEmpty()) {
             FirewallManager.restoreOffload(s.savedOffloadState)
             settings.put(GuardSettings.K_SAVED_OFFLOAD, "")
+            offloadApplied = false
         }
 
         val now = System.currentTimeMillis()
@@ -178,6 +193,7 @@ class GuardEngine(private val ctx: Context, private val db: AppDatabase, val set
             allowed = allowedDevs.map { it.target() },
         )
         val ifaceCameUp = scan.ifaceUp && !prevIfaceUp
+        if (scan.ok && !scan.ifaceUp) restartHotspotNeeded = false // hotspot went down: next start is offload-free
         prevIfaceUp = scan.ifaceUp
         val ensure = forceIn || ifaceCameUp || !installed || now - lastEnsure > ENSURE_JUMPS_EVERY_MS
         var ok = true
@@ -190,8 +206,16 @@ class GuardEngine(private val ctx: Context, private val db: AppDatabase, val set
         val blockedMacs = blockedDevs.map { it.mac }.toSet()
         val fresh = blockedDevs.filter { it.mac !in prevBlocked }
         if (fresh.isNotEmpty()) {
-            FirewallManager.killConnections(helperPath, fresh.flatMap { listOfNotNull(it.lastIp.ifBlank { null }) + it.ipv6.split(' ') })
+            val addrs = fresh.flatMap { d -> listOfNotNull(d.lastIp.ifBlank { null }) + d.ipv6.split(' ') + scan.ipv6Neigh[d.mac].orEmpty() }
+            // 1) cut conntrack (removes conntrack-based IPv4 offload, BPF and IPA hardware)
+            FirewallManager.killConnections(helperPath, addrs)
+            // 2) drop neighbour entries (removes neighbour-based IPv6 offload rules)
+            FirewallManager.purgeNeighbors(s.iface, addrs)
         }
+        // Blocked clients must never keep a valid IPv6 neighbour entry (offload keys on it).
+        // HOTSPOT_GUARD_IN stops re-learning; purge anything that still slipped in.
+        val stale6 = blockedDevs.filter { it.mac !in fresh.map { f -> f.mac } }.flatMap { scan.ipv6Neigh[it.mac].orEmpty() }
+        if (stale6.isNotEmpty()) FirewallManager.purgeNeighbors(s.iface, stale6)
         prevBlocked = blockedMacs
 
         // ---- notifications for newcomers ----------------------------------------------------
@@ -201,7 +225,8 @@ class GuardEngine(private val ctx: Context, private val db: AppDatabase, val set
         if (s.domainMonitor && scan.ifaceUp) sniffer.ensureRunning(s.iface) else sniffer.stop()
 
         // ---- housekeeping ------------------------------------------------------------------
-        ExpiryAlarm.schedule(ctx, dao.nextExpiry(now))
+        nextExpiryAt = dao.nextExpiry(now)
+        ExpiryAlarm.schedule(ctx, nextExpiryAt)
         if (now - lastPrune > PRUNE_EVERY_MS) {
             lastPrune = now
             db.domains().pruneBefore(now - s.logRetentionDays * 86_400_000L)
@@ -215,6 +240,7 @@ class GuardEngine(private val ctx: Context, private val db: AppDatabase, val set
             macMatch = FirewallManager.macMatchSupported,
             error = FirewallManager.lastError ?: if (!scan.ok) "تعذّر قراءة جدول ARP" else null,
             lastCycle = now,
+            restartHotspotNeeded = restartHotspotNeeded && scan.ifaceUp,
         )
         val text = buildString {
             append(if (scan.ifaceUp) "نقطة الاتصال تعمل" else "نقطة الاتصال متوقفة")
@@ -238,6 +264,9 @@ class GuardEngine(private val ctx: Context, private val db: AppDatabase, val set
         }
         ExpiryAlarm.schedule(ctx, null)
         installed = false
+        offloadApplied = false
+        restartHotspotNeeded = false
+        nextExpiryAt = null
         lastPolicy = null
         prevBlocked = emptySet()
         _status.value = EngineStatus(root = RootShell.available, active = false)

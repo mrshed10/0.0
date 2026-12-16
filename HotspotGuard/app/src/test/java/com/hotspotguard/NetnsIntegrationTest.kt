@@ -57,7 +57,16 @@ class NetnsIntegrationTest {
         fun reach(client: String, port: Int): Boolean =
             sh("ip netns exec hg-c$client timeout 2 bash -c 'echo hi > /dev/tcp/10.99.0.2/$port'").first == 0
 
-        fun sgSnapshot() = phone("iptables -w -S sg_fwd; iptables -w -S tetherctrl_FORWARD; iptables -w -S FORWARD | grep -v HOTSPOT_GUARD").second
+        fun sgSnapshot() = phone(
+            "iptables -w -S sg_fwd; iptables -w -S sg_in; iptables -w -S tetherctrl_FORWARD; " +
+                "iptables -w -S FORWARD | grep -v HOTSPOT_GUARD; iptables -w -S INPUT | grep -v HOTSPOT_GUARD"
+        ).second
+
+        /** DNS query from a client to the phone's resolver; true if it answered. */
+        fun dnsWorks(client: String): Boolean = sh(
+            "ip netns exec hg-c$client python3 -c \"import socket;s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM);" +
+                "s.settimeout(1.5);s.sendto(b'q',('192.168.43.1',53));s.recv(64)\""
+        ).first == 0
 
         @JvmStatic @BeforeClass
         fun setUp() {
@@ -93,6 +102,9 @@ class NetnsIntegrationTest {
                   iptables -w -A sg_fwd -j RETURN
                   iptables -w -I FORWARD 1 -j sg_fwd
                   iptables -w -P FORWARD DROP
+                  iptables -w -N sg_in
+                  iptables -w -A sg_in -j RETURN
+                  iptables -w -I INPUT 1 -j sg_in
                   ip6tables -w -N sg_fwd6 && ip6tables -w -A sg_fwd6 -j RETURN && ip6tables -w -I FORWARD 1 -j sg_fwd6
                 '
             """.trimIndent()
@@ -105,6 +117,12 @@ class NetnsIntegrationTest {
                         "s.bind(('10.99.0.2',$port));s.listen(64)\nwhile True:\n c,_=s.accept();c.close()",
                 ).start()
             }
+            // tiny "dnsmasq" on the phone answering any UDP/53 query
+            servers += ProcessBuilder(
+                "ip", "netns", "exec", "hg-phone", "python3", "-c",
+                "import socket\ns=socket.socket(socket.AF_INET,socket.SOCK_DGRAM)\ns.bind(('192.168.43.1',53))\n" +
+                    "while True:\n d,a=s.recvfrom(512);s.sendto(b'ok',a)",
+            ).start()
             Thread.sleep(800)
             // make sure every client is in the phone's ARP table
             sh("for c in A B C; do ip netns exec hg-c${'$'}c ping -c1 -W1 192.168.43.1 >/dev/null; done")
@@ -147,12 +165,27 @@ class NetnsIntegrationTest {
         assertEquals("-A FORWARD -i wlan0 -j HOTSPOT_GUARD", fwd[0])
         assertEquals("-A FORWARD -o wlan0 -j HOTSPOT_GUARD", fwd[1])
         assertTrue("policy must stay DROP", phone("iptables -w -S FORWARD").second.contains("-P FORWARD DROP"))
+        val inp = phone("iptables -w -S INPUT").second.lines().filter { !it.startsWith("-P") }
+        assertEquals("-A INPUT -i wlan0 -j HOTSPOT_GUARD_IN", inp[0])
+        assertEquals(1, inp.count { it == "-A INPUT -j sg_in" })
+        assertTrue("allowed A keeps DNS", dnsWorks("A"))
+        assertFalse("blocked B gets no DNS from the phone", dnsWorks("B"))
         assertTrue(reach("A", 80))
         assertFalse("blocked client B must be cut", reach("B", 80))
         assertTrue(reach("C", 80))
         assertFalse("allowed A must still pass through SocialGate (9999 blocked)", reach("A", 9999))
         assertEquals("SocialGate / tethering rules must be untouched", before, sgSnapshot())
         println(phone("iptables -w -L HOTSPOT_GUARD -n -v").second)
+    }
+
+    @Test fun t3b_purgeNeighboursOfBlockedClient() = runBlocking {
+        assumeTrue(enabled)
+        assertTrue(phone("ip neigh show 192.168.43.11 dev wlan0").second.contains("02:00:00:00:00:0b"))
+        FirewallManager.purgeNeighbors("wlan0", listOf("192.168.43.11", "2001:db8::b"))
+        val after = phone("ip neigh show 192.168.43.11 dev wlan0").second
+        assertFalse("neighbour entry of B must be gone: $after", after.contains("lladdr"))
+        // A untouched
+        assertTrue(phone("ip neigh show 192.168.43.10 dev wlan0").second.contains("02:00:00:00:00:0a"))
     }
 
     @Test fun t4_whitelistDefaultDeny() = runBlocking {
@@ -162,22 +195,27 @@ class NetnsIntegrationTest {
         assertTrue(reach("A", 80))
         assertFalse(reach("B", 80))
         assertFalse("unknown device must be dropped in whitelist mode", reach("C", 80))
+        assertFalse("unknown device gets no DNS in whitelist mode", dnsWorks("C"))
         // approve C
         assertTrue(FirewallManager.apply(policy(true, blocked = listOf(tB), allowed = listOf(tA, tC)), ensureJumps = false))
         assertTrue(reach("C", 80))
+        assertTrue(dnsWorks("C"))
         assertFalse("approved C still subject to SocialGate", reach("C", 9999))
     }
 
     @Test fun t5_reassertTopPositionWithoutRemovingSocialGate() = runBlocking {
         assumeTrue(enabled)
         // SocialGate re-inserts itself at position 1 above us
-        phone("iptables -w -D FORWARD -j sg_fwd; iptables -w -I FORWARD 1 -j sg_fwd")
+        phone("iptables -w -D FORWARD -j sg_fwd; iptables -w -I FORWARD 1 -j sg_fwd; iptables -w -D INPUT -j sg_in; iptables -w -I INPUT 1 -j sg_in")
         assertTrue(FirewallManager.apply(policy(true, listOf(tB), listOf(tA, tC)), ensureJumps = true))
         val fwd = phone("iptables -w -S FORWARD").second.lines().filter { !it.startsWith("-P") }
         assertEquals("-A FORWARD -i wlan0 -j HOTSPOT_GUARD", fwd[0])
         assertEquals("-A FORWARD -o wlan0 -j HOTSPOT_GUARD", fwd[1])
         assertEquals(1, fwd.count { it == "-A FORWARD -j sg_fwd" })
         assertEquals(2, fwd.count { it.endsWith("-j HOTSPOT_GUARD") })
+        val inp = phone("iptables -w -S INPUT").second.lines().filter { !it.startsWith("-P") }
+        assertEquals("-A INPUT -i wlan0 -j HOTSPOT_GUARD_IN", inp[0])
+        assertEquals(1, inp.count { it == "-A INPUT -j sg_in" })
         // idempotent: a second ensure does not duplicate anything
         assertTrue(FirewallManager.apply(policy(true, listOf(tB), listOf(tA, tC)), ensureJumps = true))
         assertEquals(fwd, phone("iptables -w -S FORWARD").second.lines().filter { !it.startsWith("-P") })
@@ -203,10 +241,12 @@ class NetnsIntegrationTest {
         assertTrue(FirewallManager.teardown())
         assertFalse(phone("iptables -w -S").second.contains("HOTSPOT_GUARD"))
         assertFalse(phone("ip6tables -w -S").second.contains("HOTSPOT_GUARD"))
+        assertFalse(phone("iptables -w -S INPUT").second.contains("HOTSPOT_GUARD_IN"))
         assertEquals(before, sgSnapshot())
         assertTrue(phone("iptables -w -S FORWARD").second.contains("-P FORWARD DROP"))
         for (c in listOf("A", "B", "C")) {
             assertTrue("$c reachable again", reach(c, 80))
+            assertTrue("$c DNS again", dnsWorks(c))
             assertFalse("SocialGate still active for $c", reach(c, 9999))
         }
         assertTrue("teardown is idempotent", FirewallManager.teardown())

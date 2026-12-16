@@ -68,7 +68,10 @@ class GuardService : LifecycleService() {
                         break
                     }
                     holdWake { engine.cycle(force) }
-                    force = engine.awaitKick(if (engine.status.value.ifaceUp) POLL_MS else IDLE_POLL_MS)
+                    var wait = if (engine.status.value.ifaceUp) POLL_MS else IDLE_POLL_MS
+                    // wake right at the next timer expiry (+50 ms) so access ends on the second
+                    engine.nextExpiryAt?.let { wait = (it - System.currentTimeMillis() + 50).coerceIn(50, wait) }
+                    force = engine.awaitKick(wait)
                 }
             }
         } else {

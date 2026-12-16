@@ -26,6 +26,7 @@ import kotlinx.coroutines.launch
 import java.util.Calendar
 
 enum class DurationUnit(val label: String, val calField: Int) {
+    MINUTES("دقائق", Calendar.MINUTE),
     HOURS("ساعات", Calendar.HOUR_OF_DAY),
     DAYS("أيام", Calendar.DAY_OF_YEAR),
     WEEKS("أسابيع", Calendar.WEEK_OF_YEAR),
@@ -136,6 +137,29 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun reapply() { nudge(force = true); say("جارٍ إعادة تطبيق القواعد…") }
+
+    private val _scanning = kotlinx.coroutines.flow.MutableStateFlow(false)
+    val scanning: StateFlow<Boolean> = _scanning
+
+    /** Manual re-scan of connected devices + full rule re-assertion, with a short summary. */
+    fun rescan() = viewModelScope.launch {
+        if (!settings.value.protectionEnabled) { say("فعّل الحماية أولاً لبدء فحص الأجهزة"); return@launch }
+        if (_scanning.value) return@launch
+        _scanning.value = true
+        try {
+            GuardService.start(getApplication())
+            engine.cycle(force = true)
+            val d = db.devices().all()
+            val online = d.count { it.linkState != LinkState.OFFLINE }
+            val pending = d.count { it.access == Access.PENDING && it.linkState != LinkState.OFFLINE }
+            say(
+                "تم الفحص: $online متصل" +
+                    if (settings.value.whitelistMode) " • $pending بانتظار الموافقة" else ""
+            )
+        } finally {
+            _scanning.value = false
+        }
+    }
 
     suspend fun diagnostics(): String {
         if (RootShell.available != true && !RootShell.checkRoot()) return "لا توجد صلاحية روت"

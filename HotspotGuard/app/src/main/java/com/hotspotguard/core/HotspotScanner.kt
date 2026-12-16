@@ -23,9 +23,14 @@ data class ScanResult(
     val clients: Map<String, ScannedClient>,
     /** By MAC: global IPv6 addresses from the neighbour table. */
     val ipv6: Map<String, List<String>>,
+    /**
+     * By MAC: every IPv6 neighbour entry in a usable state (incl. link-local). These are what
+     * tethering offload keys on; blocked clients' entries get purged.
+     */
     /** By MAC: hostname from a dnsmasq-style lease file if one exists. */
     val leaseHostnames: Map<String, String>,
     val ok: Boolean,
+    val ipv6Neigh: Map<String, List<String>> = emptyMap(),
 )
 
 /** Reads ARP / neighbour / lease state for the hotspot interface in one batched root call. */
@@ -36,6 +41,11 @@ object HotspotScanner {
         "/data/misc/net/dnsmasq.leases",
         "/data/vendor/wifi/hostapd/dnsmasq.leases",
     )
+
+    suspend fun isUp(iface: String): Boolean {
+        val o = RootShell.run("cat /sys/class/net/$iface/operstate 2>/dev/null").out.trim()
+        return o == "up" || o == "unknown"
+    }
 
     suspend fun scan(iface: String): ScanResult {
         val leases = LEASE_FILES.joinToString(" ")
@@ -86,14 +96,16 @@ object HotspotScanner {
         }
 
         val v6 = HashMap<String, MutableList<String>>()
+        val v6All = HashMap<String, MutableList<String>>()
         for (l in sections["N6"].orEmpty()) {
             val p = l.trim().split(Regex("\\s+"))
             val i = p.indexOf("lladdr")
             if (i < 0 || i + 1 >= p.size) continue
             val addr = p[0].lowercase()
             val mac = Net.normMac(p[i + 1]) ?: continue
-            if (p.last() == "FAILED" || !Net.isGlobalV6(addr)) continue
-            v6.getOrPut(mac) { mutableListOf() }.add(addr)
+            if (p.last() == "FAILED" || p.last() == "INCOMPLETE" || !Net.isV6(addr)) continue
+            v6All.getOrPut(mac) { mutableListOf() }.add(addr)
+            if (Net.isGlobalV6(addr)) v6.getOrPut(mac) { mutableListOf() }.add(addr)
         }
 
         val hosts = HashMap<String, String>()
@@ -104,6 +116,6 @@ object HotspotScanner {
             val mac = Net.normMac(p[1]) ?: continue
             if (p[3] != "*") hosts[mac] = p[3].take(64)
         }
-        return ScanResult(ifaceUp, clients, v6, hosts, ok = true)
+        return ScanResult(ifaceUp, clients, v6, hosts, ok = true, ipv6Neigh = v6All)
     }
 }

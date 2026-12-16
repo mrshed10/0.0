@@ -103,7 +103,7 @@ fun accessBadge(d: Device, whitelist: Boolean, now: Long): Pair<String, Color> =
     d.access == Access.ALLOWED && d.expiresAt != null && now >= d.expiresAt -> "انتهت المدة" to Red
     d.access == Access.ALLOWED && d.expiresAt != null -> "مسموح بمدة" to Green
     d.access == Access.ALLOWED -> "مسموح" to Green
-    whitelist -> "بانتظار الموافقة" to Amber
+    whitelist -> "بانتظار الموافقة • محظور" to Amber
     else -> "جديد (مسموح)" to Grey
 }
 
@@ -129,8 +129,8 @@ fun Badge(text: String, color: Color) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DurationDialog(title: String, onDismiss: () -> Unit, onPick: (Int?, DurationUnit?) -> Unit) {
-    var amount by remember { mutableStateOf("1") }
-    var unit by remember { mutableStateOf(DurationUnit.HOURS) }
+    var amount by remember { mutableStateOf("30") }
+    var unit by remember { mutableStateOf(DurationUnit.MINUTES) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
@@ -139,6 +139,7 @@ fun DurationDialog(title: String, onDismiss: () -> Unit, onPick: (Int?, Duration
                 Text("اختيار سريع", style = MaterialTheme.typography.labelLarge)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(
+                        "15 دقيقة" to (15 to DurationUnit.MINUTES), "30 دقيقة" to (30 to DurationUnit.MINUTES),
                         "ساعة" to (1 to DurationUnit.HOURS), "3 ساعات" to (3 to DurationUnit.HOURS),
                         "يوم" to (1 to DurationUnit.DAYS), "أسبوع" to (1 to DurationUnit.WEEKS),
                         "شهر" to (1 to DurationUnit.MONTHS),

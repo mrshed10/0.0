@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Timer
@@ -27,6 +28,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
@@ -75,6 +77,8 @@ fun DevicesScreen(vm: MainViewModel, snackbar: SnackbarHostState, onOpen: (Strin
     var filter by rememberSaveable { mutableStateOf(Filter.ALL) }
     var timerFor by remember { mutableStateOf<Device?>(null) }
     var askWhitelist by remember { mutableStateOf(false) }
+    val scanning by vm.scanning.collectAsState()
+    val pendingOnline = devices.count { it.access == Access.PENDING && it.linkState != LinkState.OFFLINE }
 
     val shown = devices.filter { d ->
         when (filter) {
@@ -89,7 +93,11 @@ fun DevicesScreen(vm: MainViewModel, snackbar: SnackbarHostState, onOpen: (Strin
         topBar = {
             TopAppBar(
                 title = { Text("حارس الشبكة", fontWeight = FontWeight.Bold) },
-                actions = { IconButton(onClick = onSettings) { Icon(Icons.Default.Settings, "الإعدادات") } },
+                actions = {
+                    if (scanning) CircularProgressIndicator(Modifier.size(22.dp).padding(2.dp), strokeWidth = 2.dp)
+                    else IconButton(onClick = vm::rescan) { Icon(Icons.Default.Refresh, "إعادة فحص الأجهزة") }
+                    IconButton(onClick = onSettings) { Icon(Icons.Default.Settings, "الإعدادات") }
+                },
             )
         },
         snackbarHost = { SnackbarHost(snackbar) },
@@ -105,6 +113,26 @@ fun DevicesScreen(vm: MainViewModel, snackbar: SnackbarHostState, onOpen: (Strin
                     onProtection = vm::setProtection,
                     onWhitelist = { on -> if (on) askWhitelist = true else vm.setWhitelist(false) },
                 )
+            }
+            if (settings.protectionEnabled && status.restartHotspotNeeded) {
+                item {
+                    Banner(
+                        "أعد تشغيل نقطة الاتصال مرة واحدة",
+                        "تم إيقاف تسريع الربط (Offload)، ولا يسري ذلك إلا بعد إطفاء نقطة الاتصال وتشغيلها. " +
+                            "حتى ذلك الحين قد تتجاوز بعض الاتصالات القائمة الحظر.",
+                        Amber,
+                    )
+                }
+            }
+            if (settings.protectionEnabled && settings.whitelistMode && pendingOnline > 0) {
+                item {
+                    Banner(
+                        "$pendingOnline جهاز بانتظار موافقتك",
+                        "هذه الأجهزة محظورة حتى توافق عليها. اضغط \"موافقة\" أو حدّد مدة.",
+                        Amber,
+                        action = "عرض" to { filter = Filter.PENDING },
+                    )
+                }
             }
             item {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -135,6 +163,7 @@ fun DevicesScreen(vm: MainViewModel, snackbar: SnackbarHostState, onOpen: (Strin
                     onOpen = { onOpen(d.mac) },
                     onToggle = { if (d.isBlocked(settings.whitelistMode, now)) vm.allow(d.mac) else vm.block(d.mac) },
                     onTimer = { timerFor = d },
+                    onReject = { vm.block(d.mac) },
                 )
             }
         }
@@ -149,7 +178,6 @@ fun DevicesScreen(vm: MainViewModel, snackbar: SnackbarHostState, onOpen: (Strin
     }
 
     if (askWhitelist) {
-        val pendingOnline = devices.count { it.access == Access.PENDING && it.linkState != LinkState.OFFLINE }
         AlertDialog(
             onDismissRequest = { askWhitelist = false },
             title = { Text("تفعيل وضع القائمة البيضاء") },
@@ -157,18 +185,18 @@ fun DevicesScreen(vm: MainViewModel, snackbar: SnackbarHostState, onOpen: (Strin
                 Text(
                     "سيتم حظر أي جهاز غير معتمد تلقائياً، بما في ذلك الأجهزة الجديدة ذات عناوين MAC العشوائية، " +
                         "حتى توافق عليها يدوياً." +
-                        if (pendingOnline > 0) "\n\nيوجد $pendingOnline جهاز متصل الآن غير معتمد. هل تريد اعتمادها قبل التفعيل؟" else ""
+                        if (pendingOnline > 0) "\n\nيوجد $pendingOnline جهاز متصل الآن غير معتمد؛ سينتقل إلى \"بانتظار الموافقة\" ويُحظر فوراً حتى توافق عليه." else ""
                 )
             },
             confirmButton = {
-                TextButton(onClick = { vm.setWhitelist(true, approveConnected = true); askWhitelist = false }) {
-                    Text(if (pendingOnline > 0) "اعتماد المتصلين ثم التفعيل" else "تفعيل")
+                TextButton(onClick = { vm.setWhitelist(true, approveConnected = false); askWhitelist = false }) {
+                    Text("تفعيل")
                 }
             },
             dismissButton = {
                 if (pendingOnline > 0) {
-                    TextButton(onClick = { vm.setWhitelist(true, approveConnected = false); askWhitelist = false }) {
-                        Text("تفعيل وحظرهم")
+                    TextButton(onClick = { vm.setWhitelist(true, approveConnected = true); askWhitelist = false }) {
+                        Text("تفعيل مع اعتماد المتصلين الآن")
                     }
                 } else TextButton(onClick = { askWhitelist = false }) { Text("إلغاء") }
             },
@@ -238,8 +266,10 @@ internal fun DeviceCard(
     onOpen: () -> Unit,
     onToggle: () -> Unit,
     onTimer: () -> Unit,
+    onReject: () -> Unit = {},
 ) {
     val blocked = d.isBlocked(whitelist, now)
+    val awaiting = whitelist && d.access == Access.PENDING
     val (badge, badgeColor) = accessBadge(d, whitelist, now)
     Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -271,7 +301,10 @@ internal fun DeviceCard(
                 ) {
                     Icon(if (blocked) Icons.Default.CheckCircle else Icons.Default.Block, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text(if (blocked) "سماح" else "حظر فوري")
+                    Text(if (awaiting) "موافقة" else if (blocked) "سماح" else "حظر فوري")
+                }
+                if (awaiting) {
+                    TextButton(onClick = onReject, colors = ButtonDefaults.textButtonColors(contentColor = Red)) { Text("رفض") }
                 }
                 OutlinedButton(onClick = onTimer) {
                     Icon(Icons.Default.Timer, null, Modifier.size(18.dp))
@@ -299,4 +332,17 @@ fun TimerLine(d: Device, now: Long) {
         else -> return
     }
     Text(text, color = color, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+}
+
+@Composable
+private fun Banner(title: String, body: String, color: Color, action: Pair<String, () -> Unit>? = null) {
+    Card(colors = CardDefaults.cardColors(containerColor = color.copy(alpha = 0.14f))) {
+        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(title, color = color, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                Text(body, style = MaterialTheme.typography.bodySmall)
+            }
+            action?.let { (label, onClick) -> TextButton(onClick = onClick) { Text(label) } }
+        }
+    }
 }

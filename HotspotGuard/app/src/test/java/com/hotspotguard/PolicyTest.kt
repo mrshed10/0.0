@@ -63,6 +63,38 @@ class PolicyTest {
         )
     }
 
+    @Test fun inputChainBlocksDnsAndIpv6ToPhoneOnlyForBlocked() {
+        val p = FwPolicy("wlan0", true, blocked = listOf(b), allowed = listOf(a))
+        assertEquals(
+            listOf(
+                "-i wlan0 -m mac --mac-source 02:00:00:00:00:0b -p udp --dport 53 -j DROP",
+                "-i wlan0 -m mac --mac-source 02:00:00:00:00:0b -p tcp --dport 53 -j DROP",
+                "-i wlan0 -m mac --mac-source 02:00:00:00:00:0a -j RETURN",
+                "-i wlan0 -p udp --dport 53 -j DROP",
+                "-i wlan0 -p tcp --dport 53 -j DROP",
+            ),
+            FirewallManager.buildInV4(p, mac = true),
+        )
+        assertEquals(
+            listOf(
+                "-i wlan0 -m mac --mac-source 02:00:00:00:00:0b -j DROP",
+                "-i wlan0 -m mac --mac-source 02:00:00:00:00:0a -j RETURN",
+                "-i wlan0 -j DROP",
+            ),
+            FirewallManager.buildInV6(p, mac = true),
+        )
+        // never a blanket IPv6 INPUT drop without MAC matching (would cut approved devices' ND)
+        assertTrue(FirewallManager.buildInV6(p, mac = false).isEmpty())
+        // DHCP (udp/67) is never touched, so blocked/pending devices stay visible
+        assertFalse(FirewallManager.buildInV4(p, true).any { it.contains("67") })
+    }
+
+    @Test fun minutesDuration() {
+        val before = System.currentTimeMillis()
+        val at = com.hotspotguard.ui.expiryFromNow(15, com.hotspotguard.ui.DurationUnit.MINUTES)
+        assertTrue(at - before in (15 * 60_000L - 1_000)..(15 * 60_000L + 1_000))
+    }
+
     @Test fun effectiveBlocking() {
         val now = 1_000_000L
         val d = Device(mac = "02:00:00:00:00:01")
