@@ -4,83 +4,140 @@ import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 
-/** هدف مكتشف على الشاشة (بالبكسل) مع بعده عن مركز الشاشة كنسبة من العرض. */
-data class Target(val x: Float, val y: Float, val distance: Float, val weight: Int)
+/** شريط صحة أفقي مكتشف (بالبكسل). */
+data class Bar(
+    val x0: Int, val x1: Int, val y0: Int, val y1: Int,
+    /** عدد الفواصل الداكنة داخل الشريط (أشرطة الأبطال مقسّمة لخانات). */
+    val dividers: Int,
+) {
+    val length get() = x1 - x0 + 1
+    val cx get() = (x0 + x1) / 2f
+    val cy get() = (y0 + y1) / 2f
+}
+
+/** هدف مكتشف (بالبكسل) مع بعده عن مركز الشاشة كنسبة من العرض. */
+data class Target(val x: Float, val y: Float, val distance: Float, val isHero: Boolean, val bar: Bar)
+
+data class HpReading(val hp: Float, val y: Int, val x0: Int, val x1: Int)
 
 data class Analysis(
     /** نسبة الصحة 0..1، أو null إن لم يظهر شريط البطل (ميت/متجر مفتوح/تحميل). */
     val hp: Float?,
-    /** حافة الشاشة حمراء (تحذير انخفاض الصحة في اللعبة). */
     val lowHpVignette: Boolean,
+    /** أقرب عدو (بطل أو جندي) — الوحوش العملاقة مستبعدة. */
     val enemy: Target?,
     val ally: Target?,
-    /** مركز أيقونة الشراء السريع بالبكسل إن ظهرت. */
+    val allyCount: Int,
+    /** هل ظهرت أرضية حمراء ساطعة حول البطل (نطاق برج العدو). */
+    val towerDanger: Boolean,
+    /** عدد الأشرطة العملاقة المتجاهلة (Lord/Turtle) — للتشخيص. */
+    val bossesIgnored: Int,
     val buyIcon: Pair<Float, Float>?,
+    /** صورة مصغرة لنظام منع التعثر. */
+    val thumb: FloatArray,
 )
 
 /**
- * تحليل الإطار بالألوان فقط (بدون تعلم آلة) وبأخذ عينات متباعدة من البكسلات لتخفيف الحمل على المعالج.
+ * تحليل الإطار بالألوان وبالشكل (أشرطة أفقية رفيعة) بدون تعلم آلة.
  */
 class ScreenAnalyzer(var layout: GameLayout = GameLayout()) {
 
+    /** مستطيلات بالبكسل تُستثنى من التحليل (مثل النافذة العائمة نفسها). */
+    @Volatile var exclusions: List<IntArray> = emptyList() // [l, t, r, b]
+
+    private fun excluded(x: Int, y: Int): Boolean {
+        for (e in exclusions) if (x >= e[0] && x < e[2] && y >= e[1] && y < e[3]) return true
+        return false
+    }
+
     fun analyze(f: Frame): Analysis {
         val hp = readHp(f)
+        val bars = findBars(f)
+        val cx = f.width / 2f; val cy = f.height / 2f
+        val selfR = layout.selfIgnoreRadius * f.width
+        val l = layout
+
+        fun usable(b: Bar): Boolean {
+            if (hypot(b.cx - cx, b.cy - cy) < selfR) return false     // مؤثرات البطل نفسه
+            // شريط المانا الأزرق تحت شريط صحتنا مباشرة
+            if (hp != null && b.y0 in hp.y - 2..hp.y + (0.03f * f.height).toInt() &&
+                b.x1 >= hp.x0 && b.x0 <= hp.x1) return false
+            return true
+        }
+
+        fun toTarget(b: Bar): Target {
+            val ty = b.cy + l.barToBodyOffset * f.height
+            return Target(
+                b.cx, ty, hypot(b.cx - cx, ty - cy) / f.width,
+                isHero = b.length >= l.heroBarLen * f.width || b.dividers >= 3,
+                bar = b,
+            )
+        }
+
+        val bossLen = l.bossBarLen * f.width
+        val reds = bars.red.filter(::usable)
+        val enemies = reds.filter { it.length < bossLen }.map(::toTarget)
+        val allies = bars.blue.filter { usable(it) && it.length < bossLen }.map(::toTarget)
+
         return Analysis(
-            hp = hp,
+            hp = hp?.hp,
             lowHpVignette = redVignette(f),
-            enemy = findCluster(f, ::isEnemyRed),
-            ally = findCluster(f, ::isAllyBlue),
+            enemy = enemies.minByOrNull { it.distance },
+            ally = allies.minByOrNull { it.distance },
+            allyCount = allies.size,
+            towerDanger = towerGround(f, bars.red + bars.blue),
+            bossesIgnored = reds.count { it.length >= bossLen },
             buyIcon = findBuyIcon(f),
+            thumb = StuckDetector.thumbnail(f, l.stuckProbeRegion),
         )
     }
 
     // ---------------------------------------------------------------- الصحة
 
     /**
-     * يبحث في منطقة رأس البطل عن الصف الذي يحتوي أكبر عدد من البكسلات الخضراء،
-     * ثم يقيس طول الجزء الأخضر مقارنة بطول الشريط كاملاً (الأخضر + الجزء الفارغ الداكن بعده).
+     * يجد الصف الأكثر خضرة في منطقة رأس البطل، ثم يتتبع الشريط أفقياً يساراً ويميناً
+     * (أخضر + فواصل + جزء فارغ داكن) لقياس نسبة الأخضر من الطول الكامل.
      */
-    fun readHp(f: Frame): Float? {
-        val r = layout.hpBarRegion
+    fun readHp(f: Frame): HpReading? {
+        val r = layout.hpSeedRegion
         val x0 = (r.left * f.width).toInt(); val x1 = (r.right * f.width).toInt()
         val y0 = (r.top * f.height).toInt(); val y1 = (r.bottom * f.height).toInt()
-        val minBar = max(6, (f.width * 0.012f).toInt())
+        val minGreen = max(5, (f.width * 0.008f).toInt())
 
-        var bestCount = 0; var bestY = -1; var bestStart = 0; var bestEnd = 0
-        var redCount = 0; var sampled = 0
+        var bestCount = 0; var bestY = -1; var bestX = 0
         for (y in y0 until y1) {
-            var count = 0; var start = -1; var end = -1
+            var count = 0; var anyX = -1
             for (x in x0 until x1) {
-                val rr = f.r(x, y); val gg = f.g(x, y); val bb = f.b(x, y)
-                if (isHpGreen(rr, gg, bb)) {
-                    count++
-                    if (start < 0) start = x
-                    end = x
-                }
-                if (x % 3 == 0) { sampled++; if (isEnemyRed(rr, gg, bb)) redCount++ }
+                if (excluded(x, y)) continue
+                if (isHpGreen(f.r(x, y), f.g(x, y), f.b(x, y))) { count++; if (anyX < 0) anyX = x }
             }
-            if (count > bestCount) { bestCount = count; bestY = y; bestStart = start; bestEnd = end }
+            if (count > bestCount) { bestCount = count; bestY = y; bestX = anyX }
         }
+        if (bestY < 0 || bestCount < minGreen) return null
 
-        if (bestY < 0 || bestCount < minBar) {
-            // لا يوجد أخضر: إذا كان الشريط أحمر بكثافة نعتبر الصحة منخفضة جداً
-            return if (sampled > 0 && redCount.toFloat() / sampled > 0.02f) 0.15f else null
+        val y = bestY
+        val tol = 3
+        // يساراً: بداية الشريط
+        var start = bestX; var gap = 0; var x = bestX - 1
+        val leftLimit = max(0, x0 - (f.width * 0.08f).toInt())
+        while (x >= leftLimit) {
+            if (isHpGreen(f.r(x, y), f.g(x, y), f.b(x, y))) { start = x; gap = 0 } else if (++gap > tol) break
+            x--
         }
-
-        // نمدّ نهاية الشريط عبر الجزء الفارغ الداكن (الصحة المفقودة) مع سماحية صغيرة للفواصل
-        var barEnd = bestEnd
-        var gap = 0
-        var x = bestEnd + 1
-        val limit = min(x1 + (f.width * 0.05f).toInt(), f.width - 1)
-        while (x <= limit) {
-            val rr = f.r(x, bestY); val gg = f.g(x, bestY); val bb = f.b(x, bestY)
-            if (isBarEmpty(rr, gg, bb) || isHpGreen(rr, gg, bb)) { barEnd = x; gap = 0 }
-            else if (++gap > 3) break
+        // يميناً: آخر أخضر ثم الجزء الفارغ
+        var lastGreen = bestX; var end = bestX; gap = 0; x = bestX + 1
+        val rightLimit = min(f.width - 1, x1 + (f.width * 0.10f).toInt())
+        while (x <= rightLimit) {
+            val rr = f.r(x, y); val gg = f.g(x, y); val bb = f.b(x, y)
+            when {
+                isHpGreen(rr, gg, bb) -> { lastGreen = x; end = x; gap = 0 }
+                isBarEmpty(rr, gg, bb) -> { end = x; gap = 0 }
+                ++gap > tol -> break
+            }
             x++
         }
-        val green = (bestEnd - bestStart + 1).toFloat()
-        val total = (barEnd - bestStart + 1).toFloat()
-        return (green / total).coerceIn(0f, 1f)
+        val hp = (lastGreen - start + 1).toFloat() / (end - start + 1)
+        return HpReading(hp.coerceIn(0f, 1f), y, start, end)
     }
 
     private fun redVignette(f: Frame): Boolean {
@@ -92,6 +149,7 @@ class ScreenAnalyzer(var layout: GameLayout = GameLayout()) {
             var x = 0
             while (x < strip) {
                 for (xx in intArrayOf(x, f.width - 1 - x)) {
+                    if (excluded(xx, y)) continue
                     n++
                     val rr = f.r(xx, y); val gg = f.g(xx, y); val bb = f.b(xx, y)
                     if (rr > 120 && rr - gg > 70 && rr - bb > 70) red++
@@ -103,59 +161,97 @@ class ScreenAnalyzer(var layout: GameLayout = GameLayout()) {
         return n > 0 && red.toFloat() / n > 0.35f
     }
 
-    // ---------------------------------------------------------------- الأعداء والحلفاء
+    // ---------------------------------------------------------------- أشرطة الصحة
+
+    class Bars(val red: List<Bar>, val blue: List<Bar>)
+
+    private class Open(var x0: Int, var x1: Int, val y0: Int, var y1: Int, var dividers: Int)
 
     /**
-     * يقسم منطقة المسح إلى شبكة خلايا، ويعدّ البكسلات المطابقة للون في كل خلية (بعينات كل 3 بكسل)،
-     * ثم يختار أقرب تجمّع كثيف إلى مركز الشاشة (البطل).
+     * يبحث عن "أشرطة": مقاطع أفقية من نفس اللون (مع السماح بفواصل داكنة قصيرة)، تتراكب عبر صفوف متجاورة،
+     * ورفيعة (سماكة صغيرة وطول ≥ 3× السماكة). هذا يستبعد بقع المؤثرات والدروع الحمراء.
      */
-    fun findCluster(f: Frame, match: (Int, Int, Int) -> Boolean): Target? {
+    fun findBars(f: Frame): Bars {
         val r = layout.scanRegion
-        val ex = layout.selfExclusion
-        val cell = max(8, f.width / 40)
-        val step = 3
         val x0 = (r.left * f.width).toInt(); val x1 = (r.right * f.width).toInt()
         val y0 = (r.top * f.height).toInt(); val y1 = (r.bottom * f.height).toInt()
-        val cols = (x1 - x0) / cell + 1
-        val rows = (y1 - y0) / cell + 1
-        val counts = IntArray(cols * rows)
-        val sumX = LongArray(cols * rows)
-        val sumY = LongArray(cols * rows)
+        val minRun = max(6, (layout.minBarLen * f.width).toInt())
+        val rowStep = 2
+        val maxGap = 4
+        val open = arrayOf(ArrayList<Open>(), ArrayList<Open>())
+        val done = arrayOf(ArrayList<Bar>(), ArrayList<Bar>())
+
+        fun close(c: Int, o: Open) { done[c] += Bar(o.x0, o.x1, o.y0, o.y1, o.dividers) }
+
+        fun addRun(c: Int, y: Int, s: Int, e: Int, div: Int) {
+            val list = open[c]
+            val len = e - s + 1
+            for (o in list) {
+                if (y - o.y1 > rowStep * 2) continue
+                val ov = min(e, o.x1) - max(s, o.x0) + 1
+                if (ov >= len / 2 || ov >= (o.x1 - o.x0 + 1) / 2) {
+                    o.x0 = min(o.x0, s); o.x1 = max(o.x1, e); o.y1 = y; o.dividers = max(o.dividers, div)
+                    return
+                }
+            }
+            list += Open(s, e, y, y, div)
+        }
 
         var y = y0
         while (y < y1) {
-            val yPct = y.toFloat() / f.height
+            // إغلاق الأشرطة التي انتهت
+            for (c in 0..1) open[c].removeAll { o -> (y - o.y1 > rowStep * 2).also { if (it) close(c, o) } }
+
+            var cur = 0; var start = 0; var last = 0; var gap = 0; var div = 0
+            var x = x0
+            while (x <= x1) {
+                val c = if (x == x1 || excluded(x, y)) 0 else classify(f.r(x, y), f.g(x, y), f.b(x, y))
+                if (cur != 0 && c == cur) {
+                    if (gap > 0) div++
+                    gap = 0; last = x
+                } else if (cur != 0 && c == 0 && ++gap <= maxGap) {
+                    // فاصل داكن محتمل داخل الشريط
+                } else {
+                    if (cur != 0 && last - start + 1 >= minRun) addRun(cur - 1, y, start, last, div)
+                    cur = c; start = x; last = x; gap = 0; div = 0
+                }
+                x++
+            }
+            y += rowStep
+        }
+        for (c in 0..1) open[c].forEach { close(c, it) }
+
+        val maxThick = layout.maxBarThickness * f.height
+        fun thin(b: Bar) = (b.y1 - b.y0) <= maxThick && b.length >= 3 * (b.y1 - b.y0 + 1)
+        return Bars(done[0].filter(::thin), done[1].filter(::thin))
+    }
+
+    // ---------------------------------------------------------------- نطاق البرج
+
+    /** أرضية حمراء ساطعة بعيداً عن البطل (خارج دائرة مؤثراته) وخارج أشرطة الصحة = نطاق برج العدو. */
+    fun towerGround(f: Frame, bars: List<Bar>): Boolean {
+        val r = layout.scanRegion
+        val x0 = (r.left * f.width).toInt(); val x1 = (r.right * f.width).toInt()
+        val y0 = (r.top * f.height).toInt(); val y1 = (r.bottom * f.height).toInt()
+        val cx = f.width / 2f; val cy = f.height / 2f
+        val ignore = layout.towerIgnoreRadius * f.width
+        val pad = (0.01f * f.width).toInt()
+        var n = 0; var red = 0
+        var y = y0
+        while (y < y1) {
             var x = x0
             while (x < x1) {
-                if (!ex.contains(x.toFloat() / f.width, yPct) && match(f.r(x, y), f.g(x, y), f.b(x, y))) {
-                    val i = ((y - y0) / cell) * cols + (x - x0) / cell
-                    counts[i]++; sumX[i] += x.toLong(); sumY[i] += y.toLong()
+                if (hypot(x - cx, y - cy) > ignore && !excluded(x, y) &&
+                    bars.none { x >= it.x0 - pad && x <= it.x1 + pad && y >= it.y0 - pad && y <= it.y1 + pad }
+                ) {
+                    n++
+                    if (isGroundRed(f.r(x, y), f.g(x, y), f.b(x, y))) red++
                 }
-                x += step
+                x += 4
             }
-            y += step
+            y += 4
         }
-
-        // حد أدنى: ما يعادل شريط صحة قصير (~1.5% من العرض بعينات كل 3 بكسل)
-        val minHits = max(4, (f.width * 0.015f / step).toInt())
-        val cx = f.width / 2f; val cy = f.height / 2f
-        var best: Target? = null
-        for (row in 0 until rows) for (col in 0 until cols) {
-            // مجموع جوار 3x3 لربط الشريط المقطوع بين خليتين
-            var n = 0; var sx = 0L; var sy = 0L
-            for (dr in -1..1) for (dc in -1..1) {
-                val rr = row + dr; val cc = col + dc
-                if (rr !in 0 until rows || cc !in 0 until cols) continue
-                val i = rr * cols + cc
-                n += counts[i]; sx += sumX[i]; sy += sumY[i]
-            }
-            if (counts[row * cols + col] == 0 || n < minHits) continue
-            val tx = sx.toFloat() / n
-            val ty = sy.toFloat() / n + layout.barToBodyOffset * f.height // من الشريط إلى جسم الوحدة
-            val d = hypot(tx - cx, ty - cy) / f.width
-            if (best == null || d < best.distance) best = Target(tx, ty, d, n)
-        }
-        return best
+        return n > 0 && red.toFloat() / n > 0.006f
     }
 
     // ---------------------------------------------------------------- الشراء
@@ -169,8 +265,10 @@ class ScreenAnalyzer(var layout: GameLayout = GameLayout()) {
             while (y < y1) {
                 var x = x0
                 while (x < x1) {
-                    n++
-                    if (isGold(f.r(x, y), f.g(x, y), f.b(x, y))) { hit++; sx += x; sy += y }
+                    if (!excluded(x, y)) {
+                        n++
+                        if (isGold(f.r(x, y), f.g(x, y), f.b(x, y))) { hit++; sx += x; sy += y }
+                    }
                     x += 3
                 }
                 y += 3
@@ -181,9 +279,17 @@ class ScreenAnalyzer(var layout: GameLayout = GameLayout()) {
     }
 
     companion object {
-        fun isHpGreen(r: Int, g: Int, b: Int) = g > 150 && r < 150 && b < 130 && g - r > 50 && g - b > 60
-        fun isEnemyRed(r: Int, g: Int, b: Int) = r > 180 && g < 85 && b < 85 && r - g > 120
+        /** 1 = أحمر شريط عدو، 2 = أزرق شريط حليف، 0 = غير ذلك. */
+        fun classify(r: Int, g: Int, b: Int) = when {
+            isEnemyRed(r, g, b) -> 1
+            isAllyBlue(r, g, b) -> 2
+            else -> 0
+        }
+        fun isHpGreen(r: Int, g: Int, b: Int) = g > 150 && r < 170 && b < 130 && g - r > 40 && g - b > 60
+        /** لون أشرطة صحة العدو حصراً: R>200, G<50, B<50. */
+        fun isEnemyRed(r: Int, g: Int, b: Int) = r > 200 && g < 50 && b < 50
         fun isAllyBlue(r: Int, g: Int, b: Int) = b > 170 && r < 100 && g in 80..210 && b - r > 90
+        fun isGroundRed(r: Int, g: Int, b: Int) = r > 190 && g < 70 && b < 70
         fun isBarEmpty(r: Int, g: Int, b: Int) = r < 75 && g < 75 && b < 75
         fun isGold(r: Int, g: Int, b: Int) = r > 200 && g > 150 && b < 90 && r - b > 120
     }

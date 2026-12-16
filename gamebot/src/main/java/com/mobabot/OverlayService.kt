@@ -26,6 +26,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import com.mobabot.bot.BotEngine
 import com.mobabot.bot.BotState
+import com.mobabot.bot.LayoutStore
 import com.mobabot.root.ScreenCapturer
 import com.mobabot.root.TouchInjector
 
@@ -39,6 +40,9 @@ class OverlayService : Service() {
     private var engine: BotEngine? = null
     private var touch: TouchInjector? = null
     private val capturer = ScreenCapturer()
+    private var calibration: CalibrationOverlay? = null
+    /** مستطيل النافذة العائمة على الشاشة [l,t,r,b] — يُستثنى من التحليل واللمس. */
+    @Volatile private var panelRect: IntArray? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -51,11 +55,13 @@ class OverlayService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) stopSelf()
-        return START_NOT_STICKY
+        // START_STICKY: لو أغلق النظام العملية تعود النافذة العائمة تلقائياً
+        return START_STICKY
     }
 
     override fun onDestroy() {
         engine?.stop()
+        calibration?.dismiss()
         Thread { touch?.stop(); capturer.stop() }.start()
         root?.let { runCatching { wm.removeView(it) } }
         root = null
@@ -107,6 +113,7 @@ class OverlayService : Service() {
             }
             addView(button("تشغيل", Color.rgb(46, 160, 67)) { startBot() }, lp)
             addView(button("إيقاف", Color.rgb(211, 47, 47)) { stopBot() }, lp)
+            addView(button("ضبط", Color.rgb(25, 118, 210)) { calibrate() }, lp)
         }
         panel.addView(handle)
         panel.addView(statusText)
@@ -132,7 +139,7 @@ class OverlayService : Service() {
                 MotionEvent.ACTION_MOVE -> {
                     params.x = startX + (e.rawX - touchX).toInt()
                     params.y = startY + (e.rawY - touchY).toInt()
-                    wm.updateViewLayout(panel, params); true
+                    wm.updateViewLayout(panel, params); updatePanelRect(panel); true
                 }
                 else -> true
             }
@@ -143,6 +150,13 @@ class OverlayService : Service() {
 
         wm.addView(panel, params)
         root = panel
+        panel.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ -> updatePanelRect(v) }
+    }
+
+    private fun updatePanelRect(v: View) {
+        val loc = IntArray(2).also { v.getLocationOnScreen(it) }
+        val pad = (8 * resources.displayMetrics.density).toInt()
+        panelRect = intArrayOf(loc[0] - pad, loc[1] - pad, loc[0] + v.width + pad, loc[1] + v.height + pad)
     }
 
     @SuppressLint("SetTextI18n")
@@ -176,7 +190,10 @@ class OverlayService : Service() {
                     t.screenW = w; t.screenH = h
                     t.rotation = currentRotation()
                 },
+                nonGamePackages = nonGamePackages(),
+                overlayRect = { panelRect },
             )
+            e.layout = LayoutStore.load(this)
             engine = e
             main.post { e.start() }
         }.start()
@@ -185,6 +202,24 @@ class OverlayService : Service() {
     private fun stopBot() {
         engine?.stop()
         engine = null
+    }
+
+    private fun calibrate() {
+        if (calibration != null) return
+        stopBot()
+        root?.visibility = View.GONE
+        calibration = CalibrationOverlay(this, wm) {
+            calibration = null
+            root?.visibility = View.VISIBLE
+            setStatus(BotState.IDLE, "تم حفظ المواقع")
+        }.also { it.show() }
+    }
+
+    /** تطبيقنا + كل تطبيقات الواجهة الرئيسية (Launcher) + واجهة النظام: ليست "اللعبة". */
+    private fun nonGamePackages(): Set<String> {
+        val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+        val launchers = packageManager.queryIntentActivities(home, 0).map { it.activityInfo.packageName }
+        return (launchers + listOf(packageName, "com.android.systemui", "android")).toSet()
     }
 
     @Suppress("DEPRECATION")
