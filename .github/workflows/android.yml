@@ -23,3 +23,7 @@ jobs:
         with:
           name: saudi-salaries-debug-apk
           path: app/build/outputs/apk/debug/*.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: moba-bot-debug-apk
+          path: gamebot/build/outputs/apk/debug/*.apk
