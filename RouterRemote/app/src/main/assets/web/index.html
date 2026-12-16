@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ريموت الراوتر">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+<title>ريموت الراوتر</title>
+</head>
+<body>
+
+<!-- ============ Login ============ -->
+<section id="login" class="login" hidden>
+  <form id="loginForm" class="login-card" autocomplete="off">
+    <img src="icon.svg" alt="" class="login-icon">
+    <h1>ريموت الراوتر</h1>
+    <p class="muted">أدخل كلمة المرور أو الرمز الظاهر في التطبيق على الجوال</p>
+    <input id="password" type="password" inputmode="text" autocomplete="current-password" placeholder="كلمة المرور" required>
+    <button type="submit" class="primary">دخول</button>
+    <p id="loginError" class="error" role="alert"></p>
+  </form>
+</section>
+
+<!-- ============ Remote ============ -->
+<section id="app" class="app" hidden>
+  <header id="topbar">
+    <button id="menuBtn" class="icon-btn" title="القائمة" aria-label="القائمة">
+      <svg viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </button>
+    <div class="chips">
+      <span class="chip" id="chipBattery" title="البطارية">🔋 --</span>
+      <span class="chip" id="chipTemp" title="الحرارة">🌡 --</span>
+      <span class="chip" id="chipSignal" title="الشبكة الخلوية">📶 --</span>
+      <span class="chip wide" id="chipNet" title="الأجهزة المتصلة بنقطة الاتصال">📡 --</span>
+      <span class="chip" id="chipStream" title="البث">⏺ --</span>
+    </div>
+    <button id="fsBtn" class="icon-btn" title="ملء الشاشة" aria-label="ملء الشاشة">
+      <svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zm10 0h6v6h-2V6h-4zM4 14h2v4h4v2H4zm14 0h2v6h-6v-2h4z"/></svg>
+    </button>
+  </header>
+
+  <main id="stage">
+    <div id="screenBox">
+      <canvas id="canvas"></canvas>
+      <video id="video" muted playsinline autoplay disablepictureinpicture disableremoteplayback></video>
+    </div>
+    <div id="overlay" class="overlay">
+      <div class="overlay-card">
+        <div class="spinner" id="spinner"></div>
+        <p id="overlayText">جارٍ الاتصال…</p>
+        <button id="overlayWake" class="primary" hidden>إيقاظ الشاشة</button>
+      </div>
+    </div>
+  </main>
+
+  <nav id="navbar" dir="ltr">
+    <button class="nav-btn" data-key="4" title="رجوع" aria-label="رجوع"><svg viewBox="0 0 24 24"><path d="M17 4v16L5 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
+    <button class="nav-btn" data-key="3" title="الرئيسية" aria-label="الرئيسية"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+    <button class="nav-btn" data-key="187" title="التطبيقات الأخيرة" aria-label="التطبيقات الأخيرة"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+    <span class="nav-sep"></span>
+    <button class="nav-btn" id="kbdBtn" title="لوحة المفاتيح" aria-label="لوحة المفاتيح"><svg viewBox="0 0 24 24"><path d="M3 6h18a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zm1 2v8h16V8zm1 1h2v2H5zm3 0h2v2H8zm3 0h2v2h-2zm3 0h2v2h-2zm3 0h2v2h-2zM5 12h2v2H5zm12 0h2v2h-2zM8 12h8v2H8z"/></svg></button>
+    <button class="nav-btn" data-key="25" title="خفض الصوت" aria-label="خفض الصوت"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zm12 2h5v2h-5z"/></svg></button>
+    <button class="nav-btn" data-key="24" title="رفع الصوت" aria-label="رفع الصوت"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zm13 0h2v2h2v2h-2v2h-2v-2h-2v-2h2z"/></svg></button>
+    <button class="nav-btn power" data-key="26" title="زر التشغيل (اضغط مطولاً لقائمة الطاقة)" aria-label="زر التشغيل"><svg viewBox="0 0 24 24"><path d="M11 3h2v9h-2z"/><path d="M7.05 6.05l1.41 1.41A6 6 0 1 0 15.54 7.46l1.41-1.41A8 8 0 1 1 7.05 6.05z"/></svg></button>
+  </nav>
+
+  <div id="scrim" class="scrim" hidden></div>
+  <aside id="drawer" class="drawer" aria-label="لوحة التحكم">
+    <div class="drawer-head">
+      <h2>لوحة التحكم</h2>
+      <button id="closeDrawer" class="icon-btn" aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12 19 17.6 17.6 19 12 13.4 6.4 19 5 17.6 10.6 12 5 6.4z"/></svg></button>
+    </div>
+
+    <div class="card">
+      <h3>حالة الراوتر</h3>
+      <dl class="kv" id="statusList"></dl>
+    </div>
+
+    <div class="card">
+      <h3>تحكم سريع</h3>
+      <div class="grid2">
+        <button class="act" data-action="wake">☀️ إيقاظ الشاشة</button>
+        <button class="act" data-action="sleep">🌙 قفل الشاشة</button>
+        <button class="act" data-action="open_guard">🛡 حارس الشبكة</button>
+        <button class="act" data-action="open_socialgate">🚪 SocialGate</button>
+        <button class="act warn" data-action="airplane_cycle" data-confirm="سيتم تفعيل وضع الطيران 10 ثوانٍ لتحديث شبكة 5G. سينقطع الاتصال (بما فيه Tailscale) ثم يعود تلقائياً. ملاحظة: بعض الأجهزة توقف نقطة الاتصال مع وضع الطيران — إن حدث ذلك استخدم «إعادة بيانات الجوال». متابعة؟">✈️ دورة وضع الطيران</button>
+        <button class="act warn" data-action="data_cycle" data-confirm="سيتم إيقاف بيانات الجوال 5 ثوانٍ ثم إعادتها (نقطة الاتصال تبقى تعمل). متابعة؟">🔄 إعادة بيانات الجوال</button>
+        <button class="act" id="notifBtn">🔔 الإشعارات</button>
+        <button class="act" data-action="restart_capture">🎥 إعادة الالتقاط</button>
+        <button class="act danger span2" data-action="reboot" data-confirm="إعادة تشغيل الجوال الآن؟ سيعود الريموت تلقائياً بعد الإقلاع (يمكنك إدخال رمز القفل عن بُعد).">⏻ إعادة تشغيل الجهاز</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>إرسال نص</h3>
+      <p class="muted small">للنص العربي أو الطويل: يُلصق في الحقل المحدد على الجوال.</p>
+      <div class="row">
+        <input id="sendText" type="text" placeholder="اكتب هنا…">
+        <button id="sendTextBtn" class="primary">إرسال</button>
+      </div>
+      <label class="check"><input type="checkbox" id="sendEnter"> اضغط Enter بعد الإرسال</label>
+    </div>
+
+    <div class="card">
+      <h3>جودة البث</h3>
+      <p class="muted small">تُطبق على كل المشاهدين.</p>
+      <div class="seg" id="presetSeg">
+        <button data-preset="auto">تلقائي</button>
+        <button data-preset="high">عالية</button>
+        <button data-preset="medium">متوسطة</button>
+        <button data-preset="low">منخفضة</button>
+        <button data-preset="saver">توفير</button>
+      </div>
+      <label class="field">فك الترميز
+        <select id="decoderSel">
+          <option value="auto">تلقائي (الأفضل)</option>
+          <option value="webcodecs">WebCodecs (عتادي، HTTPS)</option>
+          <option value="mse">MSE / fMP4</option>
+          <option value="mjpeg">MJPEG (الأكثر توافقاً)</option>
+        </select>
+      </label>
+      <p class="muted small" id="streamInfo"></p>
+    </div>
+
+    <div class="card">
+      <h3>العرض</h3>
+      <label class="check"><input type="checkbox" id="wakeOnTouch" checked> إيقاظ الشاشة تلقائياً عند اللمس</label>
+      <label class="check"><input type="checkbox" id="mouseBack" checked> زر الفأرة الأيمن = رجوع</label>
+      <p class="muted small">الكمبيوتر: Ctrl + سحب = تكبير/تصغير بإصبعين، العجلة = تمرير، الكتابة مباشرة بلوحة المفاتيح.</p>
+    </div>
+
+    <button id="logoutBtn" class="ghost">تسجيل الخروج</button>
+  </aside>
+
+  <textarea id="kbd" class="kbd-input" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" aria-hidden="true"></textarea>
+  <div id="toast" class="toast" role="status"></div>
+
+  <div id="confirmBox" class="modal" hidden>
+    <div class="modal-card">
+      <p id="confirmText"></p>
+      <div class="row end">
+        <button id="confirmNo" class="ghost">إلغاء</button>
+        <button id="confirmYes" class="primary">تأكيد</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script src="fmp4.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

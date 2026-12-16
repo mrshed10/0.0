@@ -1,0 +1,121 @@
+:root {
+  --bg: #0b1220;
+  --panel: #131c2e;
+  --panel2: #1a2540;
+  --line: #26324d;
+  --text: #e8eefc;
+  --muted: #93a1bf;
+  --accent: #4ea8ff;
+  --warn: #f0a531;
+  --danger: #ff5d5d;
+  --ok: #3ccf7a;
+  --radius: 14px;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-t: env(safe-area-inset-top, 0px);
+  --drawer-w: min(360px, 88vw);
+  font-family: system-ui, -apple-system, "Segoe UI", Tahoma, "Noto Sans Arabic", sans-serif;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden; }
+body { overscroll-behavior: none; }
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+input, select, textarea { font: inherit; color: var(--text); }
+.muted { color: var(--muted); }
+.small { font-size: .82rem; }
+.error { color: var(--danger); min-height: 1.2em; }
+
+.primary { background: var(--accent); color: #04121f; font-weight: 700; border-radius: 10px; padding: .65em 1.2em; }
+.ghost { border: 1px solid var(--line); border-radius: 10px; padding: .6em 1em; width: 100%; }
+.icon-btn { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; flex: none; }
+.icon-btn:hover { background: var(--panel2); }
+.icon-btn svg { width: 24px; height: 24px; fill: currentColor; }
+
+/* ---- login ---- */
+.login { height: 100%; display: grid; place-items: center; padding: 20px; }
+.login-card { width: min(380px, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 28px; display: grid; gap: 14px; text-align: center; }
+.login-card h1 { margin: 0; font-size: 1.5rem; }
+.login-card p { margin: 0; }
+.login-icon { width: 64px; height: 64px; margin: 0 auto; }
+.login-card input { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: .8em; text-align: center; font-size: 1.2rem; letter-spacing: .1em; direction: ltr; }
+
+/* ---- app layout ---- */
+.app { height: 100%; display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 1fr; }
+#topbar { display: flex; align-items: center; gap: 6px; padding: calc(4px + var(--safe-t)) 8px 4px; background: var(--panel); border-bottom: 1px solid var(--line); min-width: 0; }
+.chips { flex: 1; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; min-width: 0; }
+.chips::-webkit-scrollbar { display: none; }
+.chip { flex: none; background: var(--panel2); border-radius: 999px; padding: 4px 10px; font-size: .82rem; white-space: nowrap; direction: ltr; unicode-bidi: plaintext; }
+.chip.bad { color: var(--danger); }
+.chip.okc { color: var(--ok); }
+
+#stage { position: relative; min-height: 0; background: #000; display: grid; place-items: center; overflow: hidden; touch-action: none; }
+#screenBox { position: relative; }
+#canvas, #video { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; background: #000; outline: none; }
+#video { object-fit: fill; }
+
+.overlay { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0,0,0,.55); pointer-events: none; }
+.overlay-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 22px; text-align: center; pointer-events: auto; max-width: 80%; }
+.overlay-card p { margin: 10px 0 0; }
+.overlay-card button { margin-top: 12px; }
+.spinner { width: 34px; height: 34px; margin: 0 auto; border: 3px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+#navbar { display: flex; justify-content: center; align-items: center; gap: 4px; padding: 6px 8px calc(6px + var(--safe-b)); background: var(--panel); border-top: 1px solid var(--line); }
+.nav-btn { width: 54px; height: 44px; border-radius: 12px; display: grid; place-items: center; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.nav-btn svg { width: 24px; height: 24px; fill: currentColor; }
+.nav-btn:active, .nav-btn.down { background: var(--panel2); }
+.nav-btn.active { color: var(--accent); }
+.nav-btn.power { color: var(--warn); }
+.nav-sep { width: 1px; height: 26px; background: var(--line); margin: 0 6px; }
+@media (max-width: 420px) { .nav-btn { width: 44px; } .nav-sep { margin: 0 2px; } }
+
+/* ---- drawer ---- */
+.scrim { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 20; }
+.drawer { position: fixed; top: 0; bottom: 0; inset-inline-start: 0; width: var(--drawer-w); background: var(--panel); border-inline-end: 1px solid var(--line);
+  transform: translateX(105%); transition: transform .22s ease; z-index: 21; overflow-y: auto; padding: calc(10px + var(--safe-t)) 12px calc(16px + var(--safe-b)); display: flex; flex-direction: column; gap: 12px; }
+.drawer.open { transform: none; }
+.drawer-head { display: flex; align-items: center; justify-content: space-between; }
+.drawer-head h2 { margin: 0; font-size: 1.15rem; }
+.card { background: var(--panel2); border-radius: var(--radius); padding: 12px; }
+.card h3 { margin: 0 0 8px; font-size: 1rem; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; margin: 0; font-size: .9rem; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; direction: ltr; text-align: end; unicode-bidi: plaintext; overflow-wrap: anywhere; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.span2 { grid-column: span 2; }
+.act { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: .7em .5em; font-size: .92rem; }
+.act:active { background: var(--bg); }
+.act.warn { border-color: rgba(240,165,49,.5); }
+.act.danger { border-color: rgba(255,93,93,.6); color: var(--danger); }
+.act:disabled { opacity: .5; }
+.row { display: flex; gap: 8px; align-items: center; }
+.row.end { justify-content: flex-end; }
+.row input { flex: 1; min-width: 0; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: .6em; }
+.check { display: flex; gap: 8px; align-items: center; margin-top: 8px; font-size: .92rem; }
+.field { display: grid; gap: 6px; margin-top: 10px; font-size: .92rem; }
+.field select { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: .55em; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg button { border: 1px solid var(--line); border-radius: 999px; padding: .4em .9em; font-size: .88rem; }
+.seg button.on { background: var(--accent); color: #04121f; border-color: var(--accent); font-weight: 700; }
+
+/* Wide screens: keep the drawer docked beside the screen. */
+@media (min-width: 1100px) {
+  .app { grid-template-columns: 1fr var(--drawer-w); grid-template-areas: "top drawer" "stage drawer" "nav drawer"; }
+  #topbar { grid-area: top; } #stage { grid-area: stage; } #navbar { grid-area: nav; }
+  .drawer { position: static; transform: none; grid-area: drawer; border-inline-end: 0; border-inline-start: 1px solid var(--line); height: 100%; }
+  #menuBtn, #closeDrawer, .scrim { display: none !important; }
+  .app { direction: ltr; } .app > * { direction: rtl; } .app > #navbar { direction: ltr; }
+}
+
+/* hidden capture field for the mobile keyboard (kept in-viewport so iOS doesn't zoom/scroll) */
+.kbd-input { position: fixed; bottom: 0; left: 0; width: 1px; height: 1px; opacity: 0; font-size: 16px; border: 0; padding: 0; resize: none; z-index: -1; }
+
+.toast { position: fixed; left: 50%; bottom: calc(80px + var(--safe-b)); transform: translateX(-50%) translateY(20px); background: #222c44; border: 1px solid var(--line); padding: 10px 16px; border-radius: 12px; opacity: 0; transition: all .2s; pointer-events: none; z-index: 40; max-width: 90vw; text-align: center; }
+.toast.show { opacity: 1; transform: translateX(-50%); }
+.modal { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: grid; place-items: center; z-index: 50; padding: 20px; }
+.modal-card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px; max-width: 420px; }
+.modal-card p { margin: 0 0 14px; line-height: 1.6; }
+.modal-card .ghost { width: auto; }
+
+/* touch feedback dot */
+.touch-dot { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: rgba(78,168,255,.35); border: 2px solid rgba(78,168,255,.8); pointer-events: none; z-index: 5; }

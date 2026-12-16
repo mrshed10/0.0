@@ -1,0 +1,9 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- phone outline -->
+    <path android:fillColor="#FFFFFF" android:pathData="M40,30h28a4,4 0,0 1,4 4v40a4,4 0,0 1,-4 4h-28a4,4 0,0 1,-4 -4v-40a4,4 0,0 1,4 -4zM40,36v36h28v-36z"/>
+    <!-- signal waves -->
+    <path android:fillColor="#7CC4FF" android:pathData="M54,46a10,10 0,0 1,10 10h-3a7,7 0,0 0,-7 -7z"/>
+    <path android:fillColor="#7CC4FF" android:pathData="M54,40a16,16 0,0 1,16 16h-3a13,13 0,0 0,-13 -13z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M54,56m-3,0a3,3 0,1 1,6 0a3,3 0,1 1,-6 0"/>
+</vector>
