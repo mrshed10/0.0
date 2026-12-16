@@ -9,6 +9,8 @@ import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Upsert
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -38,10 +40,11 @@ interface DeviceDao {
      */
     @Query(
         "UPDATE devices SET lastIp = :ip, linkState = :linkState, ipv6 = :ipv6, hostname = :hostname, " +
-            "vendorClass = :vendorClass, lastSeen = :lastSeen WHERE mac = :mac"
+            "vendorClass = :vendorClass, lastSeen = :lastSeen, iface = :iface WHERE mac = :mac"
     )
     suspend fun updateObserved(
         mac: String, ip: String, linkState: Int, ipv6: String, hostname: String, vendorClass: String, lastSeen: Long,
+        iface: String,
     )
 
     @Query("UPDATE devices SET linkState = :linkState WHERE mac = :mac")
@@ -106,15 +109,23 @@ interface SettingsDao {
     suspend fun put(entry: SettingEntry)
 }
 
-@Database(entities = [Device::class, DomainHit::class, SettingEntry::class], version = 1, exportSchema = true)
+@Database(entities = [Device::class, DomainHit::class, SettingEntry::class], version = 2, exportSchema = true)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun devices(): DeviceDao
     abstract fun domains(): DomainDao
     abstract fun settings(): SettingsDao
 
     companion object {
+        /** 1.2.0: remember which tethering interface (wlan0 / eth0 / usb0...) a device was seen on. */
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE devices ADD COLUMN iface TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         fun build(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, "hotspot_guard.db")
+                .addMigrations(MIGRATION_1_2)
                 .fallbackToDestructiveMigrationOnDowngrade()
                 .build()
     }

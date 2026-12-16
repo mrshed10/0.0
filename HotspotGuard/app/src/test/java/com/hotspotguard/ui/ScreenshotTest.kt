@@ -35,15 +35,15 @@ class ScreenshotTest {
     @Test
     fun deviceList() {
         val s = GuardSettings(protectionEnabled = true, whitelistMode = true)
-        val st = EngineStatus(root = true, active = true, ifaceUp = true, rulesApplied = true, connected = 3, blocked = 2, snifferRunning = true)
+        val st = EngineStatus(root = true, active = true, ifaceUp = true, rulesApplied = true, connected = 3, blocked = 2, snifferRunning = true, activeIfaces = listOf("eth0"))
         val devices = listOf(
-            Device(mac = "a2:4f:11:9c:00:21", nickname = "جوال أحمد", hostname = "Galaxy-S24", lastIp = "192.168.43.21",
+            Device(mac = "a2:4f:11:9c:00:21", nickname = "جوال أحمد", hostname = "Galaxy-S24", lastIp = "192.168.43.21", iface = "eth0",
                 linkState = LinkState.ACTIVE, access = Access.ALLOWED, expiresAt = now + 2 * 86_400_000L + 3_723_000L),
-            Device(mac = "6e:02:aa:10:4b:7f", nickname = "لابتوب البيت", lastIp = "192.168.43.35",
+            Device(mac = "6e:02:aa:10:4b:7f", nickname = "لابتوب البيت", lastIp = "192.168.43.35", iface = "eth0",
                 linkState = LinkState.ACTIVE, access = Access.ALLOWED),
-            Device(mac = "da:11:5e:77:90:03", hostname = "iPhone", lastIp = "192.168.43.77",
+            Device(mac = "da:11:5e:77:90:03", hostname = "iPhone", lastIp = "192.168.43.77", iface = "eth0",
                 linkState = LinkState.ACTIVE, access = Access.PENDING),
-            Device(mac = "3c:9a:01:22:e8:4d", nickname = "تابلت الأطفال", lastIp = "192.168.43.90",
+            Device(mac = "3c:9a:01:22:e8:4d", nickname = "تابلت الأطفال", lastIp = "192.168.43.90", iface = "wlan0",
                 linkState = LinkState.STALE, access = Access.BLOCKED, expired = true, expiresAt = now - 600_000L),
         )
         paparazzi.snapshot {

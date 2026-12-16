@@ -1,5 +1,6 @@
 package com.hotspotguard.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -35,6 +36,9 @@ data class Device(
     val expired: Boolean = false,
     val firstSeen: Long = System.currentTimeMillis(),
     val lastSeen: Long = System.currentTimeMillis(),
+    /** Tethering interface the device was last seen on (wlan0, eth0, usb0...). */
+    @ColumnInfo(defaultValue = "")
+    val iface: String = "",
 ) {
     val displayName: String
         get() = nickname.ifBlank { hostname.ifBlank { mac.uppercase() } }

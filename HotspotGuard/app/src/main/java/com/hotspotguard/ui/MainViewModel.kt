@@ -129,10 +129,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun clearAllLogs() = viewModelScope.launch { db.domains().clearAll(); say("تم مسح كل السجلات") }
 
     fun setSetting(key: String, value: Any) = viewModelScope.launch {
-        if (key == GuardSettings.K_IFACE && !GuardSettings.IFACE_RE.matches(value.toString())) {
-            say("اسم واجهة غير صالح"); return@launch
+        var v = value
+        if (key == GuardSettings.K_IFACE) {
+            val raw = value.toString().split(',', ' ', ';').map { it.trim() }.filter { it.isNotEmpty() }
+            val list = GuardSettings.parseIfaces(value.toString())
+            if (list.isEmpty() || list.size != raw.distinct().size) { say("اسم واجهة غير صالح"); return@launch }
+            v = list.joinToString(",")
         }
-        engine.settings.put(key, value)
+        engine.settings.put(key, v)
         nudge(force = true)
     }
 
@@ -163,6 +167,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     suspend fun diagnostics(): String {
         if (RootShell.available != true && !RootShell.checkRoot()) return "لا توجد صلاحية روت"
-        return FirewallManager.diagnostics(settings.value.iface)
+        val st = engine.status.value
+        val ifaces = if (settings.value.autoIface) st.activeIfaces else settings.value.manualIfaces
+        return FirewallManager.diagnostics(ifaces)
     }
 }

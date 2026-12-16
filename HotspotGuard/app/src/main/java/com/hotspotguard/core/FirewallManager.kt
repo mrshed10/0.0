@@ -8,7 +8,8 @@ import com.hotspotguard.root.ShellResult
 data class FwTarget(val mac: String, val ipv4: String?, val ipv6: List<String>)
 
 data class FwPolicy(
-    val iface: String,
+    /** Downstream tethering interfaces (wlan0, eth0, usb0...). Rules are generated for each. */
+    val ifaces: List<String>,
     val whitelistMode: Boolean,
     val blocked: List<FwTarget>,
     val allowed: List<FwTarget>,
@@ -16,8 +17,9 @@ data class FwPolicy(
 
 /**
  * Owns two chains per family (iptables + ip6tables) and nothing else:
- *   HOTSPOT_GUARD     (forwarded traffic)   jumped from FORWARD -i/-o <iface>, positions 1-2
- *   HOTSPOT_GUARD_IN  (traffic to the phone) jumped from INPUT -i <iface>, position 1
+ *   HOTSPOT_GUARD     (forwarded traffic)   jumped from FORWARD -i/-o <iface> for every active
+ *                                           tethering interface (wlan0, eth0, usb0...), at the top
+ *   HOTSPOT_GUARD_IN  (traffic to the phone) jumped from INPUT -i <iface>, at the top
  *
  * Why the INPUT chain: Android's tethering offload (eBPF / IPA hardware) forwards established
  * flows -- and all IPv6 traffic of every client -- below netfilter, so FORWARD never sees it.
@@ -29,7 +31,7 @@ data class FwPolicy(
  *
  * Coexistence contract (SocialGate and Android's own tethering rules):
  *  - never flushes FORWARD/INPUT, never changes any policy, never touches another chain, tc or eBPF;
- *  - the only rules added outside our chains are the three jumps above;
+ *  - the only rules added outside our chains are the jumps above (3 per interface);
  *  - HOTSPOT_GUARD only ever DROPs (blocked / unapproved) or RETURNs (approved), so approved
  *    traffic continues through FORWARD exactly as if we did not exist;
  *  - chain contents are replaced atomically with `iptables-restore --noflush`, which only flushes
@@ -61,8 +63,9 @@ object FirewallManager {
         }
     }
 
-    fun buildV4(p: FwPolicy, mac: Boolean): List<String> {
-        val i = p.iface
+    fun buildV4(p: FwPolicy, mac: Boolean): List<String> = p.ifaces.flatMap { buildV4(p, it, mac) }
+
+    private fun buildV4(p: FwPolicy, i: String, mac: Boolean): List<String> {
         val rules = mutableListOf<String>()
         val allowedIps = p.allowed.mapNotNull { it.ipv4 }.toSet()
         // 1. blocked devices by MAC (catches them whatever IP they take)
@@ -85,8 +88,9 @@ object FirewallManager {
         return rules
     }
 
-    fun buildV6(p: FwPolicy, mac: Boolean): List<String> {
-        val i = p.iface
+    fun buildV6(p: FwPolicy, mac: Boolean): List<String> = p.ifaces.flatMap { buildV6(p, it, mac) }
+
+    private fun buildV6(p: FwPolicy, i: String, mac: Boolean): List<String> {
         val rules = mutableListOf<String>()
         val allowedV6 = p.allowed.flatMap { it.ipv6 }.toSet()
         p.blocked.forEach { t ->
@@ -105,8 +109,9 @@ object FirewallManager {
     }
 
     /** HOTSPOT_GUARD_IN (IPv4): blocked / unapproved clients get no DNS from the phone. */
-    fun buildInV4(p: FwPolicy, mac: Boolean): List<String> {
-        val i = p.iface
+    fun buildInV4(p: FwPolicy, mac: Boolean): List<String> = p.ifaces.flatMap { buildInV4(p, it, mac) }
+
+    private fun buildInV4(p: FwPolicy, i: String, mac: Boolean): List<String> {
         val rules = mutableListOf<String>()
         fun dropDns(match: String) = listOf("udp", "tcp").forEach { rules += "-i $i $match -p $it --dport 53 -j DROP" }
         p.blocked.forEach { t ->
@@ -124,9 +129,10 @@ object FirewallManager {
      * (neighbour discovery, DNS). Without ND the phone never gets a valid neighbour entry for the
      * client, so tethering offload has nothing to forward to. Needs xt_mac (link-local sources).
      */
-    fun buildInV6(p: FwPolicy, mac: Boolean): List<String> {
+    fun buildInV6(p: FwPolicy, mac: Boolean): List<String> = p.ifaces.flatMap { buildInV6(p, it, mac) }
+
+    private fun buildInV6(p: FwPolicy, i: String, mac: Boolean): List<String> {
         if (!mac) return emptyList()
-        val i = p.iface
         val rules = mutableListOf<String>()
         p.blocked.forEach { rules += "-i $i -m mac --mac-source ${it.mac} -j DROP" }
         p.allowed.forEach { rules += "-i $i -m mac --mac-source ${it.mac} -j RETURN" }
@@ -149,31 +155,39 @@ object FirewallManager {
         append("[ ${'$'}fail -eq 0 ]\n")
     }
 
+    /** Expected top of FORWARD: "-i a", "-o a", "-i b", "-o b"... */
+    fun expectedForward(ifaces: List<String>): List<String> =
+        ifaces.flatMap { listOf("-A FORWARD -i $it -j $CHAIN", "-A FORWARD -o $it -j $CHAIN") }
+
+    fun expectedInput(ifaces: List<String>): List<String> = ifaces.map { "-A INPUT -i $it -j $CHAIN_IN" }
+
     /**
-     * Ensures the two FORWARD jumps for [iface] exist and are the first two rules, without
-     * touching any other FORWARD rule. Stale jumps (e.g. for an old interface name) are removed.
+     * Ensures our jumps are exactly the first rules of FORWARD (-i/-o per interface) and INPUT
+     * (-i per interface), without touching any other rule. Jumps for interfaces that are no
+     * longer tethering (e.g. wlan0 after switching to Ethernet) are removed.
      */
-    private fun ensureJumpsScript(bin: String, iface: String): String = """
-        R=${'$'}($bin -w -S FORWARD 2>/dev/null | grep -v '^-P' | head -n 2)
-        ALL=${'$'}($bin -w -S FORWARD 2>/dev/null | grep -c -- '-j $CHAIN${'$'}')
-        if [ "${'$'}ALL" != "2" ] || ! echo "${'$'}R" | grep -q -- '^-A FORWARD -i $iface -j $CHAIN${'$'}' || ! echo "${'$'}R" | grep -q -- '^-A FORWARD -o $iface -j $CHAIN${'$'}'; then
-          $bin -w -S FORWARD 2>/dev/null | grep -- '-j $CHAIN${'$'}' | sed 's/^-A /-D /' | while read -r rule; do $bin -w ${'$'}rule; done
-          $bin -w -I FORWARD 1 -o $iface -j $CHAIN
-          $bin -w -I FORWARD 1 -i $iface -j $CHAIN
-          echo "HG_MOVED $bin"
-        fi
-        RI=${'$'}($bin -w -S INPUT 2>/dev/null | grep -v '^-P' | head -n 1)
-        AI=${'$'}($bin -w -S INPUT 2>/dev/null | grep -c -- '-j $CHAIN_IN${'$'}')
-        if [ "${'$'}AI" != "1" ] || [ "${'$'}RI" != "-A INPUT -i $iface -j $CHAIN_IN" ]; then
-          $bin -w -S INPUT 2>/dev/null | grep -- '-j $CHAIN_IN${'$'}' | sed 's/^-A /-D /' | while read -r rule; do $bin -w ${'$'}rule; done
-          $bin -w -I INPUT 1 -i $iface -j $CHAIN_IN
-          echo "HG_MOVED_IN $bin"
-        fi
-    """.trimIndent()
+    fun ensureJumpsScript(bin: String, ifaces: List<String>): String = buildString {
+        for ((parent, chain, expected) in listOf(
+            Triple("FORWARD", CHAIN, expectedForward(ifaces)),
+            Triple("INPUT", CHAIN_IN, expectedInput(ifaces)),
+        )) {
+            val n = expected.size
+            val want = expected.joinToString("\n")
+            append("R=\"${'$'}($bin -w -S $parent 2>/dev/null | grep -v '^-P' | head -n $n)\"\n")
+            append("A=${'$'}($bin -w -S $parent 2>/dev/null | grep -c -- '-j $chain${'$'}')\n")
+            append("if [ \"${'$'}A\" != \"$n\" ] || [ \"${'$'}R\" != \"$want\" ]; then\n")
+            append("  $bin -w -S $parent 2>/dev/null | grep -- '-j $chain${'$'}' | sed 's/^-A /-D /' | while read -r rule; do $bin -w ${'$'}rule; done\n")
+            // insert in reverse at position 1 so the final order equals `expected`
+            expected.reversed().forEach { append("  $bin -w ${it.replaceFirst("-A $parent ", "-I $parent 1 ")}\n") }
+            append("  echo \"HG_MOVED $bin $parent\"\n")
+            append("fi\n")
+        }
+        append("true\n")
+    }
 
     /** Atomically replaces the contents of HOTSPOT_GUARD (v4 + v6) and optionally re-ensures jumps. */
     suspend fun apply(policy: FwPolicy, ensureJumps: Boolean): Boolean {
-        require(GuardSettings.IFACE_RE.matches(policy.iface))
+        require(policy.ifaces.all { GuardSettings.IFACE_RE.matches(it) })
         prepare()
         val mac = macMatchSupported != false
         val errors = mutableListOf<String>()
@@ -189,8 +203,8 @@ object FirewallManager {
                 if (!r.ok) errors += "$bin: ${r.out.take(300)}"
             }
             if (ensureJumps) {
-                val j = RootShell.run(ensureJumpsScript(bin, policy.iface))
-                if (j.out.contains("HG_MOVED")) L.i(TAG, "$bin: FORWARD jumps (re)inserted at top")
+                val j = RootShell.run(ensureJumpsScript(bin, policy.ifaces))
+                if (j.out.contains("HG_MOVED")) L.i(TAG, "$bin: jumps (re)inserted at top for ${policy.ifaces}")
                 if (!j.ok) errors += "$bin jumps: ${j.out.take(300)}"
             }
         }
@@ -214,7 +228,8 @@ object FirewallManager {
     }
 
     /** Human readable dump for the diagnostics screen. */
-    suspend fun diagnostics(iface: String): String = RootShell.run(
+    suspend fun diagnostics(ifaces: List<String>): String = RootShell.run(
+        "echo '== واجهات المشاركة النشطة: ${ifaces.joinToString(" ").ifEmpty { "لا شيء" }} =='\n" +
         """
         echo '== iptables FORWARD (أول 8 قواعد) =='; iptables -w -S FORWARD 2>&1 | head -n 9
         echo; echo '== iptables $CHAIN =='; iptables -w -L $CHAIN -n -v 2>&1
@@ -222,13 +237,16 @@ object FirewallManager {
         echo; echo '== ip6tables $CHAIN =='; ip6tables -w -L $CHAIN -n -v 2>&1
         echo; echo '== $CHAIN_IN (v4 / v6) =='; iptables -w -L $CHAIN_IN -n -v 2>&1; ip6tables -w -L $CHAIN_IN -n -v 2>&1
         echo; echo '== INPUT (أول 3 قواعد) =='; iptables -w -S INPUT 2>&1 | head -n 4
-        echo; echo '== $iface =='; ip addr show dev $iface 2>&1 | head -n 6
-        echo; echo '== neigh $iface =='; ip neigh show dev $iface 2>&1 | head -n 20; ip -6 neigh show dev $iface 2>&1 | head -n 20
+        echo; echo '== tetherctrl_FORWARD (INVALID) =='; iptables -w -S tetherctrl_FORWARD 2>&1 | grep -- 'INVALID' | head -n 6
+        echo; echo '== dumpsys tethering (الحالة) =='; dumpsys tethering 2>/dev/null | grep -E ' - [A-Za-z]+State' | head -n 10
         echo; echo '== offload =='; echo "tether_offload_disabled=${'$'}(settings get global tether_offload_disabled)"
         echo "tethering/override_tether_enable_bpf_offload=${'$'}(device_config get tethering override_tether_enable_bpf_offload)"
         echo "connectivity/override_tether_enable_bpf_offload=${'$'}(device_config get connectivity override_tether_enable_bpf_offload)"
         dumpsys tethering 2>/dev/null | grep -iE 'offload|bpf' | head -n 12
-        """.trimIndent()
+        """.trimIndent() + "\n" + ifaces.joinToString("\n") { i ->
+            "echo; echo '== $i =='; ip addr show dev $i 2>&1 | head -n 6\n" +
+                "echo '-- neigh $i'; ip neigh show dev $i 2>&1 | head -n 20; ip -6 neigh show dev $i 2>&1 | head -n 20"
+        }
     ).out
 
     // ---- conntrack ---------------------------------------------------------------------------
@@ -246,12 +264,13 @@ object FirewallManager {
      * listens for RTM_DELNEIGH and removes the client's (IPv6 and IPv4) offload rules, so its
      * traffic falls back to the normal path where HOTSPOT_GUARD drops it.
      */
-    suspend fun purgeNeighbors(iface: String, addresses: Collection<String>) {
-        require(GuardSettings.IFACE_RE.matches(iface))
+    suspend fun purgeNeighbors(ifaces: List<String>, addresses: Collection<String>) {
+        if (ifaces.isEmpty()) return
+        require(ifaces.all { GuardSettings.IFACE_RE.matches(it) })
         val v4 = addresses.filter { Net.isV4(it) }.distinct().take(20)
         val v6 = addresses.filter { Net.isV6(it) }.distinct().take(40)
         if (v4.isEmpty() && v6.isEmpty()) return
-        val script = (v4.map { "ip neigh del $it dev $iface" } + v6.map { "ip -6 neigh del $it dev $iface" })
+        val script = ifaces.flatMap { iface -> v4.map { "ip neigh del $it dev $iface" } + v6.map { "ip -6 neigh del $it dev $iface" } }
             .joinToString("\n") { "$it 2>/dev/null" } + "\ntrue"
         RootShell.run(script)
         L.i(TAG, "purged ${v4.size} v4 / ${v6.size} v6 neighbours")

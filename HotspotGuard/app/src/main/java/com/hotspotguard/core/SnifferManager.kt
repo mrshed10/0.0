@@ -2,6 +2,7 @@ package com.hotspotguard.core
 
 import com.hotspotguard.data.DomainDao
 import com.hotspotguard.data.DomainHit
+import com.hotspotguard.data.GuardSettings
 import com.hotspotguard.root.RootShell
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -32,7 +33,7 @@ object DomainFilter {
 }
 
 /**
- * Runs `libhgsniff.so sniff <iface>` as root (read-only AF_PACKET + BPF) and turns its output into
+ * Runs `libhgsniff.so sniff <iface>...` as root (read-only AF_PACKET + BPF) and turns its output into
  * deduplicated [DomainHit] rows. One hit per (device, domain) per [DEDUP_MS].
  */
 class SnifferManager(
@@ -49,7 +50,7 @@ class SnifferManager(
     private val lock = Mutex()
     private var job: Job? = null
     private var process: Process? = null
-    private var runningIface: String? = null
+    private var runningIfaces: List<String>? = null
     private val lastSeen = ConcurrentHashMap<String, Long>()
     private val pending = ArrayList<DomainHit>()
 
@@ -61,11 +62,14 @@ class SnifferManager(
     var lastError: String? = null
         private set
 
-    suspend fun ensureRunning(iface: String) = lock.withLock {
-        if (job?.isActive == true && runningIface == iface) return@withLock
+    /** Sniffs all given interfaces with one helper process; restarts it when the set changes. */
+    suspend fun ensureRunning(ifaces: List<String>) = lock.withLock {
+        val want = ifaces.filter { GuardSettings.IFACE_RE.matches(it) }.distinct().sorted().take(8)
+        if (want.isEmpty()) { stopLocked(); return@withLock }
+        if (job?.isActive == true && runningIfaces == want) return@withLock
         stopLocked()
-        runningIface = iface
-        job = scope.launch { loop(iface) }
+        runningIfaces = want
+        job = scope.launch { loop(want) }
     }
 
     suspend fun stop() = lock.withLock { stopLocked() }
@@ -75,18 +79,18 @@ class SnifferManager(
         job = null
         runCatching { process?.destroy() }
         process = null
-        runningIface = null
+        runningIfaces = null
         running = false
         RootShell.run("pkill -f 'libhgsniff.so sniff' 2>/dev/null; true")
     }
 
-    private suspend fun loop(iface: String) {
+    private suspend fun loop(ifaces: List<String>) {
         var backoff = 2_000L
         while (currentCoroutineContext().isActive) {
             RootShell.run("pkill -f 'libhgsniff.so sniff' 2>/dev/null; chmod 755 ${RootShell.quote(helperPath)} 2>/dev/null; true")
             val started = System.currentTimeMillis()
             try {
-                val p = ProcessBuilder("su", "-c", "exec ${RootShell.quote(helperPath)} sniff $iface")
+                val p = ProcessBuilder("su", "-c", "exec ${RootShell.quote(helperPath)} sniff ${ifaces.joinToString(" ")}")
                     .redirectErrorStream(true).start()
                 process = p
                 p.inputStream.bufferedReader().useLines { lines ->

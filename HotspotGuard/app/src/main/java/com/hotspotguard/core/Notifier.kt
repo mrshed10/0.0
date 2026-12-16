@@ -28,7 +28,7 @@ object Notifier {
             listOf(
                 NotificationChannel(CH_SERVICE, "حالة الحماية", NotificationManager.IMPORTANCE_LOW),
                 NotificationChannel(CH_NEW, "أجهزة جديدة", NotificationManager.IMPORTANCE_HIGH).apply {
-                    description = "تنبيه عند محاولة جهاز جديد الاتصال بنقطة الاتصال"
+                    description = "تنبيه عند محاولة جهاز جديد الاتصال بالشبكة المشتركة"
                 },
                 NotificationChannel(CH_EXPIRY, "انتهاء مدة الوصول", NotificationManager.IMPORTANCE_DEFAULT),
             )
@@ -79,7 +79,7 @@ object Notifier {
             if (d.lastIp.isNotBlank()) append(" • ").append(d.lastIp)
             append(" • ").append(d.mac.uppercase())
             append('\n')
-            append(if (whitelistMode) "تم حظره تلقائياً (وضع القائمة البيضاء) حتى توافق عليه." else "متصل الآن بنقطة الاتصال.")
+            append(if (whitelistMode) "تم حظره تلقائياً (وضع القائمة البيضاء) حتى توافق عليه." else "متصل الآن بالشبكة المشتركة.")
         }
         val n = Notification.Builder(ctx, CH_NEW)
             .setSmallIcon(R.drawable.ic_shield)

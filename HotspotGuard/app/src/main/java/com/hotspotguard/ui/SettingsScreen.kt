@@ -42,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.hotspotguard.core.TetherDetector
 import com.hotspotguard.data.GuardSettings
 import kotlinx.coroutines.launch
 
@@ -70,23 +71,35 @@ fun SettingsScreen(vm: MainViewModel, snackbar: SnackbarHostState, onBack: () ->
         ) {
             Card {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("نقطة الاتصال", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedTextField(
-                            value = iface, onValueChange = { iface = it.trim().take(15) },
-                            label = { Text("واجهة الشبكة") }, singleLine = true, modifier = Modifier.weight(1f),
-                        )
-                        OutlinedButton(
-                            onClick = { vm.setSetting(GuardSettings.K_IFACE, iface) },
-                            enabled = iface != s.iface, modifier = Modifier.padding(start = 8.dp),
-                        ) { Text("حفظ") }
+                    Text("واجهات المشاركة", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Toggle(
+                        "اكتشاف تلقائي لواجهة المشاركة",
+                        "يحمي أي مشاركة إنترنت نشطة: نقطة اتصال Wi-Fi (wlan0/ap0) أو الإيثرنت عبر محول USB-C ‏(eth0/enx…) " +
+                            "أو USB ‏(rndis0/usb0)، مع استثناء بيانات الجوال (rmnet) والواجهات الوهمية.",
+                        s.autoIface,
+                    ) { vm.setSetting(GuardSettings.K_AUTO_IFACE, it) }
+                    Text(
+                        "النشطة الآن: " + st.activeIfaces.joinToString("، ") { "${TetherDetector.shortLabel(it)} $it" }.ifEmpty { "لا شيء" },
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    if (!s.autoIface) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            OutlinedTextField(
+                                value = iface, onValueChange = { iface = it.take(80) },
+                                label = { Text("الواجهات (مفصولة بفاصلة)") }, singleLine = true, modifier = Modifier.weight(1f),
+                            )
+                            OutlinedButton(
+                                onClick = { vm.setSetting(GuardSettings.K_IFACE, iface) },
+                                enabled = iface != s.iface, modifier = Modifier.padding(start = 8.dp),
+                            ) { Text("حفظ") }
+                        }
+                        Text("مثال: wlan0, eth0. تُطبّق القواعد على هذه الواجهات فقط.", style = MaterialTheme.typography.bodySmall)
                     }
-                    Text("الافتراضي wlan0. تُطبّق القواعد على هذه الواجهة فقط.", style = MaterialTheme.typography.bodySmall)
                     HorizontalDivider()
                     Toggle(
                         "تعطيل تسريع الربط (Tethering offload)",
                         "يضمن مرور كل الحزم عبر iptables حتى لا يتجاوز جهاز محظور الحظر عبر التسريع العتادي/BPF. " +
-                            "تُستعاد القيم الأصلية عند إيقاف الحماية. أعد تشغيل نقطة الاتصال بعد التغيير.",
+                            "تُستعاد القيم الأصلية عند إيقاف الحماية. أعد تشغيل المشاركة بعد التغيير.",
                         s.disableOffload,
                     ) { vm.setSetting(GuardSettings.K_OFFLOAD, it) }
                 }
@@ -98,7 +111,7 @@ fun SettingsScreen(vm: MainViewModel, snackbar: SnackbarHostState, onBack: () ->
                     HorizontalDivider()
                     Toggle(
                         "مراقبة النطاقات (DNS + HTTPS SNI)",
-                        "قراءة فقط عبر مقبس AF_PACKET مع مرشح BPF على ${s.iface}؛ لا يغيّر أي حزمة ولا يؤثر على SocialGate.",
+                        "قراءة فقط عبر مقبس AF_PACKET مع مرشح BPF على كل واجهة مشاركة نشطة؛ لا يغيّر أي حزمة ولا يؤثر على SocialGate.",
                         s.domainMonitor,
                     ) { vm.setSetting(GuardSettings.K_DOMAINS, it) }
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -124,8 +137,8 @@ fun SettingsScreen(vm: MainViewModel, snackbar: SnackbarHostState, onBack: () ->
                         style = MaterialTheme.typography.bodySmall,
                     )
                     Text(
-                        "التعايش مع SocialGate: يدير التطبيق سلسلته HOTSPOT_GUARD فقط، مع قفزتين في أول FORWARD " +
-                            "(-i/-o ${s.iface}). لا يفرّغ FORWARD ولا يغيّر سياسته ولا يلمس برامج eBPF الأخرى. " +
+                        "التعايش مع SocialGate: يدير التطبيق سلسلتيه HOTSPOT_GUARD و HOTSPOT_GUARD_IN فقط، مع قفزات في أول FORWARD " +
+                            "(-i/-o لكل واجهة مشاركة نشطة) وفي أول INPUT. لا يفرّغ FORWARD ولا يغيّر سياسته ولا يلمس برامج eBPF الأخرى. " +
                             "الأجهزة المسموحة تُعاد (RETURN) لتكمل طريقها الطبيعي.",
                         style = MaterialTheme.typography.bodySmall,
                     )

@@ -31,7 +31,7 @@ class GuardService : LifecycleService() {
         override fun onReceive(context: Context, intent: Intent) {
             // WIFI_AP_STATE_CHANGED: 13 = enabled. Re-ensure rules once wlan0 is up.
             val state = intent.getIntExtra("wifi_state", -1)
-            Log.i(TAG, "hotspot state -> $state")
+            Log.i(TAG, "${intent.action} state -> $state")
             val engine = HotspotGuardApp.instance.engine
             lifecycleScope.launch {
                 engine.kick(force = true)
@@ -49,7 +49,10 @@ class GuardService : LifecycleService() {
         } else {
             startForeground(Notifier.ID_SERVICE, n)
         }
-        val filter = IntentFilter("android.net.wifi.WIFI_AP_STATE_CHANGED")
+        // Wi-Fi hotspot on/off, and any tethering change (Ethernet adapter, USB, Bluetooth).
+        val filter = IntentFilter("android.net.wifi.WIFI_AP_STATE_CHANGED").apply {
+            addAction("android.net.conn.TETHER_STATE_CHANGED")
+        }
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(apReceiver, filter, RECEIVER_EXPORTED)
         else registerReceiver(apReceiver, filter)
     }

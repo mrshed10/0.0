@@ -1,8 +1,8 @@
 /*
  * hgsniff — tiny root helper for "حارس الشبكة" (Hotspot Guard).
  *
- *   hgsniff sniff <iface>       Read-only passive sniffer. Opens an AF_PACKET raw socket bound to
- *                               <iface> with a classic BPF filter that only lets through:
+ *   hgsniff sniff <iface>...    Read-only passive sniffer. Opens one AF_PACKET raw socket per
+ *                               <iface> (up to 8, e.g. wlan0 eth0) with a classic BPF filter that only lets through:
  *                                 - UDP dst port 53   (DNS queries)          -> "D" lines
  *                                 - UDP dst port 67   (DHCP requests, IPv4)  -> "H" lines (hostname)
  *                                 - TCP dst port 443 carrying payload        -> "S" lines (TLS SNI)
@@ -38,12 +38,13 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <poll.h>
 #include <sys/socket.h>
 #include <sys/time.h>
 #include <time.h>
 #include <unistd.h>
 
-#define HG_VERSION "1.0.0"
+#define HG_VERSION "1.2.0"
 
 /* ------------------------------------------------------------------------------------------ */
 /* BPF filter (Ethernet frames).                                                               */
@@ -404,50 +405,63 @@ static void handle_frame(const uint8_t *b, size_t n) {
     }
 }
 
-static int do_sniff(const char *ifname) {
-    unsigned ifindex = if_nametoindex(ifname);
-    if (!ifindex) {
-        fprintf(stderr, "hgsniff: no such interface %s\n", ifname);
-        return 2;
-    }
-    /* protocol 0: receive nothing until the filter is attached and we bind */
-    int fd = socket(AF_PACKET, SOCK_RAW | SOCK_CLOEXEC, 0);
-    if (fd < 0) { perror("hgsniff: socket"); return 3; }
-    struct sock_fprog prog = { .len = sizeof(g_filter) / sizeof(g_filter[0]), .filter = g_filter };
-    if (setsockopt(fd, SOL_SOCKET, SO_ATTACH_FILTER, &prog, sizeof prog) < 0) {
-        perror("hgsniff: SO_ATTACH_FILTER"); return 3;
-    }
-    struct sockaddr_ll sll = { .sll_family = AF_PACKET, .sll_protocol = htons(ETH_P_ALL),
-                               .sll_ifindex = (int)ifindex };
-    if (bind(fd, (struct sockaddr *)&sll, sizeof sll) < 0) { perror("hgsniff: bind"); return 3; }
-    int rcvbuf = 1 << 20;
-    setsockopt(fd, SOL_SOCKET, SO_RCVBUF, &rcvbuf, sizeof rcvbuf);
-    struct timeval tv = { .tv_sec = 5, .tv_usec = 0 };
-    setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof tv);
+#define MAX_IFACES 8
 
-    printf("READY\t%s\t%u\n", ifname, ifindex);
+static int do_sniff(int n, char **names) {
+    if (n > MAX_IFACES) n = MAX_IFACES;
+    struct pollfd pfd[MAX_IFACES];
+    unsigned idx[MAX_IFACES];
+    for (int k = 0; k < n; k++) {
+        idx[k] = if_nametoindex(names[k]);
+        if (!idx[k]) { fprintf(stderr, "hgsniff: no such interface %s\n", names[k]); return 2; }
+        /* protocol 0: receive nothing until the filter is attached and we bind */
+        int fd = socket(AF_PACKET, SOCK_RAW | SOCK_CLOEXEC | SOCK_NONBLOCK, 0);
+        if (fd < 0) { perror("hgsniff: socket"); return 3; }
+        struct sock_fprog prog = { .len = sizeof(g_filter) / sizeof(g_filter[0]), .filter = g_filter };
+        if (setsockopt(fd, SOL_SOCKET, SO_ATTACH_FILTER, &prog, sizeof prog) < 0) {
+            perror("hgsniff: SO_ATTACH_FILTER"); return 3;
+        }
+        struct sockaddr_ll sll = { .sll_family = AF_PACKET, .sll_protocol = htons(ETH_P_ALL),
+                                   .sll_ifindex = (int)idx[k] };
+        if (bind(fd, (struct sockaddr *)&sll, sizeof sll) < 0) { perror("hgsniff: bind"); return 3; }
+        int rcvbuf = 1 << 20;
+        setsockopt(fd, SOL_SOCKET, SO_RCVBUF, &rcvbuf, sizeof rcvbuf);
+        pfd[k].fd = fd;
+        pfd[k].events = POLLIN;
+        printf("READY\t%s\t%u\n", names[k], idx[k]);
+    }
     fflush(stdout);
 
     static uint8_t buf[65536];
     time_t last_hb = time(NULL);
     for (;;) {
-        struct sockaddr_ll from;
-        socklen_t fl = sizeof from;
-        ssize_t r = recvfrom(fd, buf, sizeof buf, 0, (struct sockaddr *)&from, &fl);
+        int pr = poll(pfd, (nfds_t)n, 5000);
         time_t now = time(NULL);
         if (now - last_hb >= 5) {
             last_hb = now;
-            if (if_nametoindex(ifname) != ifindex) { fprintf(stderr, "hgsniff: iface gone\n"); return 4; }
+            for (int k = 0; k < n; k++)
+                if (if_nametoindex(names[k]) != idx[k]) { fprintf(stderr, "hgsniff: iface gone %s\n", names[k]); return 4; }
             printf(".\n");
             fflush(stdout);
         }
-        if (r < 0) {
-            if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR) continue;
-            if (errno == ENETDOWN || errno == ENXIO || errno == ENODEV) { perror("hgsniff"); return 4; }
-            continue;
+        if (pr <= 0) continue;
+        for (int k = 0; k < n; k++) {
+            if (pfd[k].revents & (POLLERR | POLLHUP | POLLNVAL)) {
+                fprintf(stderr, "hgsniff: socket error on %s\n", names[k]); return 4;
+            }
+            if (!(pfd[k].revents & POLLIN)) continue;
+            for (int burst = 0; burst < 64; burst++) {
+                struct sockaddr_ll from;
+                socklen_t fl = sizeof from;
+                ssize_t r = recvfrom(pfd[k].fd, buf, sizeof buf, 0, (struct sockaddr *)&from, &fl);
+                if (r < 0) {
+                    if (errno == ENETDOWN || errno == ENXIO || errno == ENODEV) { perror("hgsniff"); return 4; }
+                    break; /* EAGAIN / EINTR */
+                }
+                if (from.sll_pkttype == PACKET_OUTGOING) continue; /* only client -> phone traffic */
+                handle_frame(buf, (size_t)r);
+            }
         }
-        if (from.sll_pkttype == PACKET_OUTGOING) continue; /* only client -> hotspot traffic */
-        handle_frame(buf, (size_t)r);
     }
 }
 
@@ -590,9 +604,9 @@ static int do_ctkill(int argc, char **argv) {
 
 int main(int argc, char **argv) {
     signal(SIGPIPE, SIG_DFL);
-    if (argc >= 3 && !strcmp(argv[1], "sniff")) return do_sniff(argv[2]);
+    if (argc >= 3 && !strcmp(argv[1], "sniff")) return do_sniff(argc - 2, argv + 2);
     if (argc >= 3 && !strcmp(argv[1], "ctkill")) return do_ctkill(argc - 2, argv + 2);
     if (argc >= 2 && !strcmp(argv[1], "version")) { printf("hgsniff %s\n", HG_VERSION); return 0; }
-    fprintf(stderr, "usage: %s sniff <iface> | ctkill <addr>... | version\n", argv[0]);
+    fprintf(stderr, "usage: %s sniff <iface>... | ctkill <addr>... | version\n", argv[0]);
     return 1;
 }

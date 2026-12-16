@@ -4,6 +4,7 @@ import com.hotspotguard.core.FirewallManager
 import com.hotspotguard.core.FwPolicy
 import com.hotspotguard.core.FwTarget
 import com.hotspotguard.core.HotspotScanner
+import com.hotspotguard.core.TetherDetector
 import com.hotspotguard.data.LinkState
 import kotlinx.coroutines.runBlocking
 import org.junit.AfterClass
@@ -24,7 +25,8 @@ import java.util.concurrent.TimeUnit
  *
  *   [hg-cA 02:..:0a .10] ┐
  *   [hg-cB 02:..:0b .11] ┼─ bridge "wlan0" 192.168.43.1 ─[hg-phone]─ rmnet_data0 ── [hg-inet 10.99.0.2]
- *   [hg-cC 02:..:0c .12] ┘
+ *   [hg-cC 02:..:0c .12] ┘                                │
+ *   [hg-cD 02:..:0d 192.168.50.10] ── bridge "eth0" 192.168.50.1 (Ethernet tethering)
  *
  * hg-phone mimics Android tethering + SocialGate: FORWARD policy DROP, tetherctrl_FORWARD accepts
  * wlan0<->rmnet_data0, and a "SocialGate" chain (sg_fwd) at FORWARD position 1 that blocks TCP
@@ -39,9 +41,11 @@ class NetnsIntegrationTest {
         private const val A = "02:00:00:00:00:0a"
         private const val B = "02:00:00:00:00:0b"
         private const val C = "02:00:00:00:00:0c"
+        private const val D = "02:00:00:00:00:0d"
         private val tA = FwTarget(A, "192.168.43.10", emptyList())
         private val tB = FwTarget(B, "192.168.43.11", emptyList())
         private val tC = FwTarget(C, "192.168.43.12", emptyList())
+        private val tD = FwTarget(D, "192.168.50.10", emptyList())
 
         fun sh(cmd: String): Pair<Int, String> {
             val p = ProcessBuilder("bash", "-c", cmd).redirectErrorStream(true).start()
@@ -57,6 +61,11 @@ class NetnsIntegrationTest {
         fun reach(client: String, port: Int): Boolean =
             sh("ip netns exec hg-c$client timeout 2 bash -c 'echo hi > /dev/tcp/10.99.0.2/$port'").first == 0
 
+        fun dnsWorksD(): Boolean = sh(
+            "ip netns exec hg-cD python3 -c \"import socket;s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM);" +
+                "s.settimeout(1.5);s.sendto(b'q',('192.168.50.1',53));s.recv(64)\""
+        ).first == 0
+
         fun sgSnapshot() = phone(
             "iptables -w -S sg_fwd; iptables -w -S sg_in; iptables -w -S tetherctrl_FORWARD; " +
                 "iptables -w -S FORWARD | grep -v HOTSPOT_GUARD; iptables -w -S INPUT | grep -v HOTSPOT_GUARD"
@@ -71,10 +80,10 @@ class NetnsIntegrationTest {
         @JvmStatic @BeforeClass
         fun setUp() {
             if (!enabled) return
-            sh("for n in phone inet cA cB cC; do ip netns del hg-\$n 2>/dev/null; done")
+            sh("for n in phone inet cA cB cC cD; do ip netns del hg-\$n 2>/dev/null; done")
             val setup = """
                 set -e
-                for n in phone inet cA cB cC; do ip netns add hg-${'$'}n; ip -n hg-${'$'}n link set lo up; done
+                for n in phone inet cA cB cC cD; do ip netns add hg-${'$'}n; ip -n hg-${'$'}n link set lo up; done
                 ip link add rmnet_data0 netns hg-phone type veth peer name eth0 netns hg-inet
                 ip -n hg-phone addr add 10.99.0.1/24 dev rmnet_data0; ip -n hg-phone link set rmnet_data0 up
                 ip -n hg-inet addr add 10.99.0.2/24 dev eth0; ip -n hg-inet link set eth0 up
@@ -91,9 +100,21 @@ class NetnsIntegrationTest {
                   ip -n hg-c${'$'}c route add default via 192.168.43.1
                   i=${'$'}((i+1))
                 done
+                ip -n hg-inet route add 192.168.50.0/24 via 10.99.0.1
+                ip -n hg-phone link add eth0 type bridge
+                ip -n hg-phone addr add 192.168.50.1/24 dev eth0; ip -n hg-phone link set eth0 up
+                ip link add pD netns hg-phone type veth peer name eth0 netns hg-cD
+                ip -n hg-phone link set pD master eth0; ip -n hg-phone link set pD up
+                ip -n hg-cD link set eth0 address 02:00:00:00:00:0d
+                ip -n hg-cD addr add 192.168.50.10/24 dev eth0; ip -n hg-cD link set eth0 up
+                ip -n hg-cD route add default via 192.168.50.1
                 ip netns exec hg-phone sysctl -qw net.ipv4.ip_forward=1
                 ip netns exec hg-phone sh -c '
                   iptables -w -N tetherctrl_FORWARD
+                  iptables -w -A tetherctrl_FORWARD -i wlan0 -o rmnet_data0 -m state --state INVALID -j DROP
+                  iptables -w -A tetherctrl_FORWARD -i eth0 -o rmnet_data0 -m state --state INVALID -j DROP
+                  iptables -w -A tetherctrl_FORWARD -i eth0 -o rmnet_data0 -j ACCEPT
+                  iptables -w -A tetherctrl_FORWARD -i rmnet_data0 -o eth0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
                   iptables -w -A tetherctrl_FORWARD -i wlan0 -o rmnet_data0 -j ACCEPT
                   iptables -w -A tetherctrl_FORWARD -i rmnet_data0 -o wlan0 -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
                   iptables -w -A FORWARD -j tetherctrl_FORWARD
@@ -120,24 +141,25 @@ class NetnsIntegrationTest {
             // tiny "dnsmasq" on the phone answering any UDP/53 query
             servers += ProcessBuilder(
                 "ip", "netns", "exec", "hg-phone", "python3", "-c",
-                "import socket\ns=socket.socket(socket.AF_INET,socket.SOCK_DGRAM)\ns.bind(('192.168.43.1',53))\n" +
+                "import socket\ns=socket.socket(socket.AF_INET,socket.SOCK_DGRAM)\ns.bind(('0.0.0.0',53))\n" +
                     "while True:\n d,a=s.recvfrom(512);s.sendto(b'ok',a)",
             ).start()
             Thread.sleep(800)
             // make sure every client is in the phone's ARP table
             sh("for c in A B C; do ip netns exec hg-c${'$'}c ping -c1 -W1 192.168.43.1 >/dev/null; done")
+            sh("ip netns exec hg-cD ping -c1 -W1 192.168.50.1 >/dev/null")
         }
 
         @JvmStatic @AfterClass
         fun tearDown() {
             if (!enabled) return
             servers.forEach { it.destroy() }
-            sh("for n in phone inet cA cB cC; do ip netns del hg-\$n 2>/dev/null; done")
+            sh("for n in phone inet cA cB cC cD; do ip netns del hg-\$n 2>/dev/null; done")
         }
     }
 
     private fun policy(whitelist: Boolean, blocked: List<FwTarget>, allowed: List<FwTarget>) =
-        FwPolicy("wlan0", whitelist, blocked, allowed)
+        FwPolicy(listOf("wlan0"), whitelist, blocked, allowed)
 
     @Test fun t1_baselineWithoutHotspotGuard() {
         assumeTrue(enabled)
@@ -149,7 +171,7 @@ class NetnsIntegrationTest {
 
     @Test fun t2_scannerSeesClients() = runBlocking {
         assumeTrue(enabled)
-        val scan = HotspotScanner.scan("wlan0")
+        val scan = HotspotScanner.scan(listOf("wlan0"))
         assertTrue(scan.ok)
         assertTrue("iface up", scan.ifaceUp)
         assertEquals(setOf(A, B, C), scan.clients.keys)
@@ -181,7 +203,7 @@ class NetnsIntegrationTest {
     @Test fun t3b_purgeNeighboursOfBlockedClient() = runBlocking {
         assumeTrue(enabled)
         assertTrue(phone("ip neigh show 192.168.43.11 dev wlan0").second.contains("02:00:00:00:00:0b"))
-        FirewallManager.purgeNeighbors("wlan0", listOf("192.168.43.11", "2001:db8::b"))
+        FirewallManager.purgeNeighbors(listOf("wlan0"), listOf("192.168.43.11", "2001:db8::b"))
         val after = phone("ip neigh show 192.168.43.11 dev wlan0").second
         assertFalse("neighbour entry of B must be gone: $after", after.contains("lladdr"))
         // A untouched
@@ -227,7 +249,7 @@ class NetnsIntegrationTest {
 
     @Test fun t6_ifaceRenameMovesJumps() = runBlocking {
         assumeTrue(enabled)
-        assertTrue(FirewallManager.apply(FwPolicy("ap0", false, emptyList(), emptyList()), ensureJumps = true))
+        assertTrue(FirewallManager.apply(FwPolicy(listOf("ap0"), false, emptyList(), emptyList()), ensureJumps = true))
         val fwd = phone("iptables -w -S FORWARD").second
         assertFalse(fwd.contains("-i wlan0 -j HOTSPOT_GUARD"))
         assertTrue(fwd.contains("-i ap0 -j HOTSPOT_GUARD"))
@@ -270,5 +292,87 @@ class NetnsIntegrationTest {
         val got = synchronized(lines) { lines.toList() }
         println(got)
         assertTrue(got.contains("D\t$B\t192.168.43.11\tyoutube.com"))
+    }
+
+    // ---- Ethernet tethering (USB-C -> RJ45 adapter) next to / instead of the Wi-Fi hotspot -------
+
+    @Test fun u1_detectsWifiAndEthernetDownstreamsOnly() = runBlocking {
+        assumeTrue(enabled)
+        assertTrue("baseline: Ethernet client D online", reach("D", 80))
+        // rmnet_data0 (upstream / mobile data) and lo must never be picked
+        assertEquals(listOf("wlan0", "eth0"), TetherDetector.detect())
+        val scan = HotspotScanner.scan(listOf("wlan0", "eth0"))
+        assertEquals(listOf("wlan0", "eth0"), scan.upIfaces)
+        assertEquals("eth0", scan.clients[D]?.iface)
+        assertEquals("192.168.50.10", scan.clients[D]?.ip)
+        assertEquals("wlan0", scan.clients[A]?.iface)
+    }
+
+    @Test fun u2_ethernetBlockWhitelistAndSocialGate() = runBlocking {
+        assumeTrue(enabled)
+        val before = sgSnapshot()
+        val both = listOf("wlan0", "eth0")
+        // whitelist: D (Ethernet) is unknown -> pending -> blocked
+        assertTrue(FirewallManager.apply(FwPolicy(both, true, listOf(tB), listOf(tA, tC)), ensureJumps = true))
+        val fwd = phone("iptables -w -S FORWARD").second.lines().filter { !it.startsWith("-P") }
+        assertEquals(FirewallManager.expectedForward(both), fwd.take(4))
+        val inp = phone("iptables -w -S INPUT").second.lines().filter { !it.startsWith("-P") }
+        assertEquals(FirewallManager.expectedInput(both), inp.take(2))
+        assertFalse("pending Ethernet client must be dropped", reach("D", 80))
+        assertFalse("pending Ethernet client gets no DNS", dnsWorksD())
+        assertTrue(reach("A", 80))
+        // approve D
+        assertTrue(FirewallManager.apply(FwPolicy(both, true, listOf(tB), listOf(tA, tC, tD)), ensureJumps = true))
+        assertTrue("approved Ethernet client is online", reach("D", 80))
+        assertTrue(dnsWorksD())
+        assertFalse("approved Ethernet client still goes through SocialGate", reach("D", 9999))
+        // block D explicitly (non-whitelist mode)
+        assertTrue(FirewallManager.apply(FwPolicy(both, false, listOf(tB, tD), listOf(tA, tC)), ensureJumps = false))
+        assertFalse("blocked Ethernet client must be cut", reach("D", 80))
+        assertTrue(reach("C", 80))
+        assertEquals("SocialGate / tethering rules must be untouched", before, sgSnapshot())
+        println(phone("iptables -w -L HOTSPOT_GUARD -n -v").second)
+    }
+
+    @Test fun u3_snifferOnBothInterfaces() {
+        assumeTrue(enabled)
+        val bin = File(System.getenv("HG_SNIFF_BIN") ?: "")
+        assumeTrue("host build of hgsniff not provided", bin.canExecute())
+        runBlocking { FirewallManager.teardown() }
+        val p = ProcessBuilder("ip", "netns", "exec", "hg-phone", bin.absolutePath, "sniff", "eth0", "wlan0").start()
+        val lines = mutableListOf<String>()
+        val t = Thread { p.inputStream.bufferedReader().forEachLine { synchronized(lines) { lines += it } } }.apply { start() }
+        Thread.sleep(500)
+        for ((c, dst, name) in listOf(Triple("B", "192.168.43.1", "youtube"), Triple("D", "192.168.50.1", "netflix"))) {
+            sh(
+                "ip netns exec hg-c$c python3 -c \"import socket,struct;" +
+                    "q=struct.pack('>HHHHHH',1,256,1,0,0,0)+b'\\x07$name\\x03com\\x00'+struct.pack('>HH',1,1);" +
+                    "socket.socket(socket.AF_INET,socket.SOCK_DGRAM).sendto(q,('$dst',53))\""
+            )
+        }
+        Thread.sleep(800)
+        p.destroy(); t.join(2000)
+        val got = synchronized(lines) { lines.toList() }
+        println(got)
+        assertTrue(got.any { it.startsWith("READY\teth0") })
+        assertTrue(got.any { it.startsWith("READY\twlan0") })
+        assertTrue(got.contains("D\t$B\t192.168.43.11\tyoutube.com"))
+        assertTrue(got.contains("D\t$D\t192.168.50.10\tnetflix.com"))
+    }
+
+    @Test fun u4_switchBackToWifiOnlyRemovesEthernetJumps() = runBlocking {
+        assumeTrue(enabled)
+        val before = sgSnapshot()
+        assertTrue(FirewallManager.apply(FwPolicy(listOf("wlan0", "eth0"), false, emptyList(), emptyList()), ensureJumps = true))
+        assertTrue(FirewallManager.apply(policy(false, emptyList(), emptyList()), ensureJumps = true))
+        val fwd = phone("iptables -w -S FORWARD").second
+        assertFalse(fwd.contains("eth0 -j HOTSPOT_GUARD"))
+        assertEquals(2, fwd.lines().count { it.endsWith("-j HOTSPOT_GUARD") })
+        // no tethering at all -> no jumps, chains stay for a fast restart
+        assertTrue(FirewallManager.apply(FwPolicy(emptyList(), true, emptyList(), emptyList()), ensureJumps = true))
+        assertFalse(phone("iptables -w -S FORWARD; iptables -w -S INPUT").second.contains("-j HOTSPOT_GUARD"))
+        assertTrue(FirewallManager.teardown())
+        assertEquals(before, sgSnapshot())
+        assertTrue(reach("D", 80))
     }
 }

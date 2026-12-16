@@ -20,8 +20,10 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SettingsEthernet
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.Usb
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.AlertDialog
@@ -45,6 +47,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,6 +62,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.hotspotguard.core.EngineStatus
+import com.hotspotguard.core.IfaceKind
+import com.hotspotguard.core.TetherDetector
 import com.hotspotguard.data.Access
 import com.hotspotguard.data.Device
 import com.hotspotguard.data.GuardSettings
@@ -117,8 +122,8 @@ fun DevicesScreen(vm: MainViewModel, snackbar: SnackbarHostState, onOpen: (Strin
             if (settings.protectionEnabled && status.restartHotspotNeeded) {
                 item {
                     Banner(
-                        "أعد تشغيل نقطة الاتصال مرة واحدة",
-                        "تم إيقاف تسريع الربط (Offload)، ولا يسري ذلك إلا بعد إطفاء نقطة الاتصال وتشغيلها. " +
+                        "أعد تشغيل مشاركة الإنترنت مرة واحدة",
+                        "تم إيقاف تسريع الربط (Offload)، ولا يسري ذلك إلا بعد إطفاء المشاركة (نقطة الاتصال أو الإيثرنت) وتشغيلها. " +
                             "حتى ذلك الحين قد تتجاوز بعض الاتصالات القائمة الحظر.",
                         Amber,
                     )
@@ -150,7 +155,7 @@ fun DevicesScreen(vm: MainViewModel, snackbar: SnackbarHostState, onOpen: (Strin
             if (shown.isEmpty()) {
                 item {
                     Text(
-                        if (devices.isEmpty()) "لا توجد أجهزة بعد. شغّل نقطة الاتصال وفعّل الحماية لبدء الرصد."
+                        if (devices.isEmpty()) "لا توجد أجهزة بعد. شغّل نقطة الاتصال أو مشاركة الإيثرنت وفعّل الحماية لبدء الرصد."
                         else "لا توجد أجهزة في هذا التصنيف.",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(24.dp),
@@ -204,6 +209,13 @@ fun DevicesScreen(vm: MainViewModel, snackbar: SnackbarHostState, onOpen: (Strin
     }
 }
 
+internal fun ifaceIcon(active: List<String>): ImageVector = when {
+    active.isEmpty() -> Icons.Default.WifiOff
+    active.all { TetherDetector.kind(it) == IfaceKind.ETHERNET } -> Icons.Default.SettingsEthernet
+    active.all { TetherDetector.kind(it) == IfaceKind.USB } -> Icons.Default.Usb
+    else -> Icons.Default.Wifi
+}
+
 @Composable
 internal fun ControlCard(
     s: GuardSettings,
@@ -222,7 +234,10 @@ internal fun ControlCard(
                         when {
                             !s.protectionEnabled -> "متوقفة — لا توجد قواعد مطبّقة"
                             st.root == false -> "بانتظار صلاحية الروت"
-                            st.active && st.rulesApplied -> "سلسلة HOTSPOT_GUARD مطبّقة على ${s.iface}"
+                            st.active && st.rulesApplied && st.activeIfaces.isNotEmpty() ->
+                                "سلسلة HOTSPOT_GUARD مطبّقة على ${st.activeIfaces.joinToString("، ")}"
+                            st.active && st.rulesApplied ->
+                                if (s.autoIface) "بانتظار تشغيل مشاركة الإنترنت (Wi-Fi / إيثرنت / USB)" else "سلسلة HOTSPOT_GUARD جاهزة على ${s.manualIfaces.joinToString("، ")}"
                             st.active -> "تحذير: تعذّر تطبيق بعض القواعد"
                             else -> "جارٍ التشغيل…"
                         },
@@ -234,9 +249,9 @@ internal fun ControlCard(
             if (s.protectionEnabled) {
                 HorizontalDivider()
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(if (st.ifaceUp) Icons.Default.Wifi else Icons.Default.WifiOff, null, tint = if (st.ifaceUp) Green else Grey)
+                    Icon(ifaceIcon(st.activeIfaces), null, tint = if (st.ifaceUp) Green else Grey)
                     Text(
-                        (if (st.ifaceUp) "نقطة الاتصال تعمل" else "نقطة الاتصال متوقفة") +
+                        TetherDetector.statusText(st.activeIfaces) +
                             "  •  متصل: ${st.connected}  •  محظور: ${st.blocked}" +
                             if (s.domainMonitor) (if (st.snifferRunning) "  •  مراقبة النطاقات تعمل" else "") else "",
                         style = MaterialTheme.typography.bodySmall,
@@ -283,7 +298,9 @@ internal fun DeviceCard(
                 Badge(badge, badgeColor)
             }
             Text(
-                "${linkLabel(d.linkState)}  •  ${d.lastIp.ifBlank { "—" }}  •  ${d.mac.uppercase()}",
+                "${linkLabel(d.linkState)}" +
+                    (if (d.iface.isNotEmpty()) "  •  ${TetherDetector.shortLabel(d.iface)} ${d.iface}" else "") +
+                    "  •  ${d.lastIp.ifBlank { "—" }}  •  ${d.mac.uppercase()}",
                 style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

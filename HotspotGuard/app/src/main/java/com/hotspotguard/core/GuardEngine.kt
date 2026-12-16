@@ -30,6 +30,10 @@ data class EngineStatus(
     val lastCycle: Long = 0,
     /** Offload was just switched off while the hotspot was running: a hotspot restart is needed. */
     val restartHotspotNeeded: Boolean = false,
+    /** Tethering interfaces currently up and protected (wlan0, eth0, usb0...). */
+    val activeIfaces: List<String> = emptyList(),
+    /** Auto-detection is on (vs. a manual interface list). */
+    val autoIface: Boolean = true,
 )
 
 /**
@@ -43,6 +47,7 @@ class GuardEngine(private val ctx: Context, private val db: AppDatabase, val set
         private const val TAG = "GuardEngine"
         private const val ENSURE_JUMPS_EVERY_MS = 30_000L
         private const val PRUNE_EVERY_MS = 3_600_000L
+        private const val DETECT_EVERY_MS = 15_000L
     }
 
     private val mutex = Mutex()
@@ -62,7 +67,9 @@ class GuardEngine(private val ctx: Context, private val db: AppDatabase, val set
     private var lastEnsure = 0L
     private var lastPrune = 0L
     private var prevBlocked: Set<String> = emptySet()
-    private var prevIfaceUp = false
+    private var prevUpIfaces: Set<String> = emptySet()
+    private var detectedIfaces: List<String> = emptyList()
+    private var lastDetect = 0L
     private var installed = false
     private var rootPrepared = false
     private var lastServiceText = ""
@@ -108,13 +115,27 @@ class GuardEngine(private val ctx: Context, private val db: AppDatabase, val set
                     "chmod 755 ${RootShell.quote(helperPath)} 2>/dev/null; true"
             )
         }
+        val now0 = System.currentTimeMillis()
+        // Interfaces to guard: auto-detected tethering downstreams, or the manual list.
+        val ifaces = if (s.autoIface) {
+            if (forceIn || detectedIfaces.isEmpty() || now0 - lastDetect > DETECT_EVERY_MS) {
+                TetherDetector.detect()?.let { d ->
+                    if (d != detectedIfaces) L.i(TAG, "tethering interfaces: $d")
+                    detectedIfaces = d
+                    lastDetect = now0
+                }
+            }
+            detectedIfaces
+        } else {
+            s.manualIfaces
+        }
         if (s.disableOffload && !offloadApplied) {
             // Re-assert once per process (the system or a DeviceConfig sync may have reset it).
             val wasOff = FirewallManager.offloadDisabledNow()
             val saved = FirewallManager.disableOffload(s.savedOffloadState)
             if (saved != s.savedOffloadState) settings.put(GuardSettings.K_SAVED_OFFLOAD, saved)
             offloadApplied = true
-            if (!wasOff && HotspotScanner.isUp(s.iface)) restartHotspotNeeded = true
+            if (!wasOff && HotspotScanner.anyUp(ifaces)) restartHotspotNeeded = true
         } else if (!s.disableOffload && s.savedOffloadState.isNotEmpty()) {
             FirewallManager.restoreOffload(s.savedOffloadState)
             settings.put(GuardSettings.K_SAVED_OFFLOAD, "")
@@ -122,7 +143,7 @@ class GuardEngine(private val ctx: Context, private val db: AppDatabase, val set
         }
 
         val now = System.currentTimeMillis()
-        val scan = HotspotScanner.scan(s.iface)
+        val scan = HotspotScanner.scan(ifaces)
         val dao = db.devices()
 
         // ---- merge scan into Room --------------------------------------------------------
@@ -135,9 +156,9 @@ class GuardEngine(private val ctx: Context, private val db: AppDatabase, val set
             }
             // lastSeen alone is refreshed at most once a minute to limit DB writes
             val sameObs = old.lastIp == fresh.lastIp && old.linkState == fresh.linkState && old.ipv6 == fresh.ipv6 &&
-                old.hostname == fresh.hostname && old.vendorClass == fresh.vendorClass
+                old.hostname == fresh.hostname && old.vendorClass == fresh.vendorClass && old.iface == fresh.iface
             if (sameObs && fresh.lastSeen - old.lastSeen < 60_000) return
-            dao.updateObserved(fresh.mac, fresh.lastIp, fresh.linkState, fresh.ipv6, fresh.hostname, fresh.vendorClass, fresh.lastSeen)
+            dao.updateObserved(fresh.mac, fresh.lastIp, fresh.linkState, fresh.ipv6, fresh.hostname, fresh.vendorClass, fresh.lastSeen, fresh.iface)
         }
         if (scan.ok) {
             for ((mac, c) in scan.clients) {
@@ -153,6 +174,7 @@ class GuardEngine(private val ctx: Context, private val db: AppDatabase, val set
                         hostname = dh?.first ?: scan.leaseHostnames[mac] ?: base.hostname,
                         vendorClass = dh?.second ?: base.vendorClass,
                         lastSeen = if (c.linkState == LinkState.ACTIVE) now else base.lastSeen,
+                        iface = c.iface.ifEmpty { base.iface },
                     ),
                 )
             }
@@ -166,10 +188,11 @@ class GuardEngine(private val ctx: Context, private val db: AppDatabase, val set
                 if (mac in scan.clients) continue
                 val old = existing[mac]
                 val v6 = addrs.sorted().joinToString(" ")
+                val ifc = scan.ipv6Iface[mac].orEmpty()
                 if (old == null) {
-                    observe(null, Device(mac = mac, ipv6 = v6, linkState = LinkState.ACTIVE, firstSeen = now, lastSeen = now))
+                    observe(null, Device(mac = mac, ipv6 = v6, linkState = LinkState.ACTIVE, firstSeen = now, lastSeen = now, iface = ifc))
                 } else {
-                    observe(old, old.copy(ipv6 = v6, linkState = LinkState.ACTIVE, lastSeen = now))
+                    observe(old, old.copy(ipv6 = v6, linkState = LinkState.ACTIVE, lastSeen = now, iface = ifc.ifEmpty { old.iface }))
                 }
             }
         }
@@ -187,14 +210,16 @@ class GuardEngine(private val ctx: Context, private val db: AppDatabase, val set
         val allowedDevs = devices.filter { !it.isBlocked(s.whitelistMode, now) }
         fun Device.target() = FwTarget(mac, lastIp.takeIf { Net.isV4(it) }, ipv6.split(' ').filter { Net.isGlobalV6(it) })
         val policy = FwPolicy(
-            iface = s.iface,
+            ifaces = ifaces,
             whitelistMode = s.whitelistMode,
             blocked = blockedDevs.map { it.target() },
             allowed = allowedDevs.map { it.target() },
         )
-        val ifaceCameUp = scan.ifaceUp && !prevIfaceUp
-        if (scan.ok && !scan.ifaceUp) restartHotspotNeeded = false // hotspot went down: next start is offload-free
-        prevIfaceUp = scan.ifaceUp
+        val upSet = scan.upIfaces.toSet()
+        // an interface came up (hotspot / Ethernet started): re-assert our jumps at the top now
+        val ifaceCameUp = scan.ok && (upSet - prevUpIfaces).isNotEmpty()
+        if (scan.ok && !scan.ifaceUp) restartHotspotNeeded = false // tethering went down: next start is offload-free
+        if (scan.ok) prevUpIfaces = upSet
         val ensure = forceIn || ifaceCameUp || !installed || now - lastEnsure > ENSURE_JUMPS_EVERY_MS
         var ok = true
         if (policy != lastPolicy || ensure) {
@@ -210,19 +235,19 @@ class GuardEngine(private val ctx: Context, private val db: AppDatabase, val set
             // 1) cut conntrack (removes conntrack-based IPv4 offload, BPF and IPA hardware)
             FirewallManager.killConnections(helperPath, addrs)
             // 2) drop neighbour entries (removes neighbour-based IPv6 offload rules)
-            FirewallManager.purgeNeighbors(s.iface, addrs)
+            FirewallManager.purgeNeighbors(ifaces, addrs)
         }
         // Blocked clients must never keep a valid IPv6 neighbour entry (offload keys on it).
         // HOTSPOT_GUARD_IN stops re-learning; purge anything that still slipped in.
         val stale6 = blockedDevs.filter { it.mac !in fresh.map { f -> f.mac } }.flatMap { scan.ipv6Neigh[it.mac].orEmpty() }
-        if (stale6.isNotEmpty()) FirewallManager.purgeNeighbors(s.iface, stale6)
+        if (stale6.isNotEmpty()) FirewallManager.purgeNeighbors(ifaces, stale6)
         prevBlocked = blockedMacs
 
         // ---- notifications for newcomers ----------------------------------------------------
         if (s.notifyNewDevices) newcomers.forEach { Notifier.newDevice(ctx, it, s.whitelistMode) }
 
         // ---- sniffer -----------------------------------------------------------------------
-        if (s.domainMonitor && scan.ifaceUp) sniffer.ensureRunning(s.iface) else sniffer.stop()
+        if (s.domainMonitor && scan.ifaceUp) sniffer.ensureRunning(scan.upIfaces) else sniffer.stop()
 
         // ---- housekeeping ------------------------------------------------------------------
         nextExpiryAt = dao.nextExpiry(now)
@@ -241,9 +266,11 @@ class GuardEngine(private val ctx: Context, private val db: AppDatabase, val set
             error = FirewallManager.lastError ?: if (!scan.ok) "تعذّر قراءة جدول ARP" else null,
             lastCycle = now,
             restartHotspotNeeded = restartHotspotNeeded && scan.ifaceUp,
+            activeIfaces = scan.upIfaces,
+            autoIface = s.autoIface,
         )
         val text = buildString {
-            append(if (scan.ifaceUp) "نقطة الاتصال تعمل" else "نقطة الاتصال متوقفة")
+            append(TetherDetector.statusText(scan.upIfaces))
             append(" • متصل: $connected • محظور: $blockedOnline")
             if (s.whitelistMode) append(" • قائمة بيضاء")
         }
@@ -269,6 +296,9 @@ class GuardEngine(private val ctx: Context, private val db: AppDatabase, val set
         nextExpiryAt = null
         lastPolicy = null
         prevBlocked = emptySet()
+        prevUpIfaces = emptySet()
+        detectedIfaces = emptyList()
+        lastDetect = 0L
         _status.value = EngineStatus(root = RootShell.available, active = false)
     }
 
