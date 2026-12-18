@@ -49,3 +49,9 @@ com.saudi.salariesapp/
 ```
 
 يبني GitHub Actions ملف APK تلقائياً مع كل push (ملف `.github/workflows/android.yml`).
+
+---
+
+## تطبيق ثانٍ في هذا المستودع: ملصقات تيليجرام ← واتساب
+
+الوحدة `stickers/` تطبيق مستقل يستخرج ملصقات تيليجرام ويحوّلها ويضيفها إلى واتساب. التفاصيل في [`stickers/README.md`](stickers/README.md).

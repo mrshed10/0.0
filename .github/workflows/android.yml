@@ -23,3 +23,7 @@ jobs:
         with:
           name: saudi-salaries-debug-apk
           path: app/build/outputs/apk/debug/*.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: telegram-to-whatsapp-stickers-debug-apk
+          path: stickers/build/outputs/apk/debug/*.apk

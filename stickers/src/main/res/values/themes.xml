@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand">#FF128C7E</color>
+    <style name="Theme.TgStickers" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>
