@@ -6,12 +6,11 @@ import com.tgstickers.wa.convert.WhatsAppSpec.MIN_STICKERS_PER_PACK
 /**
  * يقسّم الملصقات إلى حزم كل منها بين 3 و30 ملصقاً، بأحجام متقاربة
  * (مثلاً 31 ← 16 + 15 بدلاً من 30 + 1).
- * إذا كان العدد أقل من 3 تُكرَّر الملصقات لبلوغ الحد الأدنى الذي يشترطه واتساب.
+ * إذا كان العدد أقل من 3 لا تُنشأ أي حزمة (واتساب يشترط 3 ملصقات على الأقل).
  */
 object PackSplitter {
     fun <T> split(items: List<T>, min: Int = MIN_STICKERS_PER_PACK, max: Int = MAX_STICKERS_PER_PACK): List<List<T>> {
-        if (items.isEmpty()) return emptyList()
-        if (items.size < min) return listOf(List(min) { items[it % items.size] })
+        if (items.size < min) return emptyList()
         val packCount = (items.size + max - 1) / max
         val base = items.size / packCount
         val extra = items.size % packCount

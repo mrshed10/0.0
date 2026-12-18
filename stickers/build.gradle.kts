@@ -12,8 +12,8 @@ android {
         applicationId = "com.tgstickers.wa"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
         // سلطة مزوّد المحتوى الذي يقرأ منه واتساب الحزم
         val authority = "$applicationId.stickercontentprovider"
         manifestPlaceholders["stickerAuthority"] = authority

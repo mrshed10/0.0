@@ -8,9 +8,9 @@ import org.junit.Test
 class PackSplitterTest {
     @Test fun emptyGivesNoPacks() = assertEquals(0, PackSplitter.split(emptyList<Int>()).size)
 
-    @Test fun belowMinimumIsPadded() {
-        val packs = PackSplitter.split(listOf(1, 2))
-        assertEquals(listOf(listOf(1, 2, 1)), packs)
+    @Test fun belowMinimumGivesNoPacks() {
+        assertEquals(0, PackSplitter.split(listOf(1, 2)).size)
+        assertEquals(listOf(listOf(1, 2, 3)), PackSplitter.split(listOf(1, 2, 3)))
     }
 
     @Test fun exactlyThirtyIsOnePack() = assertEquals(listOf(30), PackSplitter.split((1..30).toList()).map { it.size })

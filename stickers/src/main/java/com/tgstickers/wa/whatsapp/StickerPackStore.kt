@@ -16,6 +16,8 @@ data class StickerPack(
     val imageDataVersion: String,
     val stickers: List<PackSticker>,
     val createdAt: Long,
+    /** حزمة مولّدة من "حزمتي المخصصة" (معرّف ثابت يُحدَّث برفع image_data_version). */
+    val custom: Boolean = false,
 )
 
 /**
@@ -46,7 +48,16 @@ object StickerPackStore {
         loadAll(context).firstOrNull { it.identifier == identifier }
 
     fun add(context: Context, packs: List<StickerPack>) = synchronized(lock) {
-        save(context, loadAll(context) + packs)
+        val ids = packs.map { it.identifier }.toSet()
+        save(context, loadAll(context).filterNot { it.identifier in ids } + packs)
+    }
+
+    /** يستبدل كل حزم "حزمتي المخصصة" بالقائمة الجديدة ويحذف ملفات ما لم يعد موجوداً. */
+    fun replaceCustom(context: Context, packs: List<StickerPack>) = synchronized(lock) {
+        val ids = packs.map { it.identifier }.toSet()
+        val (oldCustom, others) = loadAll(context).partition { it.custom }
+        oldCustom.filterNot { it.identifier in ids }.forEach { packDir(context, it.identifier).deleteRecursively() }
+        save(context, others + packs)
     }
 
     fun delete(context: Context, identifier: String) = synchronized(lock) {
@@ -70,6 +81,7 @@ object StickerPackStore {
         put("animated", p.animated)
         put("version", p.imageDataVersion)
         put("createdAt", p.createdAt)
+        put("custom", p.custom)
         put("stickers", JSONArray().apply {
             p.stickers.forEach { s ->
                 put(JSONObject().put("file", s.fileName).put("emojis", JSONArray(s.emojis)))
@@ -87,6 +99,7 @@ object StickerPackStore {
             animated = o.getBoolean("animated"),
             imageDataVersion = o.getString("version"),
             createdAt = o.optLong("createdAt"),
+            custom = o.optBoolean("custom"),
             stickers = (0 until arr.length()).map { i ->
                 val s = arr.getJSONObject(i)
                 val e = s.getJSONArray("emojis")
