@@ -35,11 +35,19 @@ class ArabicTextEngine : MethodChannel.MethodCallHandler {
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "isAvailable" -> result.success(true)
-            "renderTextPdf" -> {
+            "renderTextPdf", "renderTextPdfBatch" -> {
                 val args = call.arguments as Map<*, *>
+                val batch = call.method == "renderTextPdfBatch"
                 executor.execute {
                     try {
-                        val out = renderTextPdf(args)
+                        val out = if (batch) {
+                            renderBatch((args["items"] as List<*>).map { it as Map<*, *> })
+                        } else {
+                            renderBatch(listOf(args)).let { r ->
+                                val size = (r["sizes"] as List<*>)[0] as List<*>
+                                mapOf("pdf" to r["pdf"]!!, "width" to size[0]!!, "height" to size[1]!!)
+                            }
+                        }
                         mainHandler.post { result.success(out) }
                     } catch (t: Throwable) {
                         mainHandler.post { result.error("render_failed", t.message, t.stackTraceToString()) }
@@ -59,7 +67,11 @@ class ArabicTextEngine : MethodChannel.MethodCallHandler {
         return if (bold) Typeface.create(base, Typeface.BOLD) else base
     }
 
-    private fun renderTextPdf(args: Map<*, *>): Map<String, Any> {
+    private class Block(val layout: StaticLayout, val widthPt: Int, val heightPt: Int)
+
+    private val k = 4f // lay out at 4x for sub-point precision (StaticLayout widths are ints)
+
+    private fun layout(args: Map<*, *>): Block {
         val text = (args["text"] as? String).orEmpty()
         val fontSize = (args["fontSize"] as Number).toFloat()
         val color = (args["color"] as Number).toLong().toInt()
@@ -69,9 +81,6 @@ class ArabicTextEngine : MethodChannel.MethodCallHandler {
         val lineHeight = (args["lineHeight"] as? Number)?.toFloat() ?: 1f
         val requestedWidth = (args["width"] as? Number)?.toFloat()
 
-        // Lay out at 4x and scale the canvas down: gives sub-point precision
-        // because StaticLayout widths are integers.
-        val k = 4f
         val paint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
             textSize = fontSize * k
             this.color = color
@@ -101,23 +110,28 @@ class ArabicTextEngine : MethodChannel.MethodCallHandler {
             .setIncludePad(false)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) builder.setUseLineSpacingFromFallbacks(true)
         val layout = builder.build()
+        return Block(layout, max(1, ceil(layoutWidth / k).toInt()), max(1, ceil(layout.height / k).toInt()))
+    }
 
-        val widthPt = max(1, ceil(layoutWidth / k).toInt())
-        val heightPt = max(1, ceil(layout.height / k).toInt())
+    /**
+     * Renders every block as one page of a single PDF. Skia shares the font
+     * objects between pages, so the stamped document embeds each font once.
+     */
+    private fun renderBatch(items: List<Map<*, *>>): Map<String, Any> {
         val doc = PdfDocument()
         try {
-            val page = doc.startPage(PdfDocument.PageInfo.Builder(widthPt, heightPt, 1).create())
-            val canvas = page.canvas
-            canvas.scale(1f / k, 1f / k)
-            layout.draw(canvas)
-            doc.finishPage(page)
+            val sizes = ArrayList<List<Double>>()
+            items.forEachIndexed { i, args ->
+                val block = layout(args)
+                val page = doc.startPage(PdfDocument.PageInfo.Builder(block.widthPt, block.heightPt, i + 1).create())
+                page.canvas.scale(1f / k, 1f / k)
+                block.layout.draw(page.canvas)
+                doc.finishPage(page)
+                sizes.add(listOf(block.widthPt.toDouble(), block.heightPt.toDouble()))
+            }
             val bos = ByteArrayOutputStream()
             doc.writeTo(bos)
-            return mapOf(
-                "pdf" to bos.toByteArray(),
-                "width" to widthPt.toDouble(),
-                "height" to heightPt.toDouble(),
-            )
+            return mapOf("pdf" to bos.toByteArray(), "sizes" to sizes)
         } finally {
             doc.close()
         }

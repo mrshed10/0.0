@@ -76,6 +76,9 @@ class FallbackTextEngine implements TextEngine {
   }
 
   @override
+  Future<void> prepare(List<TextSpec> specs, StampSession session) async {}
+
+  @override
   Future<Size> measure(TextSpec spec, StampSession session) async {
     final font = _font(spec, session);
     final format = _format(spec);

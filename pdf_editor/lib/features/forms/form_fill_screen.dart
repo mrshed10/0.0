@@ -110,6 +110,20 @@ class _FormFillScreenState extends State<FormFillScreen> {
       final fm = FontManager.instance;
       final arabicFont = fm.byId(FontManager.defaultFontId);
       final form = doc.form;
+      TextSpec flattenSpec(sf.PdfTextBoxField tf, String text) => TextSpec(
+        text: text,
+        fontPath: arabicFont.path,
+        fontSize: (tf.bounds.height * 0.6).clamp(6.0, 14.0),
+        width: tf.bounds.width - 4,
+      );
+      if (_flatten) {
+        // Render all values in one batch so the font is embedded only once.
+        await engine.prepare([
+          for (final s in _fields!)
+            if (!s.readOnly && s.kind == 'text' && s.text.isNotEmpty && form.fields[s.index].page != null)
+              flattenSpec(form.fields[s.index] as sf.PdfTextBoxField, s.text),
+        ], session);
+      }
       for (final s in _fields!) {
         final f = form.fields[s.index];
         if (s.readOnly) continue;
@@ -118,13 +132,7 @@ class _FormFillScreenState extends State<FormFillScreen> {
             final tf = f as sf.PdfTextBoxField;
             if (_flatten && s.text.isNotEmpty && f.page != null) {
               // Draw the value with the Arabic engine, then flatten the field empty.
-              final size = (tf.bounds.height * 0.6).clamp(6.0, 14.0);
-              final spec = TextSpec(
-                text: s.text,
-                fontPath: arabicFont.path,
-                fontSize: size,
-                width: tf.bounds.width - 4,
-              );
+              final spec = flattenSpec(tf, s.text);
               final measured = await engine.measure(spec, session);
               final dy = s.multiline ? 2.0 : (tf.bounds.height - measured.height) / 2;
               await engine.draw(f.page!.graphics, spec, Offset(tf.bounds.left + 2, tf.bounds.top + dy), session);

@@ -119,6 +119,15 @@ class LibraryRepository extends ChangeNotifier {
     var path = sourcePath;
     final libDir = AppPaths.instance.library.path;
     if (copy && !p.isWithin(libDir, sourcePath)) {
+      // Re-opening the same document (same name and size) reuses the entry.
+      final name = displayName ?? p.basename(sourcePath);
+      final size = File(sourcePath).lengthSync();
+      for (final i in _items.values) {
+        if (i.name == name && i.sizeBytes == size) {
+          await touch(i);
+          return i;
+        }
+      }
       final target = AppPaths.uniquePath(AppPaths.instance.library, displayName ?? p.basename(sourcePath));
       await File(sourcePath).copy(target);
       path = target;

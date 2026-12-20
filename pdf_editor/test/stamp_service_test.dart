@@ -11,7 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:syncfusion_flutter_pdf/pdf.dart' as sf;
 
 /// Exercises the Syncfusion side of every stamping tool with the portable
-/// (compat) Arabic engine. Set PDF_TEST_OUT=<dir> to keep the PDFs.
+/// (compat) Arabic engine. Set `PDF_TEST_OUT=<dir>` to keep the PDFs.
 void main() {
   late Directory tmp;
   late String source;

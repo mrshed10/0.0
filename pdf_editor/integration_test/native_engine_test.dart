@@ -14,7 +14,7 @@ import 'package:path/path.dart' as p;
 import 'package:syncfusion_flutter_pdf/pdf.dart' as sf;
 
 /// Runs on a device: verifies the native (HarfBuzz) engine produces PDFs
-/// with embedded fonts. Outputs are written to <app documents>/selftest.
+/// with embedded fonts. Outputs are written to `<app documents>/selftest`.
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 

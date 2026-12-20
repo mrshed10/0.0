@@ -83,7 +83,7 @@ class FontNameReader {
       int? cmap;
       for (var i = 0; i < numTables; i++) {
         final rec = 12 + i * 16;
-        if (d.getUint32(rec) == 0x636D6170 /* 'cmap' */) cmap = d.getUint32(rec + 8);
+        if (d.getUint32(rec) == 0x636D6170 /* 'cmap' */ ) cmap = d.getUint32(rec + 8);
       }
       if (cmap == null) return result;
       final n = d.getUint16(cmap + 2);

@@ -19,6 +19,10 @@ abstract class TextEngine {
   /// registered on [session].
   Future<Size> draw(PdfGraphics graphics, TextSpec spec, Offset topLeft, StampSession session);
 
+  /// Lays out many blocks at once so their fonts are embedded only once in
+  /// the target document. Optional: [draw]/[measure] work without it.
+  Future<void> prepare(List<TextSpec> specs, StampSession session);
+
   /// Measures [spec] without drawing.
   Future<Size> measure(TextSpec spec, StampSession session);
 }

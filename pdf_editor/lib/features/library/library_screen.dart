@@ -71,11 +71,13 @@ class _LibraryScreenState extends State<LibraryScreen> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _openPdf,
-        icon: const Icon(Icons.file_open_outlined),
-        label: Text(l.openPdf),
-      ),
+      floatingActionButton: items.isEmpty && repo.query.isEmpty
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: _openPdf,
+              icon: const Icon(Icons.file_open_outlined),
+              label: Text(l.openPdf),
+            ),
       body: items.isEmpty
           ? _EmptyLibrary(onOpen: _openPdf)
           : GridView.builder(

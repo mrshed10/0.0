@@ -32,24 +32,56 @@ class NativeTextEngine implements TextEngine {
     return _available!;
   }
 
+  static String _key(TextSpec spec) =>
+      'n|${spec.text}|${spec.fontPath}|${spec.fontSize}|${spec.color.toARGB32()}|'
+      '${spec.align.name}|${spec.direction.name}|${spec.bold}|${spec.lineHeight}|${spec.width}';
+
+  static Map<String, Object?> _args(TextSpec spec) => {
+    'text': spec.text,
+    'fontPath': spec.fontPath,
+    'fontSize': spec.fontSize,
+    'color': spec.color.toARGB32(),
+    'align': spec.align.name,
+    'direction': spec.direction.name,
+    'bold': spec.bold,
+    'lineHeight': spec.lineHeight,
+    'width': spec.width,
+  };
+
+  /// Renders all [specs] as pages of one native PDF: Skia then shares each
+  /// font between the blocks, so the stamped document embeds it once.
+  @override
+  Future<void> prepare(List<TextSpec> specs, StampSession session) async {
+    final todo = <String, TextSpec>{};
+    for (final s in specs) {
+      final k = _key(s);
+      if (session.cache[k] is! _NativeBlock) todo[k] = s;
+    }
+    if (todo.isEmpty) return;
+    final res = await _channel.invokeMapMethod<String, Object?>('renderTextPdfBatch', {
+      'items': [for (final s in todo.values) _args(s)],
+    });
+    if (res == null) throw StateError('Native text engine returned nothing');
+    final doc = PdfDocument(inputBytes: res['pdf'] as Uint8List);
+    session.keepAlive(doc);
+    final sizes = res['sizes'] as List;
+    var i = 0;
+    for (final k in todo.keys) {
+      final size = sizes[i] as List;
+      session.cache[k] = _NativeBlock(
+        doc.pages[i].createTemplate(),
+        Size((size[0] as num).toDouble(), (size[1] as num).toDouble()),
+      );
+      i++;
+    }
+  }
+
   Future<_NativeBlock> _render(TextSpec spec, StampSession session) async {
-    final key =
-        'n|${spec.text}|${spec.fontPath}|${spec.fontSize}|${spec.color.toARGB32()}|'
-        '${spec.align.name}|${spec.direction.name}|${spec.bold}|${spec.lineHeight}|${spec.width}';
+    final key = _key(spec);
     final cached = session.cache[key];
     if (cached is _NativeBlock) return cached;
 
-    final res = await _channel.invokeMapMethod<String, Object?>('renderTextPdf', {
-      'text': spec.text,
-      'fontPath': spec.fontPath,
-      'fontSize': spec.fontSize,
-      'color': spec.color.toARGB32(),
-      'align': spec.align.name,
-      'direction': spec.direction.name,
-      'bold': spec.bold,
-      'lineHeight': spec.lineHeight,
-      'width': spec.width,
-    });
+    final res = await _channel.invokeMapMethod<String, Object?>('renderTextPdf', _args(spec));
     if (res == null) throw StateError('Native text engine returned nothing');
     final bytes = res['pdf'] as Uint8List;
     final doc = PdfDocument(inputBytes: bytes);

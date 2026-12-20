@@ -119,6 +119,10 @@ class PdfStampService {
     final session = StampSession();
     final engine = await ArabicTextService.instance.engine();
     try {
+      await engine.prepare([
+        for (final t in items.whereType<TextItem>())
+          if (t.text.trim().isNotEmpty) _textItemSpec(t),
+      ], session);
       final byPage = <int, List<OverlayItem>>{};
       for (final i in items) {
         byPage.putIfAbsent(i.page, () => []).add(i);
@@ -206,6 +210,9 @@ class PdfStampService {
     }
   }
 
+  static TextSpec _textItemSpec(TextItem t) =>
+      _spec(t.text, t.fontId, t.fontSize, t.color, align: t.align, dir: t.direction, bold: t.bold, width: t.width);
+
   /// PdfBitmap supports JPEG and PNG; anything else is converted to PNG.
   static Future<Uint8List> _imageBytesForPdf(Uint8List bytes) async {
     final isJpeg = bytes.length > 3 && bytes[0] == 0xFF && bytes[1] == 0xD8;
@@ -222,12 +229,16 @@ class PdfStampService {
     final engine = await ArabicTextService.instance.engine();
     try {
       final total = doc.pages.count;
+      final specs = <int, TextSpec>{};
       for (var i = 0; i < total; i++) {
         if (o.skipFirst && i == 0) continue;
         final number = o.startAt + i - (o.skipFirst ? 1 : 0);
         var label = o.pattern.replaceAll('{n}', '$number').replaceAll('{total}', '${total - (o.skipFirst ? 1 : 0)}');
         if (o.arabicDigits) label = toArabicIndicDigits(label);
-        final spec = _spec(label, o.fontId, o.fontSize, o.color);
+        specs[i] = _spec(label, o.fontId, o.fontSize, o.color);
+      }
+      await engine.prepare(specs.values.toList(), session);
+      for (final MapEntry(key: i, value: spec) in specs.entries) {
         final geo = PageGeometry(doc.pages[i]);
         final size = await engine.measure(spec, session);
         final pos = _place(o.position, geo.displaySize, size, o.margin);
