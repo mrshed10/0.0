@@ -1,0 +1,45 @@
+name: Arabic PDF Editor (Flutter)
+
+on:
+  push:
+    paths:
+      - 'pdf_editor/**'
+      - '.github/workflows/pdf_editor.yml'
+  pull_request:
+    paths:
+      - 'pdf_editor/**'
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: pdf_editor
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.3
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Analyze
+        run: flutter analyze
+      - name: Unit tests
+        run: flutter test
+      - name: Build APKs (per ABI) and App Bundle
+        run: |
+          flutter build apk --release --split-per-abi
+          flutter build appbundle --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arabic-pdf-editor-release
+          path: |
+            pdf_editor/build/app/outputs/flutter-apk/*.apk
+            pdf_editor/build/app/outputs/bundle/release/*.aab

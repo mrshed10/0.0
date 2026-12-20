@@ -1,0 +1,1403 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_ar.dart';
+import 'app_localizations_en.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'gen/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegates.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('ar'),
+    Locale('en'),
+  ];
+
+  /// No description provided for @appTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Arabic PDF Editor'**
+  String get appTitle;
+
+  /// No description provided for @navLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Library'**
+  String get navLibrary;
+
+  /// No description provided for @navTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Tools'**
+  String get navTools;
+
+  /// No description provided for @navSignatures.
+  ///
+  /// In en, this message translates to:
+  /// **'Signatures'**
+  String get navSignatures;
+
+  /// No description provided for @navFonts.
+  ///
+  /// In en, this message translates to:
+  /// **'Fonts'**
+  String get navFonts;
+
+  /// No description provided for @navSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get navSettings;
+
+  /// No description provided for @openPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Open PDF'**
+  String get openPdf;
+
+  /// No description provided for @libraryEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your library is empty'**
+  String get libraryEmptyTitle;
+
+  /// No description provided for @libraryEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a PDF to get started. Files you open appear here with their cover.'**
+  String get libraryEmptyBody;
+
+  /// No description provided for @searchFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Search files'**
+  String get searchFiles;
+
+  /// No description provided for @sortRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent'**
+  String get sortRecent;
+
+  /// No description provided for @sortName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get sortName;
+
+  /// No description provided for @actionOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get actionOpen;
+
+  /// No description provided for @actionEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit & annotate'**
+  String get actionEdit;
+
+  /// No description provided for @actionFillForm.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill form'**
+  String get actionFillForm;
+
+  /// No description provided for @actionChangeCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Change cover'**
+  String get actionChangeCover;
+
+  /// No description provided for @actionResetCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore original cover'**
+  String get actionResetCover;
+
+  /// No description provided for @actionShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get actionShare;
+
+  /// No description provided for @actionPrint.
+  ///
+  /// In en, this message translates to:
+  /// **'Print'**
+  String get actionPrint;
+
+  /// No description provided for @actionSaveToDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a copy to device'**
+  String get actionSaveToDevice;
+
+  /// No description provided for @actionRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get actionRename;
+
+  /// No description provided for @actionRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from library'**
+  String get actionRemove;
+
+  /// No description provided for @actionDeleteFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete file'**
+  String get actionDeleteFile;
+
+  /// No description provided for @actionCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get actionCancel;
+
+  /// No description provided for @actionSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get actionSave;
+
+  /// No description provided for @actionDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get actionDone;
+
+  /// No description provided for @actionDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get actionDelete;
+
+  /// No description provided for @actionAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get actionAdd;
+
+  /// No description provided for @actionApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get actionApply;
+
+  /// No description provided for @actionClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get actionClear;
+
+  /// No description provided for @actionUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get actionUndo;
+
+  /// No description provided for @actionRedo.
+  ///
+  /// In en, this message translates to:
+  /// **'Redo'**
+  String get actionRedo;
+
+  /// No description provided for @actionPickFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose PDF'**
+  String get actionPickFile;
+
+  /// No description provided for @actionPickFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose PDF files'**
+  String get actionPickFiles;
+
+  /// No description provided for @actionPickImages.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose images'**
+  String get actionPickImages;
+
+  /// No description provided for @actionOk.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get actionOk;
+
+  /// No description provided for @actionClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get actionClose;
+
+  /// No description provided for @actionTools.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF tools'**
+  String get actionTools;
+
+  /// No description provided for @pages.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} pages'**
+  String pages(int count);
+
+  /// No description provided for @pageOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {current} of {total}'**
+  String pageOf(int current, int total);
+
+  /// No description provided for @passwordRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Password required'**
+  String get passwordRequired;
+
+  /// No description provided for @passwordPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'This PDF is protected. Enter its password.'**
+  String get passwordPrompt;
+
+  /// No description provided for @password.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get password;
+
+  /// No description provided for @wrongPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong password'**
+  String get wrongPassword;
+
+  /// No description provided for @errorOpenFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the file'**
+  String get errorOpenFile;
+
+  /// No description provided for @errorGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong: {message}'**
+  String errorGeneric(String message);
+
+  /// No description provided for @savedTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved: {name}'**
+  String savedTo(String name);
+
+  /// No description provided for @saving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get saving;
+
+  /// No description provided for @processing.
+  ///
+  /// In en, this message translates to:
+  /// **'Processing…'**
+  String get processing;
+
+  /// No description provided for @fileName.
+  ///
+  /// In en, this message translates to:
+  /// **'File name'**
+  String get fileName;
+
+  /// No description provided for @confirmDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete?'**
+  String get confirmDeleteTitle;
+
+  /// No description provided for @confirmDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This cannot be undone.'**
+  String get confirmDeleteBody;
+
+  /// No description provided for @coverUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover updated'**
+  String get coverUpdated;
+
+  /// No description provided for @openResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get openResult;
+
+  /// No description provided for @toolMerge.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge PDFs'**
+  String get toolMerge;
+
+  /// No description provided for @toolMergeDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Combine several files into one'**
+  String get toolMergeDesc;
+
+  /// No description provided for @toolSplit.
+  ///
+  /// In en, this message translates to:
+  /// **'Split / extract pages'**
+  String get toolSplit;
+
+  /// No description provided for @toolSplitDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Split by ranges or extract selected pages'**
+  String get toolSplitDesc;
+
+  /// No description provided for @toolOrganize.
+  ///
+  /// In en, this message translates to:
+  /// **'Organize pages'**
+  String get toolOrganize;
+
+  /// No description provided for @toolOrganizeDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Rotate, delete and reorder pages'**
+  String get toolOrganizeDesc;
+
+  /// No description provided for @toolCompress.
+  ///
+  /// In en, this message translates to:
+  /// **'Compress PDF'**
+  String get toolCompress;
+
+  /// No description provided for @toolCompressDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Reduce file size'**
+  String get toolCompressDesc;
+
+  /// No description provided for @toolUnlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock PDF'**
+  String get toolUnlock;
+
+  /// No description provided for @toolUnlockDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the password (you must know it)'**
+  String get toolUnlockDesc;
+
+  /// No description provided for @toolProtect.
+  ///
+  /// In en, this message translates to:
+  /// **'Protect PDF'**
+  String get toolProtect;
+
+  /// No description provided for @toolProtectDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a password to a file'**
+  String get toolProtectDesc;
+
+  /// No description provided for @toolPageNumbers.
+  ///
+  /// In en, this message translates to:
+  /// **'Page numbers'**
+  String get toolPageNumbers;
+
+  /// No description provided for @toolPageNumbersDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Add numbers with position, size and font'**
+  String get toolPageNumbersDesc;
+
+  /// No description provided for @toolWatermark.
+  ///
+  /// In en, this message translates to:
+  /// **'Watermark'**
+  String get toolWatermark;
+
+  /// No description provided for @toolWatermarkDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Text or image with opacity control'**
+  String get toolWatermarkDesc;
+
+  /// No description provided for @toolImagesToPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Images to PDF'**
+  String get toolImagesToPdf;
+
+  /// No description provided for @toolImagesToPdfDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a PDF from photos'**
+  String get toolImagesToPdfDesc;
+
+  /// No description provided for @toolPdfToImages.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF to images'**
+  String get toolPdfToImages;
+
+  /// No description provided for @toolPdfToImagesDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Export pages as JPG or PNG'**
+  String get toolPdfToImagesDesc;
+
+  /// No description provided for @toolCategoryOrganize.
+  ///
+  /// In en, this message translates to:
+  /// **'Organize'**
+  String get toolCategoryOrganize;
+
+  /// No description provided for @toolCategoryOptimize.
+  ///
+  /// In en, this message translates to:
+  /// **'Optimize & security'**
+  String get toolCategoryOptimize;
+
+  /// No description provided for @toolCategoryEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit & stamp'**
+  String get toolCategoryEdit;
+
+  /// No description provided for @toolCategoryConvert.
+  ///
+  /// In en, this message translates to:
+  /// **'Convert'**
+  String get toolCategoryConvert;
+
+  /// No description provided for @toolCategoryComingSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming soon'**
+  String get toolCategoryComingSoon;
+
+  /// No description provided for @toolOcr.
+  ///
+  /// In en, this message translates to:
+  /// **'OCR (text recognition)'**
+  String get toolOcr;
+
+  /// No description provided for @toolCv.
+  ///
+  /// In en, this message translates to:
+  /// **'CV / ATS builder'**
+  String get toolCv;
+
+  /// No description provided for @toolOffice.
+  ///
+  /// In en, this message translates to:
+  /// **'Word / Excel / PowerPoint'**
+  String get toolOffice;
+
+  /// No description provided for @toolCloud.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud sync'**
+  String get toolCloud;
+
+  /// No description provided for @comingSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming in a future version'**
+  String get comingSoon;
+
+  /// No description provided for @selectedFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} files selected'**
+  String selectedFiles(int count);
+
+  /// No description provided for @mergeNeedTwo.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose at least two files'**
+  String get mergeNeedTwo;
+
+  /// No description provided for @outputName.
+  ///
+  /// In en, this message translates to:
+  /// **'Output file name'**
+  String get outputName;
+
+  /// No description provided for @run.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get run;
+
+  /// No description provided for @splitMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Mode'**
+  String get splitMode;
+
+  /// No description provided for @splitModeExtract.
+  ///
+  /// In en, this message translates to:
+  /// **'Extract pages into one file'**
+  String get splitModeExtract;
+
+  /// No description provided for @splitModeRanges.
+  ///
+  /// In en, this message translates to:
+  /// **'One file per range'**
+  String get splitModeRanges;
+
+  /// No description provided for @splitModeEvery.
+  ///
+  /// In en, this message translates to:
+  /// **'Split every N pages'**
+  String get splitModeEvery;
+
+  /// No description provided for @pageRanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages (e.g. 1-3, 5, 8-10)'**
+  String get pageRanges;
+
+  /// No description provided for @everyN.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages per file'**
+  String get everyN;
+
+  /// No description provided for @invalidRanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid page ranges'**
+  String get invalidRanges;
+
+  /// No description provided for @filesCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} files created'**
+  String filesCreated(int count);
+
+  /// No description provided for @rotateLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Rotate left'**
+  String get rotateLeft;
+
+  /// No description provided for @rotateRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Rotate right'**
+  String get rotateRight;
+
+  /// No description provided for @selectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get selectAll;
+
+  /// No description provided for @organizeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Long-press and drag to reorder. Tap to select.'**
+  String get organizeHint;
+
+  /// No description provided for @cannotDeleteAll.
+  ///
+  /// In en, this message translates to:
+  /// **'A PDF must keep at least one page'**
+  String get cannotDeleteAll;
+
+  /// No description provided for @compressLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Compression'**
+  String get compressLevel;
+
+  /// No description provided for @compressLossless.
+  ///
+  /// In en, this message translates to:
+  /// **'Lossless (keeps text selectable)'**
+  String get compressLossless;
+
+  /// No description provided for @compressStrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Strong (converts pages to images)'**
+  String get compressStrong;
+
+  /// No description provided for @imageQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Image quality'**
+  String get imageQuality;
+
+  /// No description provided for @resolution.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolution (DPI)'**
+  String get resolution;
+
+  /// No description provided for @sizeBeforeAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'{before} → {after}'**
+  String sizeBeforeAfter(String before, String after);
+
+  /// No description provided for @unlockDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Password removed'**
+  String get unlockDone;
+
+  /// No description provided for @notEncrypted.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is not password-protected'**
+  String get notEncrypted;
+
+  /// No description provided for @newPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'New password'**
+  String get newPassword;
+
+  /// No description provided for @confirmPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm password'**
+  String get confirmPassword;
+
+  /// No description provided for @passwordsDontMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Passwords do not match'**
+  String get passwordsDontMatch;
+
+  /// No description provided for @position.
+  ///
+  /// In en, this message translates to:
+  /// **'Position'**
+  String get position;
+
+  /// No description provided for @posTopLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Top left'**
+  String get posTopLeft;
+
+  /// No description provided for @posTopCenter.
+  ///
+  /// In en, this message translates to:
+  /// **'Top center'**
+  String get posTopCenter;
+
+  /// No description provided for @posTopRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Top right'**
+  String get posTopRight;
+
+  /// No description provided for @posBottomLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Bottom left'**
+  String get posBottomLeft;
+
+  /// No description provided for @posBottomCenter.
+  ///
+  /// In en, this message translates to:
+  /// **'Bottom center'**
+  String get posBottomCenter;
+
+  /// No description provided for @posBottomRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Bottom right'**
+  String get posBottomRight;
+
+  /// No description provided for @posCenter.
+  ///
+  /// In en, this message translates to:
+  /// **'Center'**
+  String get posCenter;
+
+  /// No description provided for @posTiled.
+  ///
+  /// In en, this message translates to:
+  /// **'Tiled'**
+  String get posTiled;
+
+  /// No description provided for @fontSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Font size'**
+  String get fontSize;
+
+  /// No description provided for @font.
+  ///
+  /// In en, this message translates to:
+  /// **'Font'**
+  String get font;
+
+  /// No description provided for @color.
+  ///
+  /// In en, this message translates to:
+  /// **'Color'**
+  String get color;
+
+  /// No description provided for @opacity.
+  ///
+  /// In en, this message translates to:
+  /// **'Opacity'**
+  String get opacity;
+
+  /// No description provided for @rotation.
+  ///
+  /// In en, this message translates to:
+  /// **'Rotation'**
+  String get rotation;
+
+  /// No description provided for @margin.
+  ///
+  /// In en, this message translates to:
+  /// **'Margin'**
+  String get margin;
+
+  /// No description provided for @startNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Start at'**
+  String get startNumber;
+
+  /// No description provided for @numberFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Format'**
+  String get numberFormat;
+
+  /// No description provided for @arabicDigits.
+  ///
+  /// In en, this message translates to:
+  /// **'Arabic-Indic digits (١٢٣)'**
+  String get arabicDigits;
+
+  /// No description provided for @skipFirstPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip first page'**
+  String get skipFirstPage;
+
+  /// No description provided for @watermarkText.
+  ///
+  /// In en, this message translates to:
+  /// **'Watermark text'**
+  String get watermarkText;
+
+  /// No description provided for @watermarkType.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get watermarkType;
+
+  /// No description provided for @typeText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get typeText;
+
+  /// No description provided for @typeImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Image'**
+  String get typeImage;
+
+  /// No description provided for @chooseImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose image'**
+  String get chooseImage;
+
+  /// No description provided for @scale.
+  ///
+  /// In en, this message translates to:
+  /// **'Scale'**
+  String get scale;
+
+  /// No description provided for @pageSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Page size'**
+  String get pageSize;
+
+  /// No description provided for @pageSizeFit.
+  ///
+  /// In en, this message translates to:
+  /// **'Fit to image'**
+  String get pageSizeFit;
+
+  /// No description provided for @imageFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Image format'**
+  String get imageFormat;
+
+  /// No description provided for @imagesExported.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} images exported'**
+  String imagesExported(int count);
+
+  /// No description provided for @shareAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Share all'**
+  String get shareAll;
+
+  /// No description provided for @allPages.
+  ///
+  /// In en, this message translates to:
+  /// **'All pages'**
+  String get allPages;
+
+  /// No description provided for @toolText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get toolText;
+
+  /// No description provided for @toolSelect.
+  ///
+  /// In en, this message translates to:
+  /// **'Select'**
+  String get toolSelect;
+
+  /// No description provided for @toolPan.
+  ///
+  /// In en, this message translates to:
+  /// **'Move & zoom'**
+  String get toolPan;
+
+  /// No description provided for @toolHighlight.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlight'**
+  String get toolHighlight;
+
+  /// No description provided for @toolUnderline.
+  ///
+  /// In en, this message translates to:
+  /// **'Underline'**
+  String get toolUnderline;
+
+  /// No description provided for @toolStrike.
+  ///
+  /// In en, this message translates to:
+  /// **'Strikethrough'**
+  String get toolStrike;
+
+  /// No description provided for @toolNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get toolNote;
+
+  /// No description provided for @toolInk.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw'**
+  String get toolInk;
+
+  /// No description provided for @toolImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Image'**
+  String get toolImage;
+
+  /// No description provided for @toolSignature.
+  ///
+  /// In en, this message translates to:
+  /// **'Signature'**
+  String get toolSignature;
+
+  /// No description provided for @toolEraser.
+  ///
+  /// In en, this message translates to:
+  /// **'Eraser'**
+  String get toolEraser;
+
+  /// No description provided for @editText.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit text'**
+  String get editText;
+
+  /// No description provided for @typeHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Type here…'**
+  String get typeHere;
+
+  /// No description provided for @noteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a note…'**
+  String get noteHint;
+
+  /// No description provided for @textDirection.
+  ///
+  /// In en, this message translates to:
+  /// **'Direction'**
+  String get textDirection;
+
+  /// No description provided for @dirAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get dirAuto;
+
+  /// No description provided for @dirRtl.
+  ///
+  /// In en, this message translates to:
+  /// **'Right-to-left'**
+  String get dirRtl;
+
+  /// No description provided for @dirLtr.
+  ///
+  /// In en, this message translates to:
+  /// **'Left-to-right'**
+  String get dirLtr;
+
+  /// No description provided for @alignStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Align start'**
+  String get alignStart;
+
+  /// No description provided for @alignCenter.
+  ///
+  /// In en, this message translates to:
+  /// **'Align center'**
+  String get alignCenter;
+
+  /// No description provided for @alignEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Align end'**
+  String get alignEnd;
+
+  /// No description provided for @bold.
+  ///
+  /// In en, this message translates to:
+  /// **'Bold'**
+  String get bold;
+
+  /// No description provided for @strokeWidth.
+  ///
+  /// In en, this message translates to:
+  /// **'Thickness'**
+  String get strokeWidth;
+
+  /// No description provided for @unsavedChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard unsaved changes?'**
+  String get unsavedChanges;
+
+  /// No description provided for @discard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get discard;
+
+  /// No description provided for @saveAsNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as new file'**
+  String get saveAsNew;
+
+  /// No description provided for @overwrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Overwrite original'**
+  String get overwrite;
+
+  /// No description provided for @editorSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes saved into the PDF'**
+  String get editorSaved;
+
+  /// No description provided for @noSignatures.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved signatures yet'**
+  String get noSignatures;
+
+  /// No description provided for @newSignature.
+  ///
+  /// In en, this message translates to:
+  /// **'New signature'**
+  String get newSignature;
+
+  /// No description provided for @drawSignature.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw'**
+  String get drawSignature;
+
+  /// No description provided for @typeSignature.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get typeSignature;
+
+  /// No description provided for @signatureName.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name'**
+  String get signatureName;
+
+  /// No description provided for @signHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign here'**
+  String get signHere;
+
+  /// No description provided for @signatureSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Signature saved'**
+  String get signatureSaved;
+
+  /// No description provided for @chooseSignature.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a signature'**
+  String get chooseSignature;
+
+  /// No description provided for @formNoFields.
+  ///
+  /// In en, this message translates to:
+  /// **'This PDF has no fillable form fields'**
+  String get formNoFields;
+
+  /// No description provided for @formFlatten.
+  ///
+  /// In en, this message translates to:
+  /// **'Flatten (make values permanent)'**
+  String get formFlatten;
+
+  /// No description provided for @formSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Form saved'**
+  String get formSaved;
+
+  /// No description provided for @formFieldsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} fields'**
+  String formFieldsCount(int count);
+
+  /// No description provided for @fontsBuiltIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Built-in fonts'**
+  String get fontsBuiltIn;
+
+  /// No description provided for @fontsUser.
+  ///
+  /// In en, this message translates to:
+  /// **'My fonts'**
+  String get fontsUser;
+
+  /// No description provided for @fontsImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import font file (.ttf / .otf)'**
+  String get fontsImport;
+
+  /// No description provided for @fontsDownloadUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Download from a direct link'**
+  String get fontsDownloadUrl;
+
+  /// No description provided for @fontsBrowse.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse trusted font sites'**
+  String get fontsBrowse;
+
+  /// No description provided for @fontsUrlHint.
+  ///
+  /// In en, this message translates to:
+  /// **'https://…/font.ttf'**
+  String get fontsUrlHint;
+
+  /// No description provided for @fontsImported.
+  ///
+  /// In en, this message translates to:
+  /// **'Font added: {name}'**
+  String fontsImported(String name);
+
+  /// No description provided for @fontsInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not a valid TTF/OTF font'**
+  String get fontsInvalid;
+
+  /// No description provided for @fontsPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'بسم الله الرحمن الرحيم — Hello 123'**
+  String get fontsPreview;
+
+  /// No description provided for @fontsLicenseNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Make sure you have the right to use and embed any font you import.'**
+  String get fontsLicenseNote;
+
+  /// No description provided for @fontsOtfNote.
+  ///
+  /// In en, this message translates to:
+  /// **'OTF fonts use the native engine; TTF is recommended for best compatibility.'**
+  String get fontsOtfNote;
+
+  /// No description provided for @settingsLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get settingsLanguage;
+
+  /// No description provided for @settingsLanguageSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System default'**
+  String get settingsLanguageSystem;
+
+  /// No description provided for @settingsTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get settingsTheme;
+
+  /// No description provided for @themeSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get themeSystem;
+
+  /// No description provided for @themeLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get themeLight;
+
+  /// No description provided for @themeDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get themeDark;
+
+  /// No description provided for @settingsDefaultFont.
+  ///
+  /// In en, this message translates to:
+  /// **'Default text font'**
+  String get settingsDefaultFont;
+
+  /// No description provided for @settingsArabicEngine.
+  ///
+  /// In en, this message translates to:
+  /// **'Arabic text engine'**
+  String get settingsArabicEngine;
+
+  /// No description provided for @engineNative.
+  ///
+  /// In en, this message translates to:
+  /// **'Native (HarfBuzz) – best quality'**
+  String get engineNative;
+
+  /// No description provided for @engineCompat.
+  ///
+  /// In en, this message translates to:
+  /// **'Compatibility (built-in shaper)'**
+  String get engineCompat;
+
+  /// No description provided for @settingsAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get settingsAbout;
+
+  /// No description provided for @aboutDeveloper.
+  ///
+  /// In en, this message translates to:
+  /// **'Developer'**
+  String get aboutDeveloper;
+
+  /// No description provided for @developerName.
+  ///
+  /// In en, this message translates to:
+  /// **'Murshed Al-Salehi'**
+  String get developerName;
+
+  /// No description provided for @aboutVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String aboutVersion(String version);
+
+  /// No description provided for @aboutDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'A professional, offline PDF toolkit built for Arabic: correct letter shaping, right-to-left text and embedded fonts in every file you export.'**
+  String get aboutDescription;
+
+  /// No description provided for @aboutPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy: your files never leave your device. No accounts, no tracking.'**
+  String get aboutPrivacy;
+
+  /// No description provided for @aboutLicenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Open-source licenses'**
+  String get aboutLicenses;
+
+  /// No description provided for @printing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing to print…'**
+  String get printing;
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['ar', 'en'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'ar':
+      return AppLocalizationsAr();
+    case 'en':
+      return AppLocalizationsEn();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

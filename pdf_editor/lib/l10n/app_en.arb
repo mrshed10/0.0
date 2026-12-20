@@ -1,0 +1,298 @@
+{
+  "@@locale": "en",
+  "appTitle": "Arabic PDF Editor",
+  "navLibrary": "Library",
+  "navTools": "Tools",
+  "navSignatures": "Signatures",
+  "navFonts": "Fonts",
+  "navSettings": "Settings",
+  "openPdf": "Open PDF",
+  "libraryEmptyTitle": "Your library is empty",
+  "libraryEmptyBody": "Open a PDF to get started. Files you open appear here with their cover.",
+  "searchFiles": "Search files",
+  "sortRecent": "Recent",
+  "sortName": "Name",
+  "actionOpen": "Open",
+  "actionEdit": "Edit & annotate",
+  "actionFillForm": "Fill form",
+  "actionChangeCover": "Change cover",
+  "actionResetCover": "Restore original cover",
+  "actionShare": "Share",
+  "actionPrint": "Print",
+  "actionSaveToDevice": "Save a copy to device",
+  "actionRename": "Rename",
+  "actionRemove": "Remove from library",
+  "actionDeleteFile": "Delete file",
+  "actionCancel": "Cancel",
+  "actionSave": "Save",
+  "actionDone": "Done",
+  "actionDelete": "Delete",
+  "actionAdd": "Add",
+  "actionApply": "Apply",
+  "actionClear": "Clear",
+  "actionUndo": "Undo",
+  "actionRedo": "Redo",
+  "actionPickFile": "Choose PDF",
+  "actionPickFiles": "Choose PDF files",
+  "actionPickImages": "Choose images",
+  "actionOk": "OK",
+  "actionClose": "Close",
+  "actionTools": "PDF tools",
+  "pages": "{count} pages",
+  "@pages": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pageOf": "Page {current} of {total}",
+  "@pageOf": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "passwordRequired": "Password required",
+  "passwordPrompt": "This PDF is protected. Enter its password.",
+  "password": "Password",
+  "wrongPassword": "Wrong password",
+  "errorOpenFile": "Could not open the file",
+  "errorGeneric": "Something went wrong: {message}",
+  "@errorGeneric": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "savedTo": "Saved: {name}",
+  "@savedTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "saving": "Saving…",
+  "processing": "Processing…",
+  "fileName": "File name",
+  "confirmDeleteTitle": "Delete?",
+  "confirmDeleteBody": "This cannot be undone.",
+  "coverUpdated": "Cover updated",
+  "openResult": "Open",
+  "toolMerge": "Merge PDFs",
+  "toolMergeDesc": "Combine several files into one",
+  "toolSplit": "Split / extract pages",
+  "toolSplitDesc": "Split by ranges or extract selected pages",
+  "toolOrganize": "Organize pages",
+  "toolOrganizeDesc": "Rotate, delete and reorder pages",
+  "toolCompress": "Compress PDF",
+  "toolCompressDesc": "Reduce file size",
+  "toolUnlock": "Unlock PDF",
+  "toolUnlockDesc": "Remove the password (you must know it)",
+  "toolProtect": "Protect PDF",
+  "toolProtectDesc": "Add a password to a file",
+  "toolPageNumbers": "Page numbers",
+  "toolPageNumbersDesc": "Add numbers with position, size and font",
+  "toolWatermark": "Watermark",
+  "toolWatermarkDesc": "Text or image with opacity control",
+  "toolImagesToPdf": "Images to PDF",
+  "toolImagesToPdfDesc": "Create a PDF from photos",
+  "toolPdfToImages": "PDF to images",
+  "toolPdfToImagesDesc": "Export pages as JPG or PNG",
+  "toolCategoryOrganize": "Organize",
+  "toolCategoryOptimize": "Optimize & security",
+  "toolCategoryEdit": "Edit & stamp",
+  "toolCategoryConvert": "Convert",
+  "toolCategoryComingSoon": "Coming soon",
+  "toolOcr": "OCR (text recognition)",
+  "toolCv": "CV / ATS builder",
+  "toolOffice": "Word / Excel / PowerPoint",
+  "toolCloud": "Cloud sync",
+  "comingSoon": "Coming in a future version",
+  "selectedFiles": "{count} files selected",
+  "@selectedFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mergeNeedTwo": "Choose at least two files",
+  "outputName": "Output file name",
+  "run": "Start",
+  "splitMode": "Mode",
+  "splitModeExtract": "Extract pages into one file",
+  "splitModeRanges": "One file per range",
+  "splitModeEvery": "Split every N pages",
+  "pageRanges": "Pages (e.g. 1-3, 5, 8-10)",
+  "everyN": "Pages per file",
+  "invalidRanges": "Invalid page ranges",
+  "filesCreated": "{count} files created",
+  "@filesCreated": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rotateLeft": "Rotate left",
+  "rotateRight": "Rotate right",
+  "selectAll": "Select all",
+  "organizeHint": "Long-press and drag to reorder. Tap to select.",
+  "cannotDeleteAll": "A PDF must keep at least one page",
+  "compressLevel": "Compression",
+  "compressLossless": "Lossless (keeps text selectable)",
+  "compressStrong": "Strong (converts pages to images)",
+  "imageQuality": "Image quality",
+  "resolution": "Resolution (DPI)",
+  "sizeBeforeAfter": "{before} → {after}",
+  "@sizeBeforeAfter": {
+    "placeholders": {
+      "before": {
+        "type": "String"
+      },
+      "after": {
+        "type": "String"
+      }
+    }
+  },
+  "unlockDone": "Password removed",
+  "notEncrypted": "This file is not password-protected",
+  "newPassword": "New password",
+  "confirmPassword": "Confirm password",
+  "passwordsDontMatch": "Passwords do not match",
+  "position": "Position",
+  "posTopLeft": "Top left",
+  "posTopCenter": "Top center",
+  "posTopRight": "Top right",
+  "posBottomLeft": "Bottom left",
+  "posBottomCenter": "Bottom center",
+  "posBottomRight": "Bottom right",
+  "posCenter": "Center",
+  "posTiled": "Tiled",
+  "fontSize": "Font size",
+  "font": "Font",
+  "color": "Color",
+  "opacity": "Opacity",
+  "rotation": "Rotation",
+  "margin": "Margin",
+  "startNumber": "Start at",
+  "numberFormat": "Format",
+  "arabicDigits": "Arabic-Indic digits (١٢٣)",
+  "skipFirstPage": "Skip first page",
+  "watermarkText": "Watermark text",
+  "watermarkType": "Type",
+  "typeText": "Text",
+  "typeImage": "Image",
+  "chooseImage": "Choose image",
+  "scale": "Scale",
+  "pageSize": "Page size",
+  "pageSizeFit": "Fit to image",
+  "imageFormat": "Image format",
+  "imagesExported": "{count} images exported",
+  "@imagesExported": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shareAll": "Share all",
+  "allPages": "All pages",
+  "toolText": "Text",
+  "toolSelect": "Select",
+  "toolPan": "Move & zoom",
+  "toolHighlight": "Highlight",
+  "toolUnderline": "Underline",
+  "toolStrike": "Strikethrough",
+  "toolNote": "Note",
+  "toolInk": "Draw",
+  "toolImage": "Image",
+  "toolSignature": "Signature",
+  "toolEraser": "Eraser",
+  "editText": "Edit text",
+  "typeHere": "Type here…",
+  "noteHint": "Write a note…",
+  "textDirection": "Direction",
+  "dirAuto": "Auto",
+  "dirRtl": "Right-to-left",
+  "dirLtr": "Left-to-right",
+  "alignStart": "Align start",
+  "alignCenter": "Align center",
+  "alignEnd": "Align end",
+  "bold": "Bold",
+  "strokeWidth": "Thickness",
+  "unsavedChanges": "Discard unsaved changes?",
+  "discard": "Discard",
+  "saveAsNew": "Save as new file",
+  "overwrite": "Overwrite original",
+  "editorSaved": "Changes saved into the PDF",
+  "noSignatures": "No saved signatures yet",
+  "newSignature": "New signature",
+  "drawSignature": "Draw",
+  "typeSignature": "Type",
+  "signatureName": "Your name",
+  "signHere": "Sign here",
+  "signatureSaved": "Signature saved",
+  "chooseSignature": "Choose a signature",
+  "formNoFields": "This PDF has no fillable form fields",
+  "formFlatten": "Flatten (make values permanent)",
+  "formSaved": "Form saved",
+  "formFieldsCount": "{count} fields",
+  "@formFieldsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fontsBuiltIn": "Built-in fonts",
+  "fontsUser": "My fonts",
+  "fontsImport": "Import font file (.ttf / .otf)",
+  "fontsDownloadUrl": "Download from a direct link",
+  "fontsBrowse": "Browse trusted font sites",
+  "fontsUrlHint": "https://…/font.ttf",
+  "fontsImported": "Font added: {name}",
+  "@fontsImported": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "fontsInvalid": "This is not a valid TTF/OTF font",
+  "fontsPreview": "بسم الله الرحمن الرحيم — Hello 123",
+  "fontsLicenseNote": "Make sure you have the right to use and embed any font you import.",
+  "fontsOtfNote": "OTF fonts use the native engine; TTF is recommended for best compatibility.",
+  "settingsLanguage": "Language",
+  "settingsLanguageSystem": "System default",
+  "settingsTheme": "Theme",
+  "themeSystem": "System",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "settingsDefaultFont": "Default text font",
+  "settingsArabicEngine": "Arabic text engine",
+  "engineNative": "Native (HarfBuzz) – best quality",
+  "engineCompat": "Compatibility (built-in shaper)",
+  "settingsAbout": "About",
+  "aboutDeveloper": "Developer",
+  "developerName": "Murshed Al-Salehi",
+  "aboutVersion": "Version {version}",
+  "@aboutVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutDescription": "A professional, offline PDF toolkit built for Arabic: correct letter shaping, right-to-left text and embedded fonts in every file you export.",
+  "aboutPrivacy": "Privacy: your files never leave your device. No accounts, no tracking.",
+  "aboutLicenses": "Open-source licenses",
+  "printing": "Preparing to print…"
+}

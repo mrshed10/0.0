@@ -1,0 +1,674 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class AppLocalizationsEn extends AppLocalizations {
+  AppLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get appTitle => 'Arabic PDF Editor';
+
+  @override
+  String get navLibrary => 'Library';
+
+  @override
+  String get navTools => 'Tools';
+
+  @override
+  String get navSignatures => 'Signatures';
+
+  @override
+  String get navFonts => 'Fonts';
+
+  @override
+  String get navSettings => 'Settings';
+
+  @override
+  String get openPdf => 'Open PDF';
+
+  @override
+  String get libraryEmptyTitle => 'Your library is empty';
+
+  @override
+  String get libraryEmptyBody =>
+      'Open a PDF to get started. Files you open appear here with their cover.';
+
+  @override
+  String get searchFiles => 'Search files';
+
+  @override
+  String get sortRecent => 'Recent';
+
+  @override
+  String get sortName => 'Name';
+
+  @override
+  String get actionOpen => 'Open';
+
+  @override
+  String get actionEdit => 'Edit & annotate';
+
+  @override
+  String get actionFillForm => 'Fill form';
+
+  @override
+  String get actionChangeCover => 'Change cover';
+
+  @override
+  String get actionResetCover => 'Restore original cover';
+
+  @override
+  String get actionShare => 'Share';
+
+  @override
+  String get actionPrint => 'Print';
+
+  @override
+  String get actionSaveToDevice => 'Save a copy to device';
+
+  @override
+  String get actionRename => 'Rename';
+
+  @override
+  String get actionRemove => 'Remove from library';
+
+  @override
+  String get actionDeleteFile => 'Delete file';
+
+  @override
+  String get actionCancel => 'Cancel';
+
+  @override
+  String get actionSave => 'Save';
+
+  @override
+  String get actionDone => 'Done';
+
+  @override
+  String get actionDelete => 'Delete';
+
+  @override
+  String get actionAdd => 'Add';
+
+  @override
+  String get actionApply => 'Apply';
+
+  @override
+  String get actionClear => 'Clear';
+
+  @override
+  String get actionUndo => 'Undo';
+
+  @override
+  String get actionRedo => 'Redo';
+
+  @override
+  String get actionPickFile => 'Choose PDF';
+
+  @override
+  String get actionPickFiles => 'Choose PDF files';
+
+  @override
+  String get actionPickImages => 'Choose images';
+
+  @override
+  String get actionOk => 'OK';
+
+  @override
+  String get actionClose => 'Close';
+
+  @override
+  String get actionTools => 'PDF tools';
+
+  @override
+  String pages(int count) {
+    return '$count pages';
+  }
+
+  @override
+  String pageOf(int current, int total) {
+    return 'Page $current of $total';
+  }
+
+  @override
+  String get passwordRequired => 'Password required';
+
+  @override
+  String get passwordPrompt => 'This PDF is protected. Enter its password.';
+
+  @override
+  String get password => 'Password';
+
+  @override
+  String get wrongPassword => 'Wrong password';
+
+  @override
+  String get errorOpenFile => 'Could not open the file';
+
+  @override
+  String errorGeneric(String message) {
+    return 'Something went wrong: $message';
+  }
+
+  @override
+  String savedTo(String name) {
+    return 'Saved: $name';
+  }
+
+  @override
+  String get saving => 'Saving…';
+
+  @override
+  String get processing => 'Processing…';
+
+  @override
+  String get fileName => 'File name';
+
+  @override
+  String get confirmDeleteTitle => 'Delete?';
+
+  @override
+  String get confirmDeleteBody => 'This cannot be undone.';
+
+  @override
+  String get coverUpdated => 'Cover updated';
+
+  @override
+  String get openResult => 'Open';
+
+  @override
+  String get toolMerge => 'Merge PDFs';
+
+  @override
+  String get toolMergeDesc => 'Combine several files into one';
+
+  @override
+  String get toolSplit => 'Split / extract pages';
+
+  @override
+  String get toolSplitDesc => 'Split by ranges or extract selected pages';
+
+  @override
+  String get toolOrganize => 'Organize pages';
+
+  @override
+  String get toolOrganizeDesc => 'Rotate, delete and reorder pages';
+
+  @override
+  String get toolCompress => 'Compress PDF';
+
+  @override
+  String get toolCompressDesc => 'Reduce file size';
+
+  @override
+  String get toolUnlock => 'Unlock PDF';
+
+  @override
+  String get toolUnlockDesc => 'Remove the password (you must know it)';
+
+  @override
+  String get toolProtect => 'Protect PDF';
+
+  @override
+  String get toolProtectDesc => 'Add a password to a file';
+
+  @override
+  String get toolPageNumbers => 'Page numbers';
+
+  @override
+  String get toolPageNumbersDesc => 'Add numbers with position, size and font';
+
+  @override
+  String get toolWatermark => 'Watermark';
+
+  @override
+  String get toolWatermarkDesc => 'Text or image with opacity control';
+
+  @override
+  String get toolImagesToPdf => 'Images to PDF';
+
+  @override
+  String get toolImagesToPdfDesc => 'Create a PDF from photos';
+
+  @override
+  String get toolPdfToImages => 'PDF to images';
+
+  @override
+  String get toolPdfToImagesDesc => 'Export pages as JPG or PNG';
+
+  @override
+  String get toolCategoryOrganize => 'Organize';
+
+  @override
+  String get toolCategoryOptimize => 'Optimize & security';
+
+  @override
+  String get toolCategoryEdit => 'Edit & stamp';
+
+  @override
+  String get toolCategoryConvert => 'Convert';
+
+  @override
+  String get toolCategoryComingSoon => 'Coming soon';
+
+  @override
+  String get toolOcr => 'OCR (text recognition)';
+
+  @override
+  String get toolCv => 'CV / ATS builder';
+
+  @override
+  String get toolOffice => 'Word / Excel / PowerPoint';
+
+  @override
+  String get toolCloud => 'Cloud sync';
+
+  @override
+  String get comingSoon => 'Coming in a future version';
+
+  @override
+  String selectedFiles(int count) {
+    return '$count files selected';
+  }
+
+  @override
+  String get mergeNeedTwo => 'Choose at least two files';
+
+  @override
+  String get outputName => 'Output file name';
+
+  @override
+  String get run => 'Start';
+
+  @override
+  String get splitMode => 'Mode';
+
+  @override
+  String get splitModeExtract => 'Extract pages into one file';
+
+  @override
+  String get splitModeRanges => 'One file per range';
+
+  @override
+  String get splitModeEvery => 'Split every N pages';
+
+  @override
+  String get pageRanges => 'Pages (e.g. 1-3, 5, 8-10)';
+
+  @override
+  String get everyN => 'Pages per file';
+
+  @override
+  String get invalidRanges => 'Invalid page ranges';
+
+  @override
+  String filesCreated(int count) {
+    return '$count files created';
+  }
+
+  @override
+  String get rotateLeft => 'Rotate left';
+
+  @override
+  String get rotateRight => 'Rotate right';
+
+  @override
+  String get selectAll => 'Select all';
+
+  @override
+  String get organizeHint => 'Long-press and drag to reorder. Tap to select.';
+
+  @override
+  String get cannotDeleteAll => 'A PDF must keep at least one page';
+
+  @override
+  String get compressLevel => 'Compression';
+
+  @override
+  String get compressLossless => 'Lossless (keeps text selectable)';
+
+  @override
+  String get compressStrong => 'Strong (converts pages to images)';
+
+  @override
+  String get imageQuality => 'Image quality';
+
+  @override
+  String get resolution => 'Resolution (DPI)';
+
+  @override
+  String sizeBeforeAfter(String before, String after) {
+    return '$before → $after';
+  }
+
+  @override
+  String get unlockDone => 'Password removed';
+
+  @override
+  String get notEncrypted => 'This file is not password-protected';
+
+  @override
+  String get newPassword => 'New password';
+
+  @override
+  String get confirmPassword => 'Confirm password';
+
+  @override
+  String get passwordsDontMatch => 'Passwords do not match';
+
+  @override
+  String get position => 'Position';
+
+  @override
+  String get posTopLeft => 'Top left';
+
+  @override
+  String get posTopCenter => 'Top center';
+
+  @override
+  String get posTopRight => 'Top right';
+
+  @override
+  String get posBottomLeft => 'Bottom left';
+
+  @override
+  String get posBottomCenter => 'Bottom center';
+
+  @override
+  String get posBottomRight => 'Bottom right';
+
+  @override
+  String get posCenter => 'Center';
+
+  @override
+  String get posTiled => 'Tiled';
+
+  @override
+  String get fontSize => 'Font size';
+
+  @override
+  String get font => 'Font';
+
+  @override
+  String get color => 'Color';
+
+  @override
+  String get opacity => 'Opacity';
+
+  @override
+  String get rotation => 'Rotation';
+
+  @override
+  String get margin => 'Margin';
+
+  @override
+  String get startNumber => 'Start at';
+
+  @override
+  String get numberFormat => 'Format';
+
+  @override
+  String get arabicDigits => 'Arabic-Indic digits (١٢٣)';
+
+  @override
+  String get skipFirstPage => 'Skip first page';
+
+  @override
+  String get watermarkText => 'Watermark text';
+
+  @override
+  String get watermarkType => 'Type';
+
+  @override
+  String get typeText => 'Text';
+
+  @override
+  String get typeImage => 'Image';
+
+  @override
+  String get chooseImage => 'Choose image';
+
+  @override
+  String get scale => 'Scale';
+
+  @override
+  String get pageSize => 'Page size';
+
+  @override
+  String get pageSizeFit => 'Fit to image';
+
+  @override
+  String get imageFormat => 'Image format';
+
+  @override
+  String imagesExported(int count) {
+    return '$count images exported';
+  }
+
+  @override
+  String get shareAll => 'Share all';
+
+  @override
+  String get allPages => 'All pages';
+
+  @override
+  String get toolText => 'Text';
+
+  @override
+  String get toolSelect => 'Select';
+
+  @override
+  String get toolPan => 'Move & zoom';
+
+  @override
+  String get toolHighlight => 'Highlight';
+
+  @override
+  String get toolUnderline => 'Underline';
+
+  @override
+  String get toolStrike => 'Strikethrough';
+
+  @override
+  String get toolNote => 'Note';
+
+  @override
+  String get toolInk => 'Draw';
+
+  @override
+  String get toolImage => 'Image';
+
+  @override
+  String get toolSignature => 'Signature';
+
+  @override
+  String get toolEraser => 'Eraser';
+
+  @override
+  String get editText => 'Edit text';
+
+  @override
+  String get typeHere => 'Type here…';
+
+  @override
+  String get noteHint => 'Write a note…';
+
+  @override
+  String get textDirection => 'Direction';
+
+  @override
+  String get dirAuto => 'Auto';
+
+  @override
+  String get dirRtl => 'Right-to-left';
+
+  @override
+  String get dirLtr => 'Left-to-right';
+
+  @override
+  String get alignStart => 'Align start';
+
+  @override
+  String get alignCenter => 'Align center';
+
+  @override
+  String get alignEnd => 'Align end';
+
+  @override
+  String get bold => 'Bold';
+
+  @override
+  String get strokeWidth => 'Thickness';
+
+  @override
+  String get unsavedChanges => 'Discard unsaved changes?';
+
+  @override
+  String get discard => 'Discard';
+
+  @override
+  String get saveAsNew => 'Save as new file';
+
+  @override
+  String get overwrite => 'Overwrite original';
+
+  @override
+  String get editorSaved => 'Changes saved into the PDF';
+
+  @override
+  String get noSignatures => 'No saved signatures yet';
+
+  @override
+  String get newSignature => 'New signature';
+
+  @override
+  String get drawSignature => 'Draw';
+
+  @override
+  String get typeSignature => 'Type';
+
+  @override
+  String get signatureName => 'Your name';
+
+  @override
+  String get signHere => 'Sign here';
+
+  @override
+  String get signatureSaved => 'Signature saved';
+
+  @override
+  String get chooseSignature => 'Choose a signature';
+
+  @override
+  String get formNoFields => 'This PDF has no fillable form fields';
+
+  @override
+  String get formFlatten => 'Flatten (make values permanent)';
+
+  @override
+  String get formSaved => 'Form saved';
+
+  @override
+  String formFieldsCount(int count) {
+    return '$count fields';
+  }
+
+  @override
+  String get fontsBuiltIn => 'Built-in fonts';
+
+  @override
+  String get fontsUser => 'My fonts';
+
+  @override
+  String get fontsImport => 'Import font file (.ttf / .otf)';
+
+  @override
+  String get fontsDownloadUrl => 'Download from a direct link';
+
+  @override
+  String get fontsBrowse => 'Browse trusted font sites';
+
+  @override
+  String get fontsUrlHint => 'https://…/font.ttf';
+
+  @override
+  String fontsImported(String name) {
+    return 'Font added: $name';
+  }
+
+  @override
+  String get fontsInvalid => 'This is not a valid TTF/OTF font';
+
+  @override
+  String get fontsPreview => 'بسم الله الرحمن الرحيم — Hello 123';
+
+  @override
+  String get fontsLicenseNote =>
+      'Make sure you have the right to use and embed any font you import.';
+
+  @override
+  String get fontsOtfNote =>
+      'OTF fonts use the native engine; TTF is recommended for best compatibility.';
+
+  @override
+  String get settingsLanguage => 'Language';
+
+  @override
+  String get settingsLanguageSystem => 'System default';
+
+  @override
+  String get settingsTheme => 'Theme';
+
+  @override
+  String get themeSystem => 'System';
+
+  @override
+  String get themeLight => 'Light';
+
+  @override
+  String get themeDark => 'Dark';
+
+  @override
+  String get settingsDefaultFont => 'Default text font';
+
+  @override
+  String get settingsArabicEngine => 'Arabic text engine';
+
+  @override
+  String get engineNative => 'Native (HarfBuzz) – best quality';
+
+  @override
+  String get engineCompat => 'Compatibility (built-in shaper)';
+
+  @override
+  String get settingsAbout => 'About';
+
+  @override
+  String get aboutDeveloper => 'Developer';
+
+  @override
+  String get developerName => 'Murshed Al-Salehi';
+
+  @override
+  String aboutVersion(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get aboutDescription =>
+      'A professional, offline PDF toolkit built for Arabic: correct letter shaping, right-to-left text and embedded fonts in every file you export.';
+
+  @override
+  String get aboutPrivacy =>
+      'Privacy: your files never leave your device. No accounts, no tracking.';
+
+  @override
+  String get aboutLicenses => 'Open-source licenses';
+
+  @override
+  String get printing => 'Preparing to print…';
+}

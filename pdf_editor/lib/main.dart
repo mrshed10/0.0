@@ -1,0 +1,31 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:pdfrx/pdfrx.dart';
+import 'package:provider/provider.dart';
+
+import 'app/app.dart';
+import 'app/settings_controller.dart';
+import 'core/fonts/font_manager.dart';
+import 'core/storage/app_paths.dart';
+import 'core/storage/hive_store.dart';
+import 'core/storage/library_repository.dart';
+import 'features/signatures/signature_repository.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await pdfrxFlutterInitialize();
+  await AppPaths.init();
+  await HiveStore.init();
+  await FontManager.instance.init();
+
+  runApp(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => SettingsController()),
+        ChangeNotifierProvider(create: (_) => LibraryRepository()),
+        ChangeNotifierProvider(create: (_) => SignatureRepository()),
+        ChangeNotifierProvider.value(value: FontManager.instance),
+      ],
+      child: const ArabicPdfApp(),
+    ),
+  );
+}

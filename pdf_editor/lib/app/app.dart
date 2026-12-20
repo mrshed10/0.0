@@ -1,0 +1,138 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../core/platform/incoming_files.dart';
+import '../core/storage/library_repository.dart';
+import '../features/fonts/fonts_screen.dart';
+import '../features/library/library_screen.dart';
+import '../features/settings/settings_screen.dart';
+import '../features/signatures/signatures_screen.dart';
+import '../features/tools/tools_screen.dart';
+import '../features/viewer/viewer_screen.dart';
+import '../l10n/gen/app_localizations.dart';
+import 'settings_controller.dart';
+import 'theme.dart';
+
+final navigatorKey = GlobalKey<NavigatorState>();
+
+class ArabicPdfApp extends StatelessWidget {
+  const ArabicPdfApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = context.watch<SettingsController>();
+    return MaterialApp(
+      navigatorKey: navigatorKey,
+      onGenerateTitle: (c) => AppLocalizations.of(c).appTitle,
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
+      themeMode: settings.themeMode,
+      locale: settings.locale,
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localeResolutionCallback: (device, supported) {
+        if (device != null && supported.any((l) => l.languageCode == device.languageCode)) {
+          return Locale(device.languageCode);
+        }
+        // Arabic-first product: unknown system languages get English.
+        return const Locale('en');
+      },
+      home: const HomeShell(),
+    );
+  }
+}
+
+/// Adaptive navigation: bottom bar on phones, rail on tablets/foldables,
+/// extended rail on large screens.
+class HomeShell extends StatefulWidget {
+  const HomeShell({super.key});
+
+  @override
+  State<HomeShell> createState() => _HomeShellState();
+}
+
+class _HomeShellState extends State<HomeShell> {
+  int _index = 0;
+  StreamSubscription<String>? _sub;
+
+  @override
+  void initState() {
+    super.initState();
+    IncomingFiles.listen();
+    _sub = IncomingFiles.stream.listen(_openIncoming);
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final path = await IncomingFiles.initialFile();
+      if (path != null) _openIncoming(path);
+    });
+  }
+
+  @override
+  void dispose() {
+    _sub?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _openIncoming(String path) async {
+    final repo = context.read<LibraryRepository>();
+    final item = await repo.add(path);
+    navigatorKey.currentState?.push(MaterialPageRoute(builder: (_) => ViewerScreen(item: item)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final destinations = [
+      (Icons.library_books_outlined, Icons.library_books, l.navLibrary),
+      (Icons.handyman_outlined, Icons.handyman, l.navTools),
+      (Icons.draw_outlined, Icons.draw, l.navSignatures),
+      (Icons.font_download_outlined, Icons.font_download, l.navFonts),
+      (Icons.settings_outlined, Icons.settings, l.navSettings),
+    ];
+    const pages = [LibraryScreen(), ToolsScreen(), SignaturesScreen(), FontsScreen(), SettingsScreen()];
+    final body = IndexedStack(index: _index, children: pages);
+
+    return LayoutBuilder(
+      builder: (context, c) {
+        if (c.maxWidth < 600) {
+          return Scaffold(
+            body: body,
+            bottomNavigationBar: NavigationBar(
+              selectedIndex: _index,
+              onDestinationSelected: (i) => setState(() => _index = i),
+              destinations: [
+                for (final d in destinations)
+                  NavigationDestination(icon: Icon(d.$1), selectedIcon: Icon(d.$2), label: d.$3),
+              ],
+            ),
+          );
+        }
+        final extended = c.maxWidth >= 1000;
+        return Scaffold(
+          body: Row(
+            children: [
+              NavigationRail(
+                extended: extended,
+                selectedIndex: _index,
+                labelType: extended ? NavigationRailLabelType.none : NavigationRailLabelType.all,
+                onDestinationSelected: (i) => setState(() => _index = i),
+                leading: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Icon(Icons.picture_as_pdf, size: 36, color: Theme.of(context).colorScheme.primary),
+                ),
+                destinations: [
+                  for (final d in destinations)
+                    NavigationRailDestination(icon: Icon(d.$1), selectedIcon: Icon(d.$2), label: Text(d.$3)),
+                ],
+              ),
+              const VerticalDivider(width: 1),
+              Expanded(child: body),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
