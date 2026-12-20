@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/gen/app_localizations.dart';
 
-enum ToolCategory { organize, optimize, edit, convert, comingSoon }
+enum ToolCategory { create, organize, optimize, edit, convert, comingSoon }
 
 /// A tool card shown on the Tools screen.
 class ToolDescriptor {

@@ -9,6 +9,7 @@ class ToolsScreen extends StatelessWidget {
   const ToolsScreen({super.key});
 
   String _category(AppLocalizations l, ToolCategory c) => switch (c) {
+    ToolCategory.create => l.toolCategoryCreate,
     ToolCategory.organize => l.toolCategoryOrganize,
     ToolCategory.optimize => l.toolCategoryOptimize,
     ToolCategory.edit => l.toolCategoryEdit,

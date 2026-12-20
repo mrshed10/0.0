@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/modules/app_module.dart';
+import '../document/documents_screen.dart';
 import 'pages/compress_screen.dart';
 import 'pages/images_to_pdf_screen.dart';
 import 'pages/merge_screen.dart';
@@ -18,6 +19,14 @@ class PdfToolsModule implements AppModule {
 
   @override
   List<ToolDescriptor> get tools => [
+    ToolDescriptor(
+      id: 'create_document',
+      icon: Icons.edit_document,
+      title: (l) => l.toolCreateDocument,
+      subtitle: (l) => l.toolCreateDocumentDesc,
+      category: ToolCategory.create,
+      builder: (_) => const DocumentsScreen(),
+    ),
     ToolDescriptor(
       id: 'merge',
       icon: Icons.merge_type,

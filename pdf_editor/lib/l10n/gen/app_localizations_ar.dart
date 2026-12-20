@@ -709,4 +709,138 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get customColor => 'لون مخصّص';
+
+  @override
+  String get toolCategoryCreate => 'إنشاء';
+
+  @override
+  String get toolCreateDocument => 'إنشاء مستند';
+
+  @override
+  String get toolCreateDocumentDesc =>
+      'اكتب مستنداً بمقاس A4 بالعربية أو الإنجليزية وصدّره PDF';
+
+  @override
+  String get newDocument => 'مستند جديد';
+
+  @override
+  String get untitledDocument => 'مستند بلا عنوان';
+
+  @override
+  String get documentsEmpty =>
+      'لا توجد مستندات بعد. أنشئ مستنداً لكتابة خطاب أو تقرير أو سيرة ذاتية وتصديره PDF.';
+
+  @override
+  String get deleteDocumentConfirm => 'حذف هذا المستند؟';
+
+  @override
+  String get duplicate => 'تكرار';
+
+  @override
+  String get exportPdf => 'تصدير PDF';
+
+  @override
+  String get preview => 'معاينة';
+
+  @override
+  String get saveToLibrary => 'حفظ في المكتبة';
+
+  @override
+  String get rendering => 'جارٍ إنشاء PDF…';
+
+  @override
+  String get pageSetup => 'إعداد الصفحة';
+
+  @override
+  String get pageSizeA4 => 'A4 · ‏210 × 297 مم';
+
+  @override
+  String get marginTopBottom => 'الهامش العلوي/السفلي';
+
+  @override
+  String get marginSides => 'الهوامش الجانبية';
+
+  @override
+  String get lineSpacing => 'تباعد الأسطر';
+
+  @override
+  String get defaultDirection => 'اتجاه النص الافتراضي';
+
+  @override
+  String get docTitleHint => 'العنوان';
+
+  @override
+  String get docBodyHint => 'ابدأ الكتابة…';
+
+  @override
+  String get paragraph => 'فقرة';
+
+  @override
+  String get heading1 => 'عنوان 1';
+
+  @override
+  String get heading2 => 'عنوان 2';
+
+  @override
+  String get heading3 => 'عنوان 3';
+
+  @override
+  String get quote => 'اقتباس';
+
+  @override
+  String get bulletList => 'قائمة نقطية';
+
+  @override
+  String get numberedList => 'قائمة مرقّمة';
+
+  @override
+  String get blockStyle => 'نمط الفقرة';
+
+  @override
+  String get italic => 'مائل';
+
+  @override
+  String get textColor => 'لون النص';
+
+  @override
+  String get highlightColor => 'لون التظليل';
+
+  @override
+  String get chooseColor => 'اختيار لون…';
+
+  @override
+  String get removeHighlight => 'إزالة التظليل';
+
+  @override
+  String get clearFormatting => 'مسح التنسيق';
+
+  @override
+  String get alignJustify => 'ضبط';
+
+  @override
+  String get insert => 'إدراج';
+
+  @override
+  String get divider => 'خط فاصل';
+
+  @override
+  String get pageBreak => 'فاصل صفحة';
+
+  @override
+  String get moveUp => 'نقل لأعلى';
+
+  @override
+  String get moveDown => 'نقل لأسفل';
+
+  @override
+  String get deleteBlock => 'حذف الكتلة';
+
+  @override
+  String get smaller => 'أصغر';
+
+  @override
+  String get larger => 'أكبر';
+
+  @override
+  String get printLayout => 'تخطيط الطباعة (A4)';
 }

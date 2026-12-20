@@ -54,6 +54,17 @@ class ArabicTextEngine : MethodChannel.MethodCallHandler {
                     }
                 }
             }
+            "renderDocument" -> {
+                val args = call.arguments as Map<*, *>
+                executor.execute {
+                    try {
+                        val out = DocumentRenderer { path, bold -> typeface(path, bold) }.render(args)
+                        mainHandler.post { result.success(out) }
+                    } catch (t: Throwable) {
+                        mainHandler.post { result.error("render_failed", t.message, t.stackTraceToString()) }
+                    }
+                }
+            }
             else -> result.notImplemented()
         }
     }

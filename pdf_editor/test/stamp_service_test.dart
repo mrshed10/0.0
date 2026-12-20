@@ -39,10 +39,10 @@ void main() {
     final doc = sf.PdfDocument();
     for (var i = 0; i < 3; i++) {
       doc.pages.add().graphics.drawString(
-            'Page ${i + 1}',
-            sf.PdfStandardFont(sf.PdfFontFamily.helvetica, 20),
-            bounds: const Rect.fromLTWH(40, 40, 300, 40),
-          );
+        'Page ${i + 1}',
+        sf.PdfStandardFont(sf.PdfFontFamily.helvetica, 20),
+        bounds: const Rect.fromLTWH(40, 40, 300, 40),
+      );
     }
     source = '${tmp.path}/source.pdf';
     File(source).writeAsBytesSync(doc.saveSync());

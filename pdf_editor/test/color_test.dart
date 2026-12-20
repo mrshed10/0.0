@@ -98,7 +98,9 @@ void main() {
           builder: (context) => Scaffold(
             body: TextButton(
               onPressed: () async => picked = await Navigator.of(context).push<Color>(
-                MaterialPageRoute(builder: (_) => EyedropperScreen(image: image!, pixels: data!)),
+                MaterialPageRoute(
+                  builder: (_) => EyedropperScreen(image: image!, pixels: data!),
+                ),
               ),
               child: const Text('open'),
             ),

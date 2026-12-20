@@ -12,6 +12,15 @@ class AppPaths {
 
   static late AppPaths instance;
 
+  /// All directories under [root] (unit tests).
+  static AppPaths initForTesting(Directory root) {
+    instance = AppPaths._(root, root, root);
+    for (final d in [instance.work, instance.assets, instance.library, instance.covers]) {
+      d.createSync(recursive: true);
+    }
+    return instance;
+  }
+
   final Directory documents;
   final Directory support;
   final Directory cache;
@@ -29,6 +38,7 @@ class AppPaths {
       instance.signatures,
       instance.exports,
       instance.work,
+      instance.assets,
     ]) {
       await d.create(recursive: true);
     }
@@ -52,6 +62,9 @@ class AppPaths {
 
   /// Exported images and other non-PDF outputs.
   Directory get exports => Directory(p.join(documents.path, 'exports'));
+
+  /// Images used by documents and editing projects (kept across sessions).
+  Directory get assets => Directory(p.join(support.path, 'assets'));
 
   /// Scratch space for intermediate files.
   Directory get work => Directory(p.join(cache.path, 'work'));

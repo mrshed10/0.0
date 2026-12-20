@@ -1438,6 +1438,270 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Custom color'**
   String get customColor;
+
+  /// No description provided for @toolCategoryCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get toolCategoryCreate;
+
+  /// No description provided for @toolCreateDocument.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a document'**
+  String get toolCreateDocument;
+
+  /// No description provided for @toolCreateDocumentDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Write an A4 document in Arabic or English and export it as PDF'**
+  String get toolCreateDocumentDesc;
+
+  /// No description provided for @newDocument.
+  ///
+  /// In en, this message translates to:
+  /// **'New document'**
+  String get newDocument;
+
+  /// No description provided for @untitledDocument.
+  ///
+  /// In en, this message translates to:
+  /// **'Untitled document'**
+  String get untitledDocument;
+
+  /// No description provided for @documentsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No documents yet. Create one to write a letter, report or CV and export it as a PDF.'**
+  String get documentsEmpty;
+
+  /// No description provided for @deleteDocumentConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this document?'**
+  String get deleteDocumentConfirm;
+
+  /// No description provided for @duplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate'**
+  String get duplicate;
+
+  /// No description provided for @exportPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Export PDF'**
+  String get exportPdf;
+
+  /// No description provided for @preview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get preview;
+
+  /// No description provided for @saveToLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to library'**
+  String get saveToLibrary;
+
+  /// No description provided for @rendering.
+  ///
+  /// In en, this message translates to:
+  /// **'Creating PDF…'**
+  String get rendering;
+
+  /// No description provided for @pageSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'Page setup'**
+  String get pageSetup;
+
+  /// No description provided for @pageSizeA4.
+  ///
+  /// In en, this message translates to:
+  /// **'A4 · 210 × 297 mm'**
+  String get pageSizeA4;
+
+  /// No description provided for @marginTopBottom.
+  ///
+  /// In en, this message translates to:
+  /// **'Top/bottom margin'**
+  String get marginTopBottom;
+
+  /// No description provided for @marginSides.
+  ///
+  /// In en, this message translates to:
+  /// **'Side margins'**
+  String get marginSides;
+
+  /// No description provided for @lineSpacing.
+  ///
+  /// In en, this message translates to:
+  /// **'Line spacing'**
+  String get lineSpacing;
+
+  /// No description provided for @defaultDirection.
+  ///
+  /// In en, this message translates to:
+  /// **'Default text direction'**
+  String get defaultDirection;
+
+  /// No description provided for @docTitleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get docTitleHint;
+
+  /// No description provided for @docBodyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Start writing…'**
+  String get docBodyHint;
+
+  /// No description provided for @paragraph.
+  ///
+  /// In en, this message translates to:
+  /// **'Paragraph'**
+  String get paragraph;
+
+  /// No description provided for @heading1.
+  ///
+  /// In en, this message translates to:
+  /// **'Heading 1'**
+  String get heading1;
+
+  /// No description provided for @heading2.
+  ///
+  /// In en, this message translates to:
+  /// **'Heading 2'**
+  String get heading2;
+
+  /// No description provided for @heading3.
+  ///
+  /// In en, this message translates to:
+  /// **'Heading 3'**
+  String get heading3;
+
+  /// No description provided for @quote.
+  ///
+  /// In en, this message translates to:
+  /// **'Quote'**
+  String get quote;
+
+  /// No description provided for @bulletList.
+  ///
+  /// In en, this message translates to:
+  /// **'Bulleted list'**
+  String get bulletList;
+
+  /// No description provided for @numberedList.
+  ///
+  /// In en, this message translates to:
+  /// **'Numbered list'**
+  String get numberedList;
+
+  /// No description provided for @blockStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Paragraph style'**
+  String get blockStyle;
+
+  /// No description provided for @italic.
+  ///
+  /// In en, this message translates to:
+  /// **'Italic'**
+  String get italic;
+
+  /// No description provided for @textColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Text color'**
+  String get textColor;
+
+  /// No description provided for @highlightColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlight color'**
+  String get highlightColor;
+
+  /// No description provided for @chooseColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose color…'**
+  String get chooseColor;
+
+  /// No description provided for @removeHighlight.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove highlight'**
+  String get removeHighlight;
+
+  /// No description provided for @clearFormatting.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear formatting'**
+  String get clearFormatting;
+
+  /// No description provided for @alignJustify.
+  ///
+  /// In en, this message translates to:
+  /// **'Justify'**
+  String get alignJustify;
+
+  /// No description provided for @insert.
+  ///
+  /// In en, this message translates to:
+  /// **'Insert'**
+  String get insert;
+
+  /// No description provided for @divider.
+  ///
+  /// In en, this message translates to:
+  /// **'Divider'**
+  String get divider;
+
+  /// No description provided for @pageBreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Page break'**
+  String get pageBreak;
+
+  /// No description provided for @moveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get moveUp;
+
+  /// No description provided for @moveDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move down'**
+  String get moveDown;
+
+  /// No description provided for @deleteBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete block'**
+  String get deleteBlock;
+
+  /// No description provided for @smaller.
+  ///
+  /// In en, this message translates to:
+  /// **'Smaller'**
+  String get smaller;
+
+  /// No description provided for @larger.
+  ///
+  /// In en, this message translates to:
+  /// **'Larger'**
+  String get larger;
+
+  /// No description provided for @printLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Print layout (A4)'**
+  String get printLayout;
 }
 
 class _AppLocalizationsDelegate

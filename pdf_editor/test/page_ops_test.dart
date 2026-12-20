@@ -17,10 +17,10 @@ void main() {
     final doc = sf.PdfDocument();
     for (var i = 0; i < pages; i++) {
       doc.pages.add().graphics.drawString(
-            '$name ${i + 1}',
-            sf.PdfStandardFont(sf.PdfFontFamily.helvetica, 24),
-            bounds: const Rect.fromLTWH(40, 40, 300, 40),
-          );
+        '$name ${i + 1}',
+        sf.PdfStandardFont(sf.PdfFontFamily.helvetica, 24),
+        bounds: const Rect.fromLTWH(40, 40, 300, 40),
+      );
     }
     if (password != null) doc.security.userPassword = password;
     final path = '${tmp.path}/$name.pdf';
@@ -62,10 +62,7 @@ void main() {
     ]);
     expect(groups.map(count).toList(), [1, 2]);
 
-    final reorganized = await PdfPageService.reorganize(PdfInput(b), const [
-      PageEdit(3, quarterTurns: 1),
-      PageEdit(1),
-    ]);
+    final reorganized = await PdfPageService.reorganize(PdfInput(b), const [PageEdit(3, quarterTurns: 1), PageEdit(1)]);
     final d = sf.PdfDocument(inputBytes: reorganized);
     expect(d.pages.count, 2);
     expect(d.pages[0].rotation, sf.PdfPageRotateAngle.rotateAngle90);

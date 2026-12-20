@@ -708,4 +708,138 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get customColor => 'Custom color';
+
+  @override
+  String get toolCategoryCreate => 'Create';
+
+  @override
+  String get toolCreateDocument => 'Create a document';
+
+  @override
+  String get toolCreateDocumentDesc =>
+      'Write an A4 document in Arabic or English and export it as PDF';
+
+  @override
+  String get newDocument => 'New document';
+
+  @override
+  String get untitledDocument => 'Untitled document';
+
+  @override
+  String get documentsEmpty =>
+      'No documents yet. Create one to write a letter, report or CV and export it as a PDF.';
+
+  @override
+  String get deleteDocumentConfirm => 'Delete this document?';
+
+  @override
+  String get duplicate => 'Duplicate';
+
+  @override
+  String get exportPdf => 'Export PDF';
+
+  @override
+  String get preview => 'Preview';
+
+  @override
+  String get saveToLibrary => 'Save to library';
+
+  @override
+  String get rendering => 'Creating PDF…';
+
+  @override
+  String get pageSetup => 'Page setup';
+
+  @override
+  String get pageSizeA4 => 'A4 · 210 × 297 mm';
+
+  @override
+  String get marginTopBottom => 'Top/bottom margin';
+
+  @override
+  String get marginSides => 'Side margins';
+
+  @override
+  String get lineSpacing => 'Line spacing';
+
+  @override
+  String get defaultDirection => 'Default text direction';
+
+  @override
+  String get docTitleHint => 'Title';
+
+  @override
+  String get docBodyHint => 'Start writing…';
+
+  @override
+  String get paragraph => 'Paragraph';
+
+  @override
+  String get heading1 => 'Heading 1';
+
+  @override
+  String get heading2 => 'Heading 2';
+
+  @override
+  String get heading3 => 'Heading 3';
+
+  @override
+  String get quote => 'Quote';
+
+  @override
+  String get bulletList => 'Bulleted list';
+
+  @override
+  String get numberedList => 'Numbered list';
+
+  @override
+  String get blockStyle => 'Paragraph style';
+
+  @override
+  String get italic => 'Italic';
+
+  @override
+  String get textColor => 'Text color';
+
+  @override
+  String get highlightColor => 'Highlight color';
+
+  @override
+  String get chooseColor => 'Choose color…';
+
+  @override
+  String get removeHighlight => 'Remove highlight';
+
+  @override
+  String get clearFormatting => 'Clear formatting';
+
+  @override
+  String get alignJustify => 'Justify';
+
+  @override
+  String get insert => 'Insert';
+
+  @override
+  String get divider => 'Divider';
+
+  @override
+  String get pageBreak => 'Page break';
+
+  @override
+  String get moveUp => 'Move up';
+
+  @override
+  String get moveDown => 'Move down';
+
+  @override
+  String get deleteBlock => 'Delete block';
+
+  @override
+  String get smaller => 'Smaller';
+
+  @override
+  String get larger => 'Larger';
+
+  @override
+  String get printLayout => 'Print layout (A4)';
 }

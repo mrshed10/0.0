@@ -11,6 +11,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../shared/dialogs.dart';
 import '../../shared/file_actions.dart';
 import '../editor/editor_screen.dart';
+import '../document/documents_screen.dart';
 import '../forms/form_fill_screen.dart';
 
 class LibraryScreen extends StatefulWidget {
@@ -53,6 +54,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
               )
             : Text(l.appTitle),
         actions: [
+          IconButton(
+            tooltip: l.toolCreateDocument,
+            icon: const Icon(Icons.edit_document),
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DocumentsScreen())),
+          ),
           IconButton(
             icon: Icon(_searching ? Icons.close : Icons.search),
             onPressed: () {
