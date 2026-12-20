@@ -672,4 +672,41 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get printing => 'جارٍ التحضير للطباعة…';
+
+  @override
+  String get eyedropper => 'القطّارة';
+
+  @override
+  String get eyedropperHint => 'اسحب لاختيار لون';
+
+  @override
+  String get eyedropperFromPage => 'التقاط لون من الصفحة';
+
+  @override
+  String get eyedropperFromImage => 'التقاط لون من صورة';
+
+  @override
+  String get useColor => 'استخدام اللون';
+
+  @override
+  String get colorSpectrum => 'الطيف';
+
+  @override
+  String get colorSwatches => 'العيّنات';
+
+  @override
+  String get recentColors => 'الألوان الأخيرة';
+
+  @override
+  String get savedColors => 'الألوان المحفوظة';
+
+  @override
+  String get saveColor => 'حفظ';
+
+  @override
+  String get savedColorsEmpty =>
+      'احفظ الألوان التي تستخدمها كثيراً. اضغط مطولاً على لون محفوظ لحذفه.';
+
+  @override
+  String get customColor => 'لون مخصّص';
 }

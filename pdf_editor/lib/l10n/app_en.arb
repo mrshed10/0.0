@@ -294,5 +294,17 @@
   "aboutDescription": "A professional, offline PDF toolkit built for Arabic: correct letter shaping, right-to-left text and embedded fonts in every file you export.",
   "aboutPrivacy": "Privacy: your files never leave your device. No accounts, no tracking.",
   "aboutLicenses": "Open-source licenses",
-  "printing": "Preparing to print…"
+  "printing": "Preparing to print…",
+  "eyedropper": "Eyedropper",
+  "eyedropperHint": "Drag to pick a color",
+  "eyedropperFromPage": "Pick a color from the page",
+  "eyedropperFromImage": "Pick a color from an image",
+  "useColor": "Use color",
+  "colorSpectrum": "Spectrum",
+  "colorSwatches": "Swatches",
+  "recentColors": "Recent colors",
+  "savedColors": "Saved colors",
+  "saveColor": "Save",
+  "savedColorsEmpty": "Save colors you use often. Long-press a saved color to remove it.",
+  "customColor": "Custom color"
 }

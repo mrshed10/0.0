@@ -671,4 +671,41 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get printing => 'Preparing to print…';
+
+  @override
+  String get eyedropper => 'Eyedropper';
+
+  @override
+  String get eyedropperHint => 'Drag to pick a color';
+
+  @override
+  String get eyedropperFromPage => 'Pick a color from the page';
+
+  @override
+  String get eyedropperFromImage => 'Pick a color from an image';
+
+  @override
+  String get useColor => 'Use color';
+
+  @override
+  String get colorSpectrum => 'Spectrum';
+
+  @override
+  String get colorSwatches => 'Swatches';
+
+  @override
+  String get recentColors => 'Recent colors';
+
+  @override
+  String get savedColors => 'Saved colors';
+
+  @override
+  String get saveColor => 'Save';
+
+  @override
+  String get savedColorsEmpty =>
+      'Save colors you use often. Long-press a saved color to remove it.';
+
+  @override
+  String get customColor => 'Custom color';
 }

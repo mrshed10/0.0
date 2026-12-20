@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../shared/color_palette.dart';
 import '../../core/arabic/bidi.dart';
 import '../../core/arabic/text_spec.dart';
 import '../../core/fonts/font_manager.dart';
@@ -164,6 +165,8 @@ class _SignaturePadScreenState extends State<SignaturePadScreen> with SingleTick
                         child: _color == c ? const Icon(Icons.check, color: Colors.white, size: 18) : null,
                       ),
                     ),
+                  if (!_colors.contains(_color)) CircleAvatar(radius: 16, backgroundColor: _color),
+                  CustomColorButton(size: 32, color: _color, onSelected: (c) => setState(() => _color = c)),
                   SizedBox(
                     width: 160,
                     child: Slider(value: _width, min: 1, max: 8, onChanged: (v) => setState(() => _width = v)),

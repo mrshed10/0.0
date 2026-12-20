@@ -40,6 +40,8 @@ class EditorScreen extends StatefulWidget {
 class _EditorScreenState extends State<EditorScreen> {
   late final EditorController c;
   final _transform = TransformationController();
+  final _pageKey = GlobalKey();
+  late final EyedropperSource _eyedropper = boundarySource(_pageKey);
   rx.PdfDocument? _doc;
   PdfInput? _input;
   bool _failed = false;
@@ -386,7 +388,7 @@ class _EditorScreenState extends State<EditorScreen> {
                   final wide = cons.maxWidth >= 720;
                   final canvas = Column(
                     children: [
-                      _OptionsBar(c: c),
+                      _OptionsBar(c: c, eyedropper: _eyedropper),
                       Expanded(child: _buildCanvas()),
                       _PageNav(c: c),
                     ],
@@ -466,60 +468,71 @@ class _EditorScreenState extends State<EditorScreen> {
     return Stack(
       clipBehavior: Clip.none,
       children: [
+        // Everything visible on the page; also what the eyedropper samples.
         Positioned.fill(
-          child: rx.PdfPageView(
-            key: ValueKey('${_doc.hashCode}-${c.page}'),
-            document: _doc,
-            pageNumber: c.page,
-            maximumDpi: 400,
-          ),
-        ),
-        Positioned.fill(
-          child: CustomPaint(
-            painter: _OverlayPainter(
-              items: items,
-              scale: s,
-              selectedId: c.selectedId,
-              dragRect: _dragStart != null && _dragNow != null ? Rect.fromPoints(_dragStart!, _dragNow!) : null,
-              dragKind: c.tool,
-              highlightColor: c.highlightColor,
-              lineColor: c.lineColor,
+          child: RepaintBoundary(
+            key: _pageKey,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Positioned.fill(
+                  child: rx.PdfPageView(
+                    key: ValueKey('${_doc.hashCode}-${c.page}'),
+                    document: _doc,
+                    pageNumber: c.page,
+                    maximumDpi: 400,
+                  ),
+                ),
+                Positioned.fill(
+                  child: CustomPaint(
+                    painter: _OverlayPainter(
+                      items: items,
+                      scale: s,
+                      selectedId: c.selectedId,
+                      dragRect: _dragStart != null && _dragNow != null ? Rect.fromPoints(_dragStart!, _dragNow!) : null,
+                      dragKind: c.tool,
+                      highlightColor: c.highlightColor,
+                      lineColor: c.lineColor,
+                    ),
+                  ),
+                ),
+                for (final i in items)
+                  if (i is TextItem)
+                    Positioned(
+                      left: i.position.dx * s,
+                      top: i.position.dy * s,
+                      width: i.width * s,
+                      child: IgnorePointer(
+                        child: Text(
+                          i.text,
+                          style: EditorController.textStyleFor(i, fm.byId(i.fontId).family, s),
+                          textAlign: EditorController.textAlignFor(i),
+                          textDirection: Bidi.toFlutter(i.direction, i.text),
+                          textScaler: TextScaler.noScaling,
+                        ),
+                      ),
+                    )
+                  else if (i is ImageItem)
+                    Positioned.fromRect(
+                      rect: Rect.fromLTWH(i.rect.left * s, i.rect.top * s, i.rect.width * s, i.rect.height * s),
+                      child: IgnorePointer(child: Image.file(File(i.imagePath), fit: BoxFit.fill)),
+                    )
+                  else if (i is NoteItem)
+                    Positioned(
+                      left: i.position.dx * s,
+                      top: i.position.dy * s,
+                      width: NoteItem.iconSize * s,
+                      height: NoteItem.iconSize * s,
+                      child: IgnorePointer(
+                        child: FittedBox(
+                          child: Icon(Icons.sticky_note_2, color: i.color, shadows: const [Shadow(blurRadius: 2)]),
+                        ),
+                      ),
+                    ),
+              ],
             ),
           ),
         ),
-        for (final i in items)
-          if (i is TextItem)
-            Positioned(
-              left: i.position.dx * s,
-              top: i.position.dy * s,
-              width: i.width * s,
-              child: IgnorePointer(
-                child: Text(
-                  i.text,
-                  style: EditorController.textStyleFor(i, fm.byId(i.fontId).family, s),
-                  textAlign: EditorController.textAlignFor(i),
-                  textDirection: Bidi.toFlutter(i.direction, i.text),
-                  textScaler: TextScaler.noScaling,
-                ),
-              ),
-            )
-          else if (i is ImageItem)
-            Positioned.fromRect(
-              rect: Rect.fromLTWH(i.rect.left * s, i.rect.top * s, i.rect.width * s, i.rect.height * s),
-              child: IgnorePointer(child: Image.file(File(i.imagePath), fit: BoxFit.fill)),
-            )
-          else if (i is NoteItem)
-            Positioned(
-              left: i.position.dx * s,
-              top: i.position.dy * s,
-              width: NoteItem.iconSize * s,
-              height: NoteItem.iconSize * s,
-              child: IgnorePointer(
-                child: FittedBox(
-                  child: Icon(Icons.sticky_note_2, color: i.color, shadows: const [Shadow(blurRadius: 2)]),
-                ),
-              ),
-            ),
         if (!panMode)
           Positioned.fill(
             child: GestureDetector(
@@ -599,7 +612,13 @@ class _EditorScreenState extends State<EditorScreen> {
       height: barH,
       child: Align(
         alignment: Alignment(alignX, 0),
-        child: _FloatingToolbar(c: c, item: item, onEditText: _editItemText, onEditNote: _editNote),
+        child: _FloatingToolbar(
+          c: c,
+          item: item,
+          onEditText: _editItemText,
+          onEditNote: _editNote,
+          eyedropper: _eyedropper,
+        ),
       ),
     );
   }
@@ -687,8 +706,15 @@ class _OverlayPainter extends CustomPainter {
 
 /// Floating options shown right above the selected item.
 class _FloatingToolbar extends StatelessWidget {
-  const _FloatingToolbar({required this.c, required this.item, required this.onEditText, required this.onEditNote});
+  const _FloatingToolbar({
+    required this.c,
+    required this.item,
+    required this.onEditText,
+    required this.onEditNote,
+    required this.eyedropper,
+  });
   final EditorController c;
+  final EyedropperSource eyedropper;
   final OverlayItem item;
   final Future<void> Function(TextItem) onEditText;
   final Future<void> Function(NoteItem) onEditNote;
@@ -773,7 +799,7 @@ class _FloatingToolbar extends StatelessWidget {
         }),
       );
     } else if (it is InkItem) {
-      children.add(_colorBtn(context, it.color, (col) => c.update(it, () => it.color = col)));
+      children.add(_colorBtn(context, it.color, (col) => c.update(it, () => it.color = col), allowAlpha: true));
     } else if (it is NoteItem) {
       children.add(_iconBtn(Icons.edit_outlined, l.editText, () => onEditNote(it)));
       children.add(_colorBtn(context, it.color, (col) => c.update(it, () => it.color = col)));
@@ -800,23 +826,21 @@ class _FloatingToolbar extends StatelessWidget {
     onPressed: onTap,
   );
 
-  Widget _colorBtn(BuildContext context, Color color, ValueChanged<Color> onColor) => IconButton(
-    tooltip: AppLocalizations.of(context).color,
-    visualDensity: VisualDensity.compact,
-    onPressed: () async {
-      final col = await showColorPicker(context, color);
-      if (col != null) onColor(col);
-    },
-    icon: Container(
-      width: 22,
-      height: 22,
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 1),
-        shape: BoxShape.circle,
-        border: Border.all(color: Colors.black26),
-      ),
-    ),
-  );
+  Widget _colorBtn(BuildContext context, Color color, ValueChanged<Color> onColor, {bool allowAlpha = false}) =>
+      IconButton(
+        tooltip: AppLocalizations.of(context).color,
+        visualDensity: VisualDensity.compact,
+        onPressed: () async {
+          final col = await showColorPicker(
+            context,
+            allowAlpha ? color : color.withValues(alpha: 1),
+            allowAlpha: allowAlpha,
+            eyedropper: eyedropper,
+          );
+          if (col != null) onColor(col);
+        },
+        icon: SwatchDot(color: allowAlpha ? color : color.withValues(alpha: 1), size: 22),
+      );
 }
 
 // ---------------------------------------------------------------------------
@@ -914,8 +938,9 @@ class _LabeledTool extends StatelessWidget {
 
 /// Defaults for the active tool (color, size, thickness, font).
 class _OptionsBar extends StatelessWidget {
-  const _OptionsBar({required this.c});
+  const _OptionsBar({required this.c, required this.eyedropper});
   final EditorController c;
+  final EyedropperSource eyedropper;
 
   @override
   Widget build(BuildContext context) {
@@ -965,7 +990,7 @@ class _OptionsBar extends StatelessWidget {
       case EditorTool.ink:
         content = Row(
           children: [
-            _swatch(context, c.inkColor, (col) => c.inkColor = col),
+            _swatch(context, c.inkColor, (col) => c.inkColor = col, allowAlpha: true),
             const SizedBox(width: 8),
             Text(l.strokeWidth),
             Expanded(
@@ -998,6 +1023,7 @@ class _OptionsBar extends StatelessWidget {
       child: Center(
         child: ColorPalette(
           selected: selected,
+          eyedropper: eyedropper,
           onSelected: (col) {
             set(col);
             c.touch();
@@ -1007,24 +1033,16 @@ class _OptionsBar extends StatelessWidget {
     ),
   );
 
-  Widget _swatch(BuildContext context, Color color, void Function(Color) set) => InkWell(
+  Widget _swatch(BuildContext context, Color color, void Function(Color) set, {bool allowAlpha = false}) => InkWell(
     customBorder: const CircleBorder(),
     onTap: () async {
-      final col = await showColorPicker(context, color);
+      final col = await showColorPicker(context, color, allowAlpha: allowAlpha, eyedropper: eyedropper);
       if (col != null) {
         set(col);
         c.touch();
       }
     },
-    child: Container(
-      width: 30,
-      height: 30,
-      decoration: BoxDecoration(
-        color: color,
-        shape: BoxShape.circle,
-        border: Border.all(color: Colors.black26),
-      ),
-    ),
+    child: SwatchDot(color: color, size: 30),
   );
 }
 

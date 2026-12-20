@@ -1366,6 +1366,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Preparing to print…'**
   String get printing;
+
+  /// No description provided for @eyedropper.
+  ///
+  /// In en, this message translates to:
+  /// **'Eyedropper'**
+  String get eyedropper;
+
+  /// No description provided for @eyedropperHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to pick a color'**
+  String get eyedropperHint;
+
+  /// No description provided for @eyedropperFromPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a color from the page'**
+  String get eyedropperFromPage;
+
+  /// No description provided for @eyedropperFromImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a color from an image'**
+  String get eyedropperFromImage;
+
+  /// No description provided for @useColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Use color'**
+  String get useColor;
+
+  /// No description provided for @colorSpectrum.
+  ///
+  /// In en, this message translates to:
+  /// **'Spectrum'**
+  String get colorSpectrum;
+
+  /// No description provided for @colorSwatches.
+  ///
+  /// In en, this message translates to:
+  /// **'Swatches'**
+  String get colorSwatches;
+
+  /// No description provided for @recentColors.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent colors'**
+  String get recentColors;
+
+  /// No description provided for @savedColors.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved colors'**
+  String get savedColors;
+
+  /// No description provided for @saveColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get saveColor;
+
+  /// No description provided for @savedColorsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Save colors you use often. Long-press a saved color to remove it.'**
+  String get savedColorsEmpty;
+
+  /// No description provided for @customColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom color'**
+  String get customColor;
 }
 
 class _AppLocalizationsDelegate
