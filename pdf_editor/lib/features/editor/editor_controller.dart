@@ -3,26 +3,48 @@ import 'package:uuid/uuid.dart';
 
 import '../../core/arabic/bidi.dart';
 import '../../core/arabic/text_spec.dart';
+import '../../core/editor/edit_project_store.dart';
 import '../../core/fonts/font_manager.dart';
 import '../../core/pdf/overlay_items.dart';
 
-enum EditorTool { select, pan, text, highlight, underline, strike, note, ink, image, signature, eraser }
+enum EditorTool { select, pan, text, highlight, underline, strike, note, ink, marker, shape, image, signature, eraser }
 
-/// State of one editing session: overlay items per page, current tool,
-/// selection and undo/redo history.
+enum EraserMode { object, partial }
+
+class _Snapshot {
+  _Snapshot(this.layers, this.items, this.active);
+  final List<EditorLayer> layers;
+  final List<OverlayItem> items;
+  final String active;
+}
+
+/// State of one editing session: layers, overlay items, current tool,
+/// selection and undo/redo history (which covers layer changes too).
 class EditorController extends ChangeNotifier {
-  EditorController({required String defaultFontId}) : textFontId = defaultFontId;
+  EditorController({required String defaultFontId, String Function(int n)? layerName})
+    : textFontId = defaultFontId,
+      _layerName = layerName ?? ((n) => 'Layer $n') {
+    final first = EditorLayer(id: newId(), name: _layerName(1));
+    _layers.add(first);
+    activeLayerId = first.id;
+  }
 
   final _uuid = const Uuid();
+  final String Function(int n) _layerName;
+  final List<EditorLayer> _layers = [];
   final List<OverlayItem> _items = [];
-  final List<List<OverlayItem>> _undo = [];
-  final List<List<OverlayItem>> _redo = [];
+  final List<_Snapshot> _undo = [];
+  final List<_Snapshot> _redo = [];
 
   EditorTool tool = EditorTool.select;
   String? selectedId;
+  late String activeLayerId;
   int page = 1;
   int pageCount = 1;
   bool dirty = false;
+
+  /// Incremented on every content change (drives autosave).
+  int revision = 0;
 
   // Tool defaults.
   String textFontId;
@@ -32,11 +54,172 @@ class EditorController extends ChangeNotifier {
   Color lineColor = const Color(0xFFD32F2F);
   Color inkColor = const Color(0xFF1565C0);
   double inkWidth = 2.5;
+  Color markerColor = const Color(0xFFFFEB3B);
+  double markerWidth = 14;
+  ShapeKind shapeKind = ShapeKind.rectangle;
+  Color shapeStroke = const Color(0xFFD32F2F);
+  Color? shapeFill;
+  double shapeWidth = 2;
+  bool shapeDashed = false;
+  EraserMode eraserMode = EraserMode.object;
+  double eraserRadius = 8;
 
   String newId() => _uuid.v4();
 
+  // --------------------------------------------------------------- layers
+
+  List<EditorLayer> get layers => List.unmodifiable(_layers);
+
+  EditorLayer? layerById(String id) {
+    for (final l in _layers) {
+      if (l.id == id) return l;
+    }
+    return null;
+  }
+
+  EditorLayer get activeLayer => layerById(activeLayerId) ?? _layers.last;
+
+  /// Whether new items can go on the active layer.
+  bool get activeEditable => activeLayer.visible && !activeLayer.locked;
+
+  int _layerIndex(String id) {
+    final i = _layers.indexWhere((l) => l.id == id);
+    return i < 0 ? 0 : i;
+  }
+
+  bool _itemEditable(OverlayItem i) {
+    final l = layerById(i.layerId);
+    return l == null || (l.visible && !l.locked);
+  }
+
+  bool isVisible(OverlayItem i) => layerById(i.layerId)?.visible ?? true;
+
+  EditorLayer addLayer() {
+    checkpoint();
+    var n = _layers.length + 1;
+    while (_layers.any((l) => l.name == _layerName(n))) {
+      n++;
+    }
+    final layer = EditorLayer(id: newId(), name: _layerName(n));
+    _layers.add(layer);
+    activeLayerId = layer.id;
+    _changed();
+    return layer;
+  }
+
+  void setActiveLayer(String id) {
+    activeLayerId = id;
+    final s = selected;
+    if (s != null && s.layerId != id) selectedId = null;
+    notifyListeners();
+  }
+
+  void updateLayer(EditorLayer layer, void Function() change, {bool record = true}) {
+    if (record) checkpoint();
+    change();
+    if (!layer.visible || layer.locked) {
+      final s = selected;
+      if (s != null && s.layerId == layer.id) selectedId = null;
+    }
+    _changed();
+  }
+
+  /// [from]/[to] are indexes in bottom-to-top order.
+  void moveLayer(int from, int to) {
+    if (from == to || from < 0 || from >= _layers.length) return;
+    checkpoint();
+    final l = _layers.removeAt(from);
+    _layers.insert(to.clamp(0, _layers.length), l);
+    _changed();
+  }
+
+  /// Deletes a layer and its items. The last layer cannot be deleted.
+  void deleteLayer(String id) {
+    if (_layers.length <= 1) return;
+    checkpoint();
+    final i = _layerIndex(id);
+    _layers.removeAt(i);
+    _items.removeWhere((it) => it.layerId == id);
+    if (activeLayerId == id) activeLayerId = _layers[(i - 1).clamp(0, _layers.length - 1)].id;
+    if (selected == null) selectedId = null;
+    _changed();
+  }
+
+  /// Merges a layer into the one below it, baking its opacity into colors
+  /// where possible (images keep the lower layer's opacity).
+  void mergeDown(String id) {
+    final i = _layerIndex(id);
+    if (i == 0) return;
+    checkpoint();
+    final upper = _layers[i];
+    final lower = _layers[i - 1];
+    final ratio = lower.opacity == 0 ? 1.0 : (upper.opacity / lower.opacity).clamp(0.0, 1.0);
+    // Keep the upper items above the lower ones.
+    final moved = _items.where((it) => it.layerId == upper.id).toList();
+    _items.removeWhere((it) => it.layerId == upper.id);
+    for (final it in moved) {
+      it.layerId = lower.id;
+      if (ratio < 1) _fadeItem(it, ratio);
+    }
+    _items.addAll(moved);
+    _layers.removeAt(i);
+    if (activeLayerId == upper.id) activeLayerId = lower.id;
+    _changed();
+  }
+
+  static Color _fade(Color c, double f) => c.withValues(alpha: c.a * f);
+
+  void _fadeItem(OverlayItem it, double f) {
+    switch (it) {
+      case TextItem t:
+        t.color = _fade(t.color, f);
+      case MarkupItem m:
+        m.color = _fade(m.color, f);
+      case InkItem k:
+        k.color = _fade(k.color, f);
+      case ShapeItem s:
+        s.strokeColor = _fade(s.strokeColor, f);
+        if (s.fillColor != null) s.fillColor = _fade(s.fillColor!, f);
+      case NoteItem _:
+      case ImageItem _:
+        break;
+    }
+  }
+
+  void moveItemToLayer(OverlayItem item, String layerId) {
+    if (item.layerId == layerId) return;
+    checkpoint();
+    _items.remove(item);
+    item.layerId = layerId;
+    _items.add(item);
+    _changed();
+  }
+
+  // ---------------------------------------------------------------- items
+
   List<OverlayItem> get items => List.unmodifiable(_items);
-  List<OverlayItem> itemsOnPage(int p) => _items.where((i) => i.page == p).toList();
+
+  /// Items on page [p] in paint order (layer order, then insertion order).
+  List<OverlayItem> itemsOnPage(int p) {
+    final list = _items.where((i) => i.page == p).toList();
+    final order = {for (var k = 0; k < _layers.length; k++) _layers[k].id: k};
+    final pos = {for (var k = 0; k < _items.length; k++) _items[k]: k};
+    list.sort((a, b) {
+      final la = order[a.layerId] ?? 0, lb = order[b.layerId] ?? 0;
+      return la != lb ? la.compareTo(lb) : pos[a]!.compareTo(pos[b]!);
+    });
+    return list;
+  }
+
+  /// Visible items of every page in paint order, for flattening.
+  List<OverlayItem> get renderOrder {
+    final pages = {for (final i in _items) i.page}.toList()..sort();
+    return [
+      for (final p in pages)
+        for (final i in itemsOnPage(p))
+          if (isVisible(i)) i,
+    ];
+  }
 
   OverlayItem? get selected {
     for (final i in _items) {
@@ -48,7 +231,26 @@ class EditorController extends ChangeNotifier {
   bool get canUndo => _undo.isNotEmpty;
   bool get canRedo => _redo.isNotEmpty;
 
-  List<OverlayItem> _snapshot() => [for (final i in _items) i.copy()];
+  _Snapshot _snapshot() =>
+      _Snapshot([for (final l in _layers) l.copy()], [for (final i in _items) i.copy()], activeLayerId);
+
+  void _restore(_Snapshot s) {
+    _layers
+      ..clear()
+      ..addAll(s.layers);
+    _items
+      ..clear()
+      ..addAll(s.items);
+    activeLayerId = s.active;
+    selectedId = null;
+    _changed();
+  }
+
+  void _changed() {
+    revision++;
+    dirty = true;
+    notifyListeners();
+  }
 
   /// Records the current state for undo. Call *before* mutating.
   void checkpoint() {
@@ -61,21 +263,13 @@ class EditorController extends ChangeNotifier {
   void undo() {
     if (_undo.isEmpty) return;
     _redo.add(_snapshot());
-    _items
-      ..clear()
-      ..addAll(_undo.removeLast());
-    selectedId = null;
-    notifyListeners();
+    _restore(_undo.removeLast());
   }
 
   void redo() {
     if (_redo.isEmpty) return;
     _undo.add(_snapshot());
-    _items
-      ..clear()
-      ..addAll(_redo.removeLast());
-    selectedId = null;
-    notifyListeners();
+    _restore(_redo.removeLast());
   }
 
   void setTool(EditorTool t) {
@@ -90,11 +284,13 @@ class EditorController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Adds [item] to the active layer.
   void add(OverlayItem item, {bool select = true}) {
     checkpoint();
+    item.layerId = activeLayer.id;
     _items.add(item);
     if (select) selectedId = item.id;
-    notifyListeners();
+    _changed();
   }
 
   void select(String? id) {
@@ -106,7 +302,33 @@ class EditorController extends ChangeNotifier {
     checkpoint();
     _items.removeWhere((i) => i.id == id);
     if (selectedId == id) selectedId = null;
-    notifyListeners();
+    _changed();
+  }
+
+  /// Duplicates [item] slightly offset, on the same layer.
+  OverlayItem duplicate(OverlayItem item) {
+    checkpoint();
+    final c = item.cloneAs(newId(), offset: const Offset(12, 12));
+    _items.insert(_items.indexOf(item) + 1, c);
+    selectedId = c.id;
+    _changed();
+    return c;
+  }
+
+  /// Moves [item] to the top (or bottom) of its layer.
+  void reorderItem(OverlayItem item, {required bool toFront}) {
+    checkpoint();
+    final sameLayer = [
+      for (var k = 0; k < _items.length; k++)
+        if (_items[k].layerId == item.layerId) k,
+    ];
+    _items.remove(item);
+    if (toFront) {
+      _items.add(item);
+    } else {
+      _items.insert(sameLayer.isEmpty ? 0 : sameLayer.first.clamp(0, _items.length), item);
+    }
+    _changed();
   }
 
   /// Mutates an item with undo support.
@@ -114,18 +336,103 @@ class EditorController extends ChangeNotifier {
     if (record) checkpoint();
     change();
     if (item is TextItem) measure(item);
-    dirty = true;
-    notifyListeners();
+    _changed();
   }
 
   /// Notifies without recording (for continuous drags after a checkpoint).
-  void touch() {
-    dirty = true;
-    notifyListeners();
-  }
+  void touch() => _changed();
+
+  /// Notifies a UI-only change (tool options): no autosave.
+  void refresh() => notifyListeners();
 
   void clear() {
     _items.clear();
+    _undo.clear();
+    _redo.clear();
+    _layers
+      ..clear()
+      ..add(EditorLayer(id: newId(), name: _layerName(1)));
+    activeLayerId = _layers.first.id;
+    selectedId = null;
+    dirty = false;
+    revision++;
+    notifyListeners();
+  }
+
+  // -------------------------------------------------------------- erasing
+
+  /// Erases the parts of ink strokes on the current page within [radius]
+  /// of [p]. Call [checkpoint] once at the start of the gesture.
+  bool erasePartial(Offset p, double radius) {
+    var changed = false;
+    for (var k = _items.length - 1; k >= 0; k--) {
+      final it = _items[k];
+      if (it is! InkItem || it.page != page || !_itemEditable(it)) continue;
+      if (!it.bounds.inflate(radius).contains(p)) continue;
+      final pieces = it.eraseAround(p, radius);
+      if (pieces.length == 1 && identical(pieces.first, it.points)) continue;
+      changed = true;
+      _items.removeAt(k);
+      for (var j = pieces.length - 1; j >= 0; j--) {
+        _items.insert(
+          k,
+          InkItem(
+            id: j == 0 ? it.id : newId(),
+            page: it.page,
+            layerId: it.layerId,
+            points: pieces[j],
+            color: it.color,
+            width: it.width,
+            marker: it.marker,
+          ),
+        );
+      }
+    }
+    if (changed) {
+      if (selected == null) selectedId = null;
+      _changed();
+    }
+    return changed;
+  }
+
+  /// Topmost editable item at [p] (page points) on the current page.
+  OverlayItem? hitTest(Offset p) {
+    for (final i in itemsOnPage(page).reversed) {
+      if (!_itemEditable(i)) continue;
+      switch (i) {
+        case InkItem ink:
+          if (ink.bounds.inflate(4).contains(p) && ink.distanceTo(p) <= ink.width / 2 + 8) return i;
+        case ShapeItem s:
+          if (s.hit(p, 8)) return i;
+        default:
+          if (i.bounds.inflate(4).contains(p)) return i;
+      }
+    }
+    return null;
+  }
+
+  // ---------------------------------------------------------- persistence
+
+  EditProject toProject() => EditProject(
+    layers: [for (final l in _layers) l.copy()],
+    items: [for (final i in _items) i.copy()],
+    activeLayerId: activeLayerId,
+    updated: DateTime.now(),
+  );
+
+  void loadProject(EditProject p) {
+    _layers
+      ..clear()
+      ..addAll(p.layers.isEmpty ? [EditorLayer(id: newId(), name: _layerName(1))] : p.layers);
+    final ids = {for (final l in _layers) l.id};
+    _items
+      ..clear()
+      ..addAll(p.items);
+    for (final i in _items) {
+      if (!ids.contains(i.layerId)) i.layerId = _layers.first.id;
+      if (i is TextItem) measure(i);
+    }
+    activeLayerId = ids.contains(p.activeLayerId) ? p.activeLayerId : _layers.last.id;
     _undo.clear();
     _redo.clear();
     selectedId = null;
@@ -133,18 +440,7 @@ class EditorController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Topmost item at [p] (page points) on the current page.
-  OverlayItem? hitTest(Offset p) {
-    for (final i in _items.reversed) {
-      if (i.page != page) continue;
-      if (i is InkItem) {
-        if (i.bounds.contains(p) && i.points.any((q) => (q - p).distance <= i.width + 8)) return i;
-      } else if (i.bounds.inflate(4).contains(p)) {
-        return i;
-      }
-    }
-    return null;
-  }
+  // ----------------------------------------------------------------- text
 
   /// Measures a text item's height (points) with Flutter's text engine.
   static void measure(TextItem t) {

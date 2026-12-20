@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -11,6 +12,7 @@ import 'package:provider/provider.dart';
 import '../../app/settings_controller.dart';
 import '../../core/arabic/bidi.dart';
 import '../../core/arabic/text_spec.dart';
+import '../../core/editor/edit_project_store.dart';
 import '../../core/fonts/font_manager.dart';
 import '../../core/pdf/overlay_items.dart';
 import '../../core/pdf/pdf_input.dart';
@@ -21,14 +23,20 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../shared/color_palette.dart';
 import '../../shared/dialogs.dart';
 import '../../shared/file_actions.dart';
-import '../../shared/ink_path.dart';
+import '../../shared/image_edit/image_edit_screen.dart';
 import '../../shared/pdf_access.dart';
 import '../signatures/signatures_screen.dart';
 import 'editor_controller.dart';
+import 'layers_sheet.dart';
+import 'overlay_paint.dart';
 
 /// Annotate a PDF: Arabic/English text with custom fonts, highlight,
-/// underline, strikethrough, notes, freehand ink, images and signatures.
-/// Everything is flattened into the PDF on save with embedded fonts.
+/// underline, strikethrough, notes, freehand ink and marker, shapes, images
+/// and signatures, organised in layers.
+///
+/// Editing is non-destructive: layers and items are saved automatically as
+/// an editable project and the PDF only changes when the user saves
+/// (everything visible is then flattened with embedded fonts).
 class EditorScreen extends StatefulWidget {
   const EditorScreen({super.key, required this.item});
   final LibraryItem item;
@@ -38,29 +46,61 @@ class EditorScreen extends StatefulWidget {
 }
 
 class _EditorScreenState extends State<EditorScreen> {
-  late final EditorController c;
+  EditorController? _controller;
+  EditorController get c => _controller!;
   final _transform = TransformationController();
   final _pageKey = GlobalKey();
   late final EyedropperSource _eyedropper = boundarySource(_pageKey);
   rx.PdfDocument? _doc;
   PdfInput? _input;
   bool _failed = false;
+  bool _projectLoaded = false;
+  Timer? _autosave;
+  int _savedRevision = 0;
 
   // Gesture state (page points).
   Offset? _dragStart;
   Offset? _dragNow;
   OverlayItem? _moving;
   InkItem? _drawing;
+  ShapeItem? _shaping;
+  Offset? _eraserAt;
 
   @override
-  void initState() {
-    super.initState();
-    c = EditorController(defaultFontId: context.read<SettingsController>().defaultFontId);
-    c.addListener(_rebuild);
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_controller != null) return;
+    final l = AppLocalizations.of(context);
+    _controller = EditorController(
+      defaultFontId: context.read<SettingsController>().defaultFontId,
+      layerName: (n) => '${l.layerDefaultName} $n',
+    );
+    c.addListener(_onChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) => _open());
   }
 
-  void _rebuild() => setState(() {});
+  void _onChanged() {
+    setState(() {});
+    if (_projectLoaded && c.revision != _savedRevision) {
+      _autosave?.cancel();
+      _autosave = Timer(const Duration(milliseconds: 600), _persist);
+    }
+  }
+
+  /// Saves the editable project (layers + items) for this file.
+  Future<void> _persist() async {
+    _autosave?.cancel();
+    final ctrl = _controller;
+    if (ctrl == null || !_projectLoaded) return;
+    _savedRevision = ctrl.revision;
+    final project = ctrl.toProject();
+    final store = EditProjectStore.instance;
+    if (project.isEmpty) {
+      await store.delete(widget.item.id);
+    } else {
+      await store.save(widget.item.id, project);
+    }
+  }
 
   Future<void> _open() async {
     final input = await PdfAccess.resolve(context, widget.item.path);
@@ -71,6 +111,7 @@ class _EditorScreenState extends State<EditorScreen> {
     try {
       final doc = await PdfRenderService.open(input);
       final old = _doc;
+      if (!mounted) return;
       setState(() {
         _doc = doc;
         _input = input;
@@ -78,14 +119,28 @@ class _EditorScreenState extends State<EditorScreen> {
         if (c.page > c.pageCount) c.page = c.pageCount;
       });
       await old?.dispose();
+      if (!_projectLoaded) _restoreProject(doc.pages.length);
     } catch (_) {
-      setState(() => _failed = true);
+      if (mounted) setState(() => _failed = true);
     }
+  }
+
+  void _restoreProject(int pageCount) {
+    final project = EditProjectStore.instance.load(widget.item.id);
+    if (project != null && !project.isEmpty) {
+      project.items.removeWhere((i) => i.page > pageCount);
+      c.loadProject(project);
+      if (project.items.isNotEmpty && mounted) showSnack(context, AppLocalizations.of(context).editsRestored);
+    }
+    _savedRevision = c.revision;
+    _projectLoaded = true;
   }
 
   @override
   void dispose() {
-    c.removeListener(_rebuild);
+    if (_autosave?.isActive ?? false) _persist();
+    _autosave?.cancel();
+    c.removeListener(_onChanged);
     c.dispose();
     _transform.dispose();
     _doc?.dispose();
@@ -107,6 +162,7 @@ class _EditorScreenState extends State<EditorScreen> {
             ListTile(
               leading: const Icon(Icons.note_add_outlined),
               title: Text(l.saveAsNew),
+              subtitle: Text(l.keepEditable),
               onTap: () => Navigator.pop(ctx, 0),
             ),
             ListTile(
@@ -120,24 +176,47 @@ class _EditorScreenState extends State<EditorScreen> {
     );
     if (mode == null || !mounted) return;
     final repo = context.read<LibraryRepository>();
+    final items = c.renderOrder;
+    final opacity = {for (final layer in c.layers) layer.id: layer.opacity};
     final bytes = await runWithProgress(
       context,
-      () => PdfStampService.applyOverlays(_input!, c.items),
+      () => PdfStampService.applyOverlays(_input!, items, opacity: opacity),
       message: l.saving,
     );
     if (bytes == null || !mounted) return;
     if (mode == 1) {
+      // The edits are now part of the PDF: the project is no longer needed.
       await File(widget.item.path).writeAsBytes(bytes, flush: true);
+      final baked = c.items.toList();
       c.clear();
+      _savedRevision = c.revision;
+      await EditProjectStore.instance.delete(widget.item.id);
+      await EditProjectStore.deleteImages(baked);
       await repo.contentChanged(widget.item);
       await _open();
       if (mounted) showSnack(context, l.editorSaved);
     } else {
       final base = p.basenameWithoutExtension(widget.item.name);
       final created = await repo.addBytes(bytes, '$base (edited).pdf');
-      c.clear();
+      await _persist();
       if (mounted) FileActions.showResult(context, created);
     }
+  }
+
+  Future<void> _discardAll() async {
+    final l = AppLocalizations.of(context);
+    final ok = await confirmDialog(
+      context,
+      title: l.discardEdits,
+      body: l.discardEditsConfirm,
+      confirmLabel: l.discard,
+    );
+    if (!ok) return;
+    final items = c.items.toList();
+    c.clear();
+    _savedRevision = c.revision;
+    await EditProjectStore.instance.delete(widget.item.id);
+    await EditProjectStore.deleteImages(items);
   }
 
   // ------------------------------------------------------------- dialogs
@@ -171,7 +250,7 @@ class _EditorScreenState extends State<EditorScreen> {
     );
   }
 
-  Future<Size?> _imageSize(String path) async {
+  static Future<Size?> imageSize(String path) async {
     try {
       final codec = await ui.instantiateImageCodec(await File(path).readAsBytes());
       final frame = await codec.getNextFrame();
@@ -184,8 +263,10 @@ class _EditorScreenState extends State<EditorScreen> {
   }
 
   Future<void> _insertImage(Offset at, String path, {required bool signature}) async {
-    final size = await _imageSize(path);
+    final size = await imageSize(path);
     if (size == null) return;
+    // Picker files live in the cache: keep a copy so the project can reopen.
+    if (!signature) path = await EditProjectStore.keepImage(path);
     final page = _doc!.pages[c.page - 1];
     final w = math.min(signature ? 140.0 : 180.0, page.width * 0.8);
     final h = w * size.height / size.width;
@@ -200,10 +281,33 @@ class _EditorScreenState extends State<EditorScreen> {
     c.select(c.items.last.id);
   }
 
+  Future<void> _editImageItem(ImageItem it) async {
+    final edited = await editImage(context, it.imagePath);
+    if (edited == null || edited == it.imagePath || !mounted) return;
+    final kept = await EditProjectStore.keepImage(edited);
+    final size = await imageSize(kept);
+    if (size == null) return;
+    c.update(it, () {
+      it.imagePath = kept;
+      it.rect = Rect.fromLTWH(it.rect.left, it.rect.top, it.rect.width, it.rect.width * size.height / size.width);
+    });
+  }
+
+  bool _ensureEditableLayer() {
+    if (c.activeEditable) return true;
+    showSnack(context, AppLocalizations.of(context).layerLocked);
+    return false;
+  }
+
   // ------------------------------------------------------------ gestures
 
   Future<void> _onTap(Offset pt) async {
     final page = _doc!.pages[c.page - 1];
+    final creates = switch (c.tool) {
+      EditorTool.text || EditorTool.note || EditorTool.image || EditorTool.signature => true,
+      _ => false,
+    };
+    if (creates && !_ensureEditableLayer()) return;
     switch (c.tool) {
       case EditorTool.select:
         final hit = c.hitTest(pt);
@@ -242,13 +346,20 @@ class _EditorScreenState extends State<EditorScreen> {
         final s = await pickSignature(context);
         if (s != null) await _insertImage(pt, s.path, signature: true);
       case EditorTool.eraser:
-        final hit = c.hitTest(pt);
-        if (hit != null) c.remove(hit.id);
+        if (c.eraserMode == EraserMode.partial) {
+          c.checkpoint();
+          c.erasePartial(pt, c.eraserRadius);
+        } else {
+          final hit = c.hitTest(pt);
+          if (hit != null) c.remove(hit.id);
+        }
       case EditorTool.pan:
       case EditorTool.highlight:
       case EditorTool.underline:
       case EditorTool.strike:
       case EditorTool.ink:
+      case EditorTool.marker:
+      case EditorTool.shape:
         break;
     }
   }
@@ -274,6 +385,16 @@ class _EditorScreenState extends State<EditorScreen> {
   }
 
   void _onPanStart(Offset pt) {
+    final draws = switch (c.tool) {
+      EditorTool.ink ||
+      EditorTool.marker ||
+      EditorTool.shape ||
+      EditorTool.highlight ||
+      EditorTool.underline ||
+      EditorTool.strike => true,
+      _ => false,
+    };
+    if (draws && !_ensureEditableLayer()) return;
     switch (c.tool) {
       case EditorTool.select:
         final hit = c.hitTest(pt);
@@ -287,6 +408,29 @@ class _EditorScreenState extends State<EditorScreen> {
       case EditorTool.ink:
         _drawing = InkItem(id: c.newId(), page: c.page, points: [pt], color: c.inkColor, width: c.inkWidth);
         c.add(_drawing!, select: false);
+      case EditorTool.marker:
+        _drawing = InkItem(
+          id: c.newId(),
+          page: c.page,
+          points: [pt],
+          color: c.markerColor.withValues(alpha: 0.45),
+          width: c.markerWidth,
+          marker: true,
+        );
+        c.add(_drawing!, select: false);
+      case EditorTool.shape:
+        _shaping = ShapeItem(
+          id: c.newId(),
+          page: c.page,
+          shape: c.shapeKind,
+          start: pt,
+          end: pt,
+          strokeColor: c.shapeStroke,
+          fillColor: c.shapeFill,
+          strokeWidth: c.shapeWidth,
+          dashed: c.shapeDashed,
+        );
+        c.add(_shaping!, select: false);
       case EditorTool.highlight:
       case EditorTool.underline:
       case EditorTool.strike:
@@ -294,8 +438,14 @@ class _EditorScreenState extends State<EditorScreen> {
         _dragNow = pt;
         setState(() {});
       case EditorTool.eraser:
-        final hit = c.hitTest(pt);
-        if (hit != null) c.remove(hit.id);
+        if (c.eraserMode == EraserMode.partial) {
+          c.checkpoint();
+          _eraserAt = pt;
+          c.erasePartial(pt, c.eraserRadius);
+        } else {
+          final hit = c.hitTest(pt);
+          if (hit != null) c.remove(hit.id);
+        }
       default:
         break;
     }
@@ -309,15 +459,28 @@ class _EditorScreenState extends State<EditorScreen> {
           c.touch();
         }
       case EditorTool.ink:
-        _drawing?.points.add(pt);
-        c.touch();
+      case EditorTool.marker:
+        if (_drawing != null) {
+          _drawing!.points.add(pt);
+          c.touch();
+        }
+      case EditorTool.shape:
+        if (_shaping != null) {
+          _shaping!.end = pt;
+          c.touch();
+        }
       case EditorTool.highlight:
       case EditorTool.underline:
       case EditorTool.strike:
-        setState(() => _dragNow = pt);
+        if (_dragStart != null) setState(() => _dragNow = pt);
       case EditorTool.eraser:
-        final hit = c.hitTest(pt);
-        if (hit != null) c.remove(hit.id);
+        if (c.eraserMode == EraserMode.partial) {
+          _eraserAt = pt;
+          if (!c.erasePartial(pt, c.eraserRadius)) setState(() {});
+        } else {
+          final hit = c.hitTest(pt);
+          if (hit != null) c.remove(hit.id);
+        }
       default:
         break;
     }
@@ -337,31 +500,33 @@ class _EditorScreenState extends State<EditorScreen> {
         c.add(MarkupItem(id: c.newId(), page: c.page, kind: kind, rect: r, color: color), select: false);
       }
     }
+    final shape = _shaping;
+    if (shape != null) {
+      if ((shape.end - shape.start).distance < 4) {
+        // A tap, not a drag: drop the empty shape without an undo step.
+        c.undo();
+      } else {
+        c.select(shape.id);
+      }
+    }
     _dragStart = _dragNow = null;
     _moving = null;
     _drawing = null;
+    _shaping = null;
+    _eraserAt = null;
     setState(() {});
   }
 
   // --------------------------------------------------------------- build
 
-  Future<bool> _confirmLeave() async {
-    if (!c.dirty || c.items.isEmpty) return true;
-    final l = AppLocalizations.of(context);
-    return confirmDialog(context, title: l.unsavedChanges, confirmLabel: l.discard);
-  }
+  void _openLayers() => showLayersSheet(context, c);
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     return PopScope(
-      canPop: !c.dirty || c.items.isEmpty,
-      onPopInvokedWithResult: (didPop, _) async {
-        if (didPop) return;
-        if (await _confirmLeave() && context.mounted) {
-          c.clear();
-          Navigator.pop(context);
-        }
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) _persist();
       },
       child: Scaffold(
         appBar: AppBar(
@@ -369,6 +534,32 @@ class _EditorScreenState extends State<EditorScreen> {
           actions: [
             IconButton(tooltip: l.actionUndo, onPressed: c.canUndo ? c.undo : null, icon: const Icon(Icons.undo)),
             IconButton(tooltip: l.actionRedo, onPressed: c.canRedo ? c.redo : null, icon: const Icon(Icons.redo)),
+            IconButton(
+              tooltip: l.layers,
+              onPressed: _doc == null ? null : _openLayers,
+              icon: Badge(
+                isLabelVisible: c.layers.length > 1,
+                label: Text('${c.layers.length}'),
+                child: const Icon(Icons.layers_outlined),
+              ),
+            ),
+            PopupMenuButton<int>(
+              tooltip: l.moreActions,
+              onSelected: (v) {
+                if (v == 0) _discardAll();
+              },
+              itemBuilder: (_) => [
+                PopupMenuItem(
+                  value: 0,
+                  enabled: c.items.isNotEmpty || c.layers.length > 1,
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.layers_clear_outlined),
+                    title: Text(l.discardEdits),
+                  ),
+                ),
+              ],
+            ),
             Padding(
               padding: const EdgeInsetsDirectional.only(end: 8),
               child: FilledButton.icon(
@@ -390,7 +581,7 @@ class _EditorScreenState extends State<EditorScreen> {
                     children: [
                       _OptionsBar(c: c, eyedropper: _eyedropper),
                       Expanded(child: _buildCanvas()),
-                      _PageNav(c: c),
+                      _PageNav(c: c, onLayers: _openLayers),
                     ],
                   );
                   if (wide) {
@@ -459,11 +650,62 @@ class _EditorScreenState extends State<EditorScreen> {
     );
   }
 
+  /// Widget for one item, positioned in the page (scale [s]).
+  Widget _itemWidget(OverlayItem i, double s, FontManager fm) {
+    switch (i) {
+      case TextItem t:
+        return Positioned(
+          left: t.position.dx * s,
+          top: t.position.dy * s,
+          width: t.width * s,
+          child: Text(
+            t.text,
+            style: EditorController.textStyleFor(t, fm.byId(t.fontId).family, s),
+            textAlign: EditorController.textAlignFor(t),
+            textDirection: Bidi.toFlutter(t.direction, t.text),
+            textScaler: TextScaler.noScaling,
+          ),
+        );
+      case ImageItem im:
+        return Positioned.fromRect(
+          rect: Rect.fromLTWH(im.rect.left * s, im.rect.top * s, im.rect.width * s, im.rect.height * s),
+          child: Image.file(File(im.imagePath), fit: BoxFit.fill, gaplessPlayback: true),
+        );
+      case NoteItem n:
+        return Positioned(
+          left: n.position.dx * s,
+          top: n.position.dy * s,
+          width: NoteItem.iconSize * s,
+          height: NoteItem.iconSize * s,
+          child: FittedBox(
+            child: Icon(Icons.sticky_note_2, color: n.color, shadows: const [Shadow(blurRadius: 2)]),
+          ),
+        );
+      default:
+        return Positioned.fill(child: CustomPaint(painter: _VectorPainter(i, s)));
+    }
+  }
+
   Widget _buildPage(rx.PdfPage page, double s, Size size, bool panMode) {
     final items = c.itemsOnPage(c.page);
     final fm = context.watch<FontManager>();
     final selected = c.selected;
     Offset toPt(Offset local) => local / s;
+
+    // One stack per visible layer (bottom to top) so layer opacity applies
+    // to the whole layer, and items keep their order inside it.
+    final layerStacks = <Widget>[];
+    for (final layer in c.layers) {
+      if (!layer.visible) continue;
+      final own = [
+        for (final i in items)
+          if (i.layerId == layer.id) _itemWidget(i, s, fm),
+      ];
+      if (own.isEmpty) continue;
+      Widget stack = Stack(clipBehavior: Clip.none, children: own);
+      if (layer.opacity < 1) stack = Opacity(opacity: layer.opacity, child: stack);
+      layerStacks.add(Positioned.fill(child: stack));
+    }
 
     return Stack(
       clipBehavior: Clip.none,
@@ -472,64 +714,37 @@ class _EditorScreenState extends State<EditorScreen> {
         Positioned.fill(
           child: RepaintBoundary(
             key: _pageKey,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Positioned.fill(
-                  child: rx.PdfPageView(
-                    key: ValueKey('${_doc.hashCode}-${c.page}'),
-                    document: _doc,
-                    pageNumber: c.page,
-                    maximumDpi: 400,
-                  ),
-                ),
-                Positioned.fill(
-                  child: CustomPaint(
-                    painter: _OverlayPainter(
-                      items: items,
-                      scale: s,
-                      selectedId: c.selectedId,
-                      dragRect: _dragStart != null && _dragNow != null ? Rect.fromPoints(_dragStart!, _dragNow!) : null,
-                      dragKind: c.tool,
-                      highlightColor: c.highlightColor,
-                      lineColor: c.lineColor,
+            child: IgnorePointer(
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Positioned.fill(
+                    child: rx.PdfPageView(
+                      key: ValueKey('${_doc.hashCode}-${c.page}'),
+                      document: _doc,
+                      pageNumber: c.page,
+                      maximumDpi: 400,
                     ),
                   ),
-                ),
-                for (final i in items)
-                  if (i is TextItem)
-                    Positioned(
-                      left: i.position.dx * s,
-                      top: i.position.dy * s,
-                      width: i.width * s,
-                      child: IgnorePointer(
-                        child: Text(
-                          i.text,
-                          style: EditorController.textStyleFor(i, fm.byId(i.fontId).family, s),
-                          textAlign: EditorController.textAlignFor(i),
-                          textDirection: Bidi.toFlutter(i.direction, i.text),
-                          textScaler: TextScaler.noScaling,
-                        ),
-                      ),
-                    )
-                  else if (i is ImageItem)
-                    Positioned.fromRect(
-                      rect: Rect.fromLTWH(i.rect.left * s, i.rect.top * s, i.rect.width * s, i.rect.height * s),
-                      child: IgnorePointer(child: Image.file(File(i.imagePath), fit: BoxFit.fill)),
-                    )
-                  else if (i is NoteItem)
-                    Positioned(
-                      left: i.position.dx * s,
-                      top: i.position.dy * s,
-                      width: NoteItem.iconSize * s,
-                      height: NoteItem.iconSize * s,
-                      child: IgnorePointer(
-                        child: FittedBox(
-                          child: Icon(Icons.sticky_note_2, color: i.color, shadows: const [Shadow(blurRadius: 2)]),
-                        ),
-                      ),
-                    ),
-              ],
+                  ...layerStacks,
+                ],
+              ),
+            ),
+          ),
+        ),
+        Positioned.fill(
+          child: IgnorePointer(
+            child: CustomPaint(
+              painter: _GuidesPainter(
+                scale: s,
+                selected: selected != null && selected.page == c.page ? selected.bounds : null,
+                dragRect: _dragStart != null && _dragNow != null ? Rect.fromPoints(_dragStart!, _dragNow!) : null,
+                dragKind: c.tool,
+                highlightColor: c.highlightColor,
+                lineColor: c.lineColor,
+                eraserAt: _eraserAt,
+                eraserRadius: c.eraserRadius,
+              ),
             ),
           ),
         ),
@@ -543,42 +758,54 @@ class _EditorScreenState extends State<EditorScreen> {
               onPanEnd: (_) => _onPanEnd(),
             ),
           ),
-        if (!panMode && selected != null && selected.page == c.page && (selected is TextItem || selected is ImageItem))
-          _resizeHandle(selected, s),
+        if (!panMode && selected != null && selected.page == c.page) ..._handles(selected, s),
       ],
     );
   }
 
-  Widget _resizeHandle(OverlayItem item, double s) {
+  List<Widget> _handles(OverlayItem item, double s) {
+    if (item is ShapeItem) {
+      return [_handle(item.start, s, (d) => item.start += d), _handle(item.end, s, (d) => item.end += d)];
+    }
+    if (item is! TextItem && item is! ImageItem) return const [];
     final b = item.bounds;
     final rtlText = item is TextItem && Bidi.resolve(item.direction, item.text) == TextDir.rtl;
     // Handle on the trailing bottom corner (left for RTL text).
     final corner = rtlText ? b.bottomLeft : b.bottomRight;
+    return [
+      _handle(corner, s, (delta) {
+        final dx = delta.dx;
+        if (item is TextItem) {
+          if (rtlText) {
+            final newWidth = math.max(30.0, item.width - dx);
+            item.position = Offset(item.position.dx + (item.width - newWidth), item.position.dy);
+            item.width = newWidth;
+          } else {
+            item.width = math.max(30.0, item.width + dx);
+          }
+          EditorController.measure(item);
+        } else if (item is ImageItem) {
+          final aspect = item.rect.height / item.rect.width;
+          final w = math.max(20.0, item.rect.width + dx);
+          item.rect = Rect.fromLTWH(item.rect.left, item.rect.top, w, w * aspect);
+        }
+      }),
+    ];
+  }
+
+  /// Draggable knob at [at] (page points); [onDrag] receives deltas in points.
+  Widget _handle(Offset at, double s, void Function(Offset delta) onDrag) {
     const r = 14.0;
     return Positioned(
-      left: corner.dx * s - r,
-      top: corner.dy * s - r,
+      left: at.dx * s - r,
+      top: at.dy * s - r,
       width: r * 2,
       height: r * 2,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onPanStart: (_) => c.checkpoint(),
         onPanUpdate: (d) {
-          final dx = d.delta.dx / s;
-          if (item is TextItem) {
-            if (rtlText) {
-              final newWidth = math.max(30.0, item.width - dx);
-              item.position = Offset(item.position.dx + (item.width - newWidth), item.position.dy);
-              item.width = newWidth;
-            } else {
-              item.width = math.max(30.0, item.width + dx);
-            }
-            EditorController.measure(item);
-          } else if (item is ImageItem) {
-            final aspect = item.rect.height / item.rect.width;
-            final w = math.max(20.0, item.rect.width + dx);
-            item.rect = Rect.fromLTWH(item.rect.left, item.rect.top, w, w * aspect);
-          }
+          onDrag(d.delta / s);
           c.touch();
         },
         child: Center(
@@ -617,6 +844,7 @@ class _EditorScreenState extends State<EditorScreen> {
           item: item,
           onEditText: _editItemText,
           onEditNote: _editNote,
+          onEditImage: _editImageItem,
           eyedropper: _eyedropper,
         ),
       ),
@@ -626,53 +854,50 @@ class _EditorScreenState extends State<EditorScreen> {
 
 // ---------------------------------------------------------------------------
 
-class _OverlayPainter extends CustomPainter {
-  _OverlayPainter({
-    required this.items,
-    required this.scale,
-    required this.selectedId,
-    required this.dragRect,
-    required this.dragKind,
-    required this.highlightColor,
-    required this.lineColor,
-  });
-
-  final List<OverlayItem> items;
+class _VectorPainter extends CustomPainter {
+  _VectorPainter(this.item, this.scale);
+  final OverlayItem item;
   final double scale;
-  final String? selectedId;
-  final Rect? dragRect;
-  final EditorTool dragKind;
-  final Color highlightColor;
-  final Color lineColor;
-
-  void _markup(Canvas canvas, MarkupKind kind, Rect r, Color color) {
-    switch (kind) {
-      case MarkupKind.highlight:
-        canvas.drawRect(
-          r,
-          Paint()
-            ..color = color
-            ..blendMode = BlendMode.multiply,
-        );
-      case MarkupKind.underline:
-        canvas.drawLine(r.bottomLeft, r.bottomRight, strokePaint(color, math.max(1.0, r.height * 0.08)));
-      case MarkupKind.strike:
-        canvas.drawLine(
-          Offset(r.left, r.center.dy),
-          Offset(r.right, r.center.dy),
-          strokePaint(color, math.max(1.0, r.height * 0.08)),
-        );
-    }
-  }
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.save();
     canvas.scale(scale);
-    for (final i in items) {
-      if (i is MarkupItem) _markup(canvas, i.kind, i.rect, i.color);
-      if (i is InkItem) canvas.drawPath(smoothPath(i.points), strokePaint(i.color, i.width));
-    }
+    paintVectorItem(canvas, item);
+    canvas.restore();
+  }
+
+  // Items are mutated in place during drags, so always repaint.
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
+}
+
+/// Selection outline, markup drag preview and eraser cursor.
+class _GuidesPainter extends CustomPainter {
+  _GuidesPainter({
+    required this.scale,
+    required this.selected,
+    required this.dragRect,
+    required this.dragKind,
+    required this.highlightColor,
+    required this.lineColor,
+    required this.eraserAt,
+    required this.eraserRadius,
+  });
+
+  final double scale;
+  final Rect? selected;
+  final Rect? dragRect;
+  final EditorTool dragKind;
+  final Color highlightColor;
+  final Color lineColor;
+  final Offset? eraserAt;
+  final double eraserRadius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(scale);
     if (dragRect != null) {
       final kind = switch (dragKind) {
         EditorTool.highlight => MarkupKind.highlight,
@@ -682,18 +907,33 @@ class _OverlayPainter extends CustomPainter {
       final r = dragRect!.height < 10
           ? Rect.fromCenter(center: dragRect!.center, width: dragRect!.width, height: 14)
           : dragRect!;
-      _markup(canvas, kind, r, kind == MarkupKind.highlight ? highlightColor.withValues(alpha: 0.4) : lineColor);
+      paintMarkup(canvas, kind, r, kind == MarkupKind.highlight ? highlightColor.withValues(alpha: 0.4) : lineColor);
     }
-    for (final i in items) {
-      if (i.id == selectedId) {
-        canvas.drawRect(
-          i.bounds.inflate(3),
-          Paint()
-            ..color = const Color(0xFF1E88E5)
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.5 / scale,
-        );
-      }
+    if (selected != null) {
+      canvas.drawRect(
+        selected!.inflate(3),
+        Paint()
+          ..color = const Color(0xFF1E88E5)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5 / scale,
+      );
+    }
+    if (eraserAt != null) {
+      canvas.drawCircle(
+        eraserAt!,
+        eraserRadius,
+        Paint()
+          ..color = const Color(0x33000000)
+          ..style = PaintingStyle.fill,
+      );
+      canvas.drawCircle(
+        eraserAt!,
+        eraserRadius,
+        Paint()
+          ..color = const Color(0xFF424242)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1 / scale,
+      );
     }
     canvas.restore();
   }
@@ -711,6 +951,7 @@ class _FloatingToolbar extends StatelessWidget {
     required this.item,
     required this.onEditText,
     required this.onEditNote,
+    required this.onEditImage,
     required this.eyedropper,
   });
   final EditorController c;
@@ -718,6 +959,7 @@ class _FloatingToolbar extends StatelessWidget {
   final OverlayItem item;
   final Future<void> Function(TextItem) onEditText;
   final Future<void> Function(NoteItem) onEditNote;
+  final Future<void> Function(ImageItem) onEditImage;
 
   @override
   Widget build(BuildContext context) {
@@ -727,84 +969,131 @@ class _FloatingToolbar extends StatelessWidget {
     final children = <Widget>[];
     final it = item;
 
-    if (it is TextItem) {
-      final font = fm.byId(it.fontId);
-      children.addAll([
-        PopupMenuButton<String>(
-          tooltip: l.font,
-          initialValue: it.fontId,
-          onSelected: (id) => c.update(it, () => it.fontId = id),
-          itemBuilder: (_) => [
-            for (final f in fm.all)
-              PopupMenuItem(
-                value: f.id,
-                child: Text(f.displayName, style: TextStyle(fontFamily: f.family, fontSize: 18)),
-              ),
-          ],
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 110),
-                  child: Text(
-                    font.displayName,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontFamily: font.family),
-                  ),
+    switch (it) {
+      case TextItem _:
+        final font = fm.byId(it.fontId);
+        children.addAll([
+          PopupMenuButton<String>(
+            tooltip: l.font,
+            initialValue: it.fontId,
+            onSelected: (id) => c.update(it, () => it.fontId = id),
+            itemBuilder: (_) => [
+              for (final f in fm.all)
+                PopupMenuItem(
+                  value: f.id,
+                  child: Text(f.displayName, style: TextStyle(fontFamily: f.family, fontSize: 18)),
                 ),
-                const Icon(Icons.arrow_drop_down),
-              ],
+            ],
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 110),
+                    child: Text(
+                      font.displayName,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontFamily: font.family),
+                    ),
+                  ),
+                  const Icon(Icons.arrow_drop_down),
+                ],
+              ),
             ),
           ),
-        ),
-        _iconBtn(Icons.remove, l.fontSize, () => c.update(it, () => it.fontSize = math.max(4, it.fontSize - 1))),
-        Text(it.fontSize.round().toString(), style: t.textTheme.labelLarge),
-        _iconBtn(Icons.add, l.fontSize, () => c.update(it, () => it.fontSize = math.min(200, it.fontSize + 1))),
-        _colorBtn(context, it.color, (col) => c.update(it, () => it.color = col)),
-        _iconBtn(Icons.format_bold, l.bold, () => c.update(it, () => it.bold = !it.bold), active: it.bold),
-        _iconBtn(
-          switch (it.align) {
-            TextAlignX.start => Icons.format_align_right,
-            TextAlignX.center => Icons.format_align_center,
-            TextAlignX.end => Icons.format_align_left,
-          },
-          switch (it.align) {
-            TextAlignX.start => l.alignStart,
-            TextAlignX.center => l.alignCenter,
-            TextAlignX.end => l.alignEnd,
-          },
-          () => c.update(it, () => it.align = TextAlignX.values[(it.align.index + 1) % 3]),
-        ),
-        _iconBtn(
-          switch (it.direction) {
-            TextDir.auto => Icons.swap_horiz,
-            TextDir.rtl => Icons.format_textdirection_r_to_l,
-            TextDir.ltr => Icons.format_textdirection_l_to_r,
-          },
-          '${l.textDirection}: ${switch (it.direction) {
-            TextDir.auto => l.dirAuto,
-            TextDir.rtl => l.dirRtl,
-            TextDir.ltr => l.dirLtr,
-          }}',
-          () => c.update(it, () => it.direction = TextDir.values[(it.direction.index + 1) % 3]),
-        ),
-        _iconBtn(Icons.edit_outlined, l.editText, () => onEditText(it)),
-      ]);
-    } else if (it is MarkupItem) {
-      children.add(
-        _colorBtn(context, it.color, (col) {
-          c.update(it, () => it.color = it.kind == MarkupKind.highlight ? col.withValues(alpha: 0.4) : col);
-        }),
-      );
-    } else if (it is InkItem) {
-      children.add(_colorBtn(context, it.color, (col) => c.update(it, () => it.color = col), allowAlpha: true));
-    } else if (it is NoteItem) {
-      children.add(_iconBtn(Icons.edit_outlined, l.editText, () => onEditNote(it)));
-      children.add(_colorBtn(context, it.color, (col) => c.update(it, () => it.color = col)));
+          _iconBtn(Icons.remove, l.fontSize, () => c.update(it, () => it.fontSize = math.max(4, it.fontSize - 1))),
+          Text(it.fontSize.round().toString(), style: t.textTheme.labelLarge),
+          _iconBtn(Icons.add, l.fontSize, () => c.update(it, () => it.fontSize = math.min(200, it.fontSize + 1))),
+          _colorBtn(context, it.color, (col) => c.update(it, () => it.color = col)),
+          _iconBtn(Icons.format_bold, l.bold, () => c.update(it, () => it.bold = !it.bold), active: it.bold),
+          _iconBtn(
+            switch (it.align) {
+              TextAlignX.start => Icons.format_align_right,
+              TextAlignX.center => Icons.format_align_center,
+              TextAlignX.end => Icons.format_align_left,
+            },
+            switch (it.align) {
+              TextAlignX.start => l.alignStart,
+              TextAlignX.center => l.alignCenter,
+              TextAlignX.end => l.alignEnd,
+            },
+            () => c.update(it, () => it.align = TextAlignX.values[(it.align.index + 1) % 3]),
+          ),
+          _iconBtn(
+            switch (it.direction) {
+              TextDir.auto => Icons.swap_horiz,
+              TextDir.rtl => Icons.format_textdirection_r_to_l,
+              TextDir.ltr => Icons.format_textdirection_l_to_r,
+            },
+            '${l.textDirection}: ${switch (it.direction) {
+              TextDir.auto => l.dirAuto,
+              TextDir.rtl => l.dirRtl,
+              TextDir.ltr => l.dirLtr,
+            }}',
+            () => c.update(it, () => it.direction = TextDir.values[(it.direction.index + 1) % 3]),
+          ),
+          _iconBtn(Icons.edit_outlined, l.editText, () => onEditText(it)),
+        ]);
+      case MarkupItem _:
+        children.add(
+          _colorBtn(context, it.color, (col) {
+            c.update(it, () => it.color = it.kind == MarkupKind.highlight ? col.withValues(alpha: 0.4) : col);
+          }),
+        );
+      case InkItem _:
+        children.addAll([
+          _colorBtn(
+            context,
+            it.color,
+            (col) => c.update(it, () => it.color = it.marker ? col.withValues(alpha: math.min(col.a, 0.6)) : col),
+            allowAlpha: true,
+          ),
+          _iconBtn(Icons.remove, l.strokeWidth, () => c.update(it, () => it.width = math.max(0.5, it.width - 0.5))),
+          Text(it.width.toStringAsFixed(1), style: t.textTheme.labelLarge),
+          _iconBtn(Icons.add, l.strokeWidth, () => c.update(it, () => it.width = math.min(40, it.width + 0.5))),
+        ]);
+      case ShapeItem _:
+        children.addAll([
+          _colorBtn(context, it.strokeColor, (col) => c.update(it, () => it.strokeColor = col), allowAlpha: true),
+          if (!it.isLinear) _fillBtn(context, it),
+          _iconBtn(
+            Icons.remove,
+            l.strokeWidth,
+            () => c.update(it, () => it.strokeWidth = math.max(0.5, it.strokeWidth - 0.5)),
+          ),
+          Text(it.strokeWidth.toStringAsFixed(1), style: t.textTheme.labelLarge),
+          _iconBtn(
+            Icons.add,
+            l.strokeWidth,
+            () => c.update(it, () => it.strokeWidth = math.min(30, it.strokeWidth + 0.5)),
+          ),
+          _iconBtn(Icons.line_style, l.dashed, () => c.update(it, () => it.dashed = !it.dashed), active: it.dashed),
+        ]);
+      case ImageItem _:
+        children.add(_iconBtn(Icons.crop_rotate, l.editImage, () => onEditImage(it)));
+      case NoteItem _:
+        children.add(_iconBtn(Icons.edit_outlined, l.editText, () => onEditNote(it)));
+        children.add(_colorBtn(context, it.color, (col) => c.update(it, () => it.color = col)));
     }
-    children.add(_iconBtn(Icons.delete_outline, l.actionDelete, () => c.remove(it.id), color: t.colorScheme.error));
+
+    children.addAll([
+      const SizedBox(height: 28, child: VerticalDivider(width: 12)),
+      _iconBtn(Icons.copy_all_outlined, l.duplicate, () => c.duplicate(it)),
+      _iconBtn(Icons.flip_to_front, l.bringToFront, () => c.reorderItem(it, toFront: true)),
+      _iconBtn(Icons.flip_to_back, l.sendToBack, () => c.reorderItem(it, toFront: false)),
+      if (c.layers.length > 1)
+        PopupMenuButton<String>(
+          tooltip: l.moveToLayer,
+          icon: const Icon(Icons.move_down),
+          onSelected: (id) => c.moveItemToLayer(it, id),
+          itemBuilder: (_) => [
+            for (final layer in c.layers.reversed)
+              PopupMenuItem(value: layer.id, enabled: layer.id != it.layerId && !layer.locked, child: Text(layer.name)),
+          ],
+        ),
+      _iconBtn(Icons.delete_outline, l.actionDelete, () => c.remove(it.id), color: t.colorScheme.error),
+    ]);
 
     return Material(
       elevation: 6,
@@ -841,6 +1130,36 @@ class _FloatingToolbar extends StatelessWidget {
         },
         icon: SwatchDot(color: allowAlpha ? color : color.withValues(alpha: 1), size: 22),
       );
+
+  Widget _fillBtn(BuildContext context, ShapeItem s) {
+    final l = AppLocalizations.of(context);
+    return PopupMenuButton<int>(
+      tooltip: l.fill,
+      onSelected: (v) async {
+        if (v == 0) {
+          c.update(s, () => s.fillColor = null);
+          return;
+        }
+        final col = await showColorPicker(
+          context,
+          s.fillColor ?? s.strokeColor.withValues(alpha: 0.3),
+          allowAlpha: true,
+          eyedropper: eyedropper,
+        );
+        if (col != null) c.update(s, () => s.fillColor = col);
+      },
+      itemBuilder: (_) => [
+        PopupMenuItem(value: 1, child: Text(l.chooseColor)),
+        PopupMenuItem(value: 0, child: Text(l.noFill)),
+      ],
+      child: Padding(
+        padding: const EdgeInsets.all(8),
+        child: s.fillColor == null
+            ? const Icon(Icons.format_color_reset_outlined)
+            : Icon(Icons.format_color_fill, color: s.fillColor!.withValues(alpha: 1)),
+      ),
+    );
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -857,11 +1176,13 @@ class _ToolStrip extends StatelessWidget {
       (EditorTool.select, Icons.near_me_outlined, l.toolSelect),
       (EditorTool.pan, Icons.pan_tool_outlined, l.toolPan),
       (EditorTool.text, Icons.text_fields, l.toolText),
+      (EditorTool.ink, Icons.draw_outlined, l.toolInk),
+      (EditorTool.marker, Icons.brush_outlined, l.toolMarker),
+      (EditorTool.shape, Icons.category_outlined, l.toolShape),
       (EditorTool.highlight, Icons.highlight, l.toolHighlight),
       (EditorTool.underline, Icons.format_underlined, l.toolUnderline),
       (EditorTool.strike, Icons.format_strikethrough, l.toolStrike),
       (EditorTool.note, Icons.sticky_note_2_outlined, l.toolNote),
-      (EditorTool.ink, Icons.draw_outlined, l.toolInk),
       (EditorTool.image, Icons.image_outlined, l.toolImage),
       (EditorTool.signature, Icons.gesture, l.toolSignature),
       (EditorTool.eraser, Icons.cleaning_services_outlined, l.toolEraser),
@@ -936,7 +1257,7 @@ class _LabeledTool extends StatelessWidget {
   }
 }
 
-/// Defaults for the active tool (color, size, thickness, font).
+/// Defaults for the active tool (color, size, thickness, font, shape).
 class _OptionsBar extends StatelessWidget {
   const _OptionsBar({required this.c, required this.eyedropper});
   final EditorController c;
@@ -963,7 +1284,7 @@ class _OptionsBar extends StatelessWidget {
               ],
               onChanged: (v) {
                 c.textFontId = v!;
-                c.touch();
+                c.refresh();
               },
             ),
             const SizedBox(width: 8),
@@ -975,7 +1296,7 @@ class _OptionsBar extends StatelessWidget {
                 max: 72,
                 onChanged: (v) {
                   c.textSize = v.roundToDouble();
-                  c.touch();
+                  c.refresh();
                 },
               ),
             ),
@@ -988,22 +1309,142 @@ class _OptionsBar extends StatelessWidget {
       case EditorTool.strike:
         content = _palette(c.lineColor, (col) => c.lineColor = col);
       case EditorTool.ink:
-        content = Row(
-          children: [
-            _swatch(context, c.inkColor, (col) => c.inkColor = col, allowAlpha: true),
-            const SizedBox(width: 8),
-            Text(l.strokeWidth),
-            Expanded(
-              child: Slider(
-                value: c.inkWidth,
-                min: 0.5,
-                max: 12,
-                onChanged: (v) {
-                  c.inkWidth = v;
-                  c.touch();
+        content = _widthRow(
+          context,
+          l.strokeWidth,
+          _swatch(context, c.inkColor, (col) => c.inkColor = col, allowAlpha: true),
+          c.inkWidth,
+          0.5,
+          12,
+          (v) => c.inkWidth = v,
+        );
+      case EditorTool.marker:
+        content = _widthRow(
+          context,
+          l.strokeWidth,
+          _swatch(context, c.markerColor, (col) => c.markerColor = col.withValues(alpha: 1)),
+          c.markerWidth,
+          4,
+          36,
+          (v) => c.markerWidth = v,
+        );
+      case EditorTool.shape:
+        content = SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              SegmentedButton<ShapeKind>(
+                showSelectedIcon: false,
+                style: const ButtonStyle(visualDensity: VisualDensity.compact),
+                segments: [
+                  ButtonSegment(value: ShapeKind.rectangle, icon: const Icon(Icons.crop_square), tooltip: l.shapeRect),
+                  ButtonSegment(
+                    value: ShapeKind.ellipse,
+                    icon: const Icon(Icons.circle_outlined),
+                    tooltip: l.shapeEllipse,
+                  ),
+                  ButtonSegment(value: ShapeKind.line, icon: const Icon(Icons.horizontal_rule), tooltip: l.shapeLine),
+                  ButtonSegment(value: ShapeKind.arrow, icon: const Icon(Icons.arrow_right_alt), tooltip: l.shapeArrow),
+                ],
+                selected: {c.shapeKind},
+                onSelectionChanged: (s) {
+                  c.shapeKind = s.first;
+                  c.refresh();
                 },
               ),
+              const SizedBox(width: 8),
+              Tooltip(
+                message: l.lineColor,
+                child: _swatch(context, c.shapeStroke, (col) => c.shapeStroke = col, allowAlpha: true),
+              ),
+              const SizedBox(width: 6),
+              Tooltip(
+                message: l.fill,
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: () async {
+                    final col = await showColorPicker(
+                      context,
+                      c.shapeFill ?? c.shapeStroke.withValues(alpha: 0.3),
+                      allowAlpha: true,
+                      eyedropper: eyedropper,
+                    );
+                    if (col != null) {
+                      c.shapeFill = col;
+                      c.refresh();
+                    }
+                  },
+                  child: c.shapeFill == null
+                      ? const Padding(padding: EdgeInsets.all(4), child: Icon(Icons.format_color_fill))
+                      : SwatchDot(color: c.shapeFill!, size: 30),
+                ),
+              ),
+              if (c.shapeFill != null)
+                IconButton(
+                  tooltip: l.noFill,
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(Icons.format_color_reset_outlined),
+                  onPressed: () {
+                    c.shapeFill = null;
+                    c.refresh();
+                  },
+                ),
+              IconButton(
+                tooltip: l.dashed,
+                isSelected: c.shapeDashed,
+                icon: const Icon(Icons.line_style),
+                onPressed: () {
+                  c.shapeDashed = !c.shapeDashed;
+                  c.refresh();
+                },
+              ),
+              SizedBox(
+                width: 150,
+                child: Slider(
+                  value: c.shapeWidth,
+                  min: 0.5,
+                  max: 12,
+                  label: c.shapeWidth.toStringAsFixed(1),
+                  onChanged: (v) {
+                    c.shapeWidth = v;
+                    c.refresh();
+                  },
+                ),
+              ),
+            ],
+          ),
+        );
+      case EditorTool.eraser:
+        content = Row(
+          children: [
+            SegmentedButton<EraserMode>(
+              showSelectedIcon: false,
+              style: const ButtonStyle(visualDensity: VisualDensity.compact),
+              segments: [
+                ButtonSegment(value: EraserMode.object, label: Text(l.eraserObject)),
+                ButtonSegment(value: EraserMode.partial, label: Text(l.eraserPartial)),
+              ],
+              selected: {c.eraserMode},
+              onSelectionChanged: (s) {
+                c.eraserMode = s.first;
+                c.refresh();
+              },
             ),
+            if (c.eraserMode == EraserMode.partial) ...[
+              const SizedBox(width: 8),
+              Text(l.eraserSize),
+              Expanded(
+                child: Slider(
+                  value: c.eraserRadius,
+                  min: 2,
+                  max: 40,
+                  onChanged: (v) {
+                    c.eraserRadius = v;
+                    c.refresh();
+                  },
+                ),
+              ),
+            ],
           ],
         );
       default:
@@ -1016,6 +1457,33 @@ class _OptionsBar extends StatelessWidget {
     );
   }
 
+  Widget _widthRow(
+    BuildContext context,
+    String label,
+    Widget swatch,
+    double value,
+    double min,
+    double max,
+    void Function(double) set,
+  ) => Row(
+    children: [
+      swatch,
+      const SizedBox(width: 8),
+      Text(label),
+      Expanded(
+        child: Slider(
+          value: value.clamp(min, max),
+          min: min,
+          max: max,
+          onChanged: (v) {
+            set(v);
+            c.refresh();
+          },
+        ),
+      ),
+    ],
+  );
+
   Widget _palette(Color selected, void Function(Color) set) => SizedBox(
     height: 40,
     child: SingleChildScrollView(
@@ -1026,7 +1494,7 @@ class _OptionsBar extends StatelessWidget {
           eyedropper: eyedropper,
           onSelected: (col) {
             set(col);
-            c.touch();
+            c.refresh();
           },
         ),
       ),
@@ -1039,7 +1507,7 @@ class _OptionsBar extends StatelessWidget {
       final col = await showColorPicker(context, color, allowAlpha: allowAlpha, eyedropper: eyedropper);
       if (col != null) {
         set(col);
-        c.touch();
+        c.refresh();
       }
     },
     child: SwatchDot(color: color, size: 30),
@@ -1047,21 +1515,48 @@ class _OptionsBar extends StatelessWidget {
 }
 
 class _PageNav extends StatelessWidget {
-  const _PageNav({required this.c});
+  const _PageNav({required this.c, required this.onLayers});
   final EditorController c;
+  final VoidCallback onLayers;
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final layer = c.activeLayer;
     return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
       children: [
+        Expanded(
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Padding(
+              padding: const EdgeInsetsDirectional.only(start: 8),
+              child: ActionChip(
+                visualDensity: VisualDensity.compact,
+                avatar: Icon(
+                  layer.locked
+                      ? Icons.lock_outline
+                      : layer.visible
+                      ? Icons.layers_outlined
+                      : Icons.visibility_off_outlined,
+                  size: 18,
+                ),
+                tooltip: l.activeLayer,
+                label: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 110),
+                  child: Text(layer.name, overflow: TextOverflow.ellipsis),
+                ),
+                onPressed: onLayers,
+              ),
+            ),
+          ),
+        ),
         IconButton(onPressed: c.page > 1 ? () => c.setPage(c.page - 1) : null, icon: const Icon(Icons.navigate_before)),
         Text(l.pageOf(c.page, c.pageCount)),
         IconButton(
           onPressed: c.page < c.pageCount ? () => c.setPage(c.page + 1) : null,
           icon: const Icon(Icons.navigate_next),
         ),
+        const Expanded(child: SizedBox()),
       ],
     );
   }

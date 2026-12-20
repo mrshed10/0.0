@@ -350,5 +350,75 @@
   "deleteBlock": "Delete block",
   "smaller": "Smaller",
   "larger": "Larger",
-  "printLayout": "Print layout (A4)"
+  "printLayout": "Print layout (A4)",
+  "layers": "Layers",
+  "addLayer": "Add layer",
+  "layerDefaultName": "Layer",
+  "renameLayer": "Rename layer",
+  "mergeDown": "Merge down",
+  "deleteLayer": "Delete layer",
+  "deleteLayerConfirm": "Delete this layer and everything on it?",
+  "showLayer": "Show",
+  "hideLayer": "Hide",
+  "lockLayer": "Lock",
+  "unlockLayer": "Unlock",
+  "layerLocked": "The active layer is locked or hidden",
+  "moveToLayer": "Move to layer",
+  "activeLayer": "Active layer",
+  "layersHint": "Edits stay separate from the PDF until you save. Drag to reorder layers.",
+  "editsRestored": "Your previous edits were restored",
+  "discardEdits": "Discard all edits",
+  "discardEditsConfirm": "Remove all layers and edits for this file? The PDF itself is not changed.",
+  "keepEditable": "Edits stay saved and editable",
+  "toolMarker": "Marker",
+  "toolShape": "Shapes",
+  "shapeRect": "Rectangle",
+  "shapeEllipse": "Ellipse",
+  "shapeLine": "Line",
+  "shapeArrow": "Arrow",
+  "fill": "Fill",
+  "noFill": "No fill",
+  "lineColor": "Line color",
+  "dashed": "Dashed",
+  "eraserObject": "Whole object",
+  "eraserPartial": "Partial",
+  "eraserSize": "Size",
+  "bringToFront": "Bring to front",
+  "sendToBack": "Send to back",
+  "editImage": "Edit image",
+  "crop": "Crop",
+  "perspective": "Perspective",
+  "filter": "Filter",
+  "filterOriginal": "Original",
+  "filterGray": "Grayscale",
+  "filterDocument": "Document",
+  "aspectFree": "Free",
+  "reset": "Reset",
+  "perspectiveHint": "Drag the four corners onto the edges of the document",
+  "cropHint": "Drag the corners or edges to crop",
+  "insertBlankPage": "Insert blank page",
+  "addPagesFromFile": "Add pages from a file",
+  "cropPage": "Crop page",
+  "removeCrop": "Remove crop",
+  "applyToSelected": "Apply to all selected pages",
+  "organizeHint2": "Tap to select. Long-press and drag to move; selected pages move together.",
+  "selectedCount": "{count} selected",
+  "blankPage": "Blank page",
+  "clearSelection": "Clear selection",
+  "moreActions": "More",
+  "@selectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "itemsCount": "{count, plural, =0{Empty} =1{1 item} other{{count} items}}",
+  "@itemsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

@@ -14,6 +14,7 @@ import '../../core/fonts/font_manager.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../shared/color_palette.dart';
 import '../../shared/dialogs.dart';
+import '../../shared/image_edit/image_edit_screen.dart';
 import 'doc_preview_screen.dart';
 import 'page_setup_sheet.dart';
 import 'rich_text_controller.dart';
@@ -249,6 +250,20 @@ class _DocEditorScreenState extends State<DocEditorScreen> {
     if (x == null) return;
     final path = await _repo.copyAsset(x.path);
     _insertAfterActive(DocBlock(id: _repo.newId(), type: BlockType.image, imagePath: path, align: BlockAlign.center));
+  }
+
+  /// Crop / straighten an image block; the edited copy replaces it.
+  Future<void> _editImageBlock(DocBlock b) async {
+    final old = b.imagePath;
+    if (old == null) return;
+    final edited = await editImage(context, old);
+    if (edited == null || edited == old || !mounted) return;
+    final path = await _repo.copyAsset(edited);
+    setState(() => b.imagePath = path);
+    _changed();
+    try {
+      await File(old).delete();
+    } catch (_) {}
   }
 
   void _moveActive(int delta) {
@@ -757,6 +772,7 @@ class _FormatBar extends StatelessWidget {
       }
       if (b.type == BlockType.image) {
         children.addAll([
+          btn(Icons.crop_rotate, l.editImage, () => s._editImageBlock(b)),
           btn(Icons.photo_size_select_small, l.smaller, () {
             b.imageWidth = math.max(0.15, b.imageWidth - 0.1);
             s._changed();

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/pdf/pdf_stamp_service.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../../shared/dialogs.dart';
+import '../../../shared/image_edit/image_edit_screen.dart';
 import '../tool_widgets.dart';
 
 class ImagesToPdfScreen extends StatefulWidget {
@@ -29,7 +30,15 @@ class _ImagesToPdfScreenState extends State<ImagesToPdfScreen> {
 
   Future<void> _camera() async {
     final f = await ImagePicker().pickImage(source: ImageSource.camera, imageQuality: 92, maxWidth: 3000);
-    if (f != null) setState(() => _images.add(f.path));
+    if (f == null || !mounted) return;
+    // Photos of paper usually need straightening: open the 4-corner tool.
+    final edited = await editImage(context, f.path, mode: ImageEditMode.perspective);
+    setState(() => _images.add(edited ?? f.path));
+  }
+
+  Future<void> _edit(int i) async {
+    final edited = await editImage(context, _images[i]);
+    if (edited != null && mounted) setState(() => _images[i] = edited);
   }
 
   Future<void> _run() async {
@@ -85,6 +94,17 @@ class _ImagesToPdfScreenState extends State<ImagesToPdfScreen> {
                             height: 150,
                             fit: BoxFit.cover,
                             cacheWidth: 240,
+                          ),
+                        ),
+                        PositionedDirectional(
+                          bottom: 0,
+                          end: 0,
+                          child: IconButton.filledTonal(
+                            iconSize: 16,
+                            visualDensity: VisualDensity.compact,
+                            tooltip: l.editImage,
+                            onPressed: () => _edit(i),
+                            icon: const Icon(Icons.crop_rotate),
                           ),
                         ),
                         PositionedDirectional(

@@ -113,8 +113,14 @@ class PdfStampService {
 
   // ---------------------------------------------------------------- editor
 
-  /// Flattens editor [items] into the document and returns the new bytes.
-  static Future<Uint8List> applyOverlays(PdfInput input, List<OverlayItem> items) async {
+  /// Flattens editor [items] (already in paint order, hidden layers
+  /// removed) into the document and returns the new bytes. [opacity] gives
+  /// the opacity of each item's layer (missing = 1).
+  static Future<Uint8List> applyOverlays(
+    PdfInput input,
+    List<OverlayItem> items, {
+    Map<String, double> opacity = const {},
+  }) async {
     final doc = load(input);
     final session = StampSession();
     final engine = await ArabicTextService.instance.engine();
@@ -132,7 +138,7 @@ class PdfStampService {
         final page = doc.pages[entry.key - 1];
         final geo = PageGeometry(page);
         for (final item in entry.value) {
-          await _drawItem(geo, item, engine, session);
+          await _drawItem(geo, item, engine, session, (opacity[item.layerId] ?? 1).clamp(0.0, 1.0));
         }
       }
       return _save(doc);
@@ -142,7 +148,34 @@ class PdfStampService {
     }
   }
 
-  static Future<void> _drawItem(PageGeometry geo, OverlayItem item, TextEngine engine, StampSession session) async {
+  static sf.PdfPen _pen(Color c, double width, {bool round = true, bool dashed = false}) {
+    final pen = sf.PdfPen(toPdfColor(c.withValues(alpha: 1)), width: width);
+    if (round) {
+      pen
+        ..lineCap = sf.PdfLineCap.round
+        ..lineJoin = sf.PdfLineJoin.round;
+    }
+    if (dashed) {
+      pen
+        ..dashStyle = sf.PdfDashStyle.custom
+        ..dashPattern = [3, 2.5];
+    }
+    return pen;
+  }
+
+  static Future<void> _drawItem(
+    PageGeometry geo,
+    OverlayItem item,
+    TextEngine engine,
+    StampSession session,
+    double layerAlpha,
+  ) async {
+    if (layerAlpha <= 0) return;
+    void alpha(sf.PdfGraphics g, double a, {sf.PdfBlendMode mode = sf.PdfBlendMode.normal}) {
+      final v = (a * layerAlpha).clamp(0.0, 1.0);
+      if (v < 1 || mode != sf.PdfBlendMode.normal) g.setTransparency(v, mode: mode);
+    }
+
     switch (item) {
       case TextItem t:
         if (t.text.trim().isEmpty) return;
@@ -156,24 +189,25 @@ class PdfStampService {
           bold: t.bold,
           width: t.width,
         );
-        await geo.drawInDisplaySpace((g) => engine.draw(g, spec, t.position, session));
+        await geo.drawInDisplaySpace((g) {
+          alpha(g, 1);
+          return engine.draw(g, spec, t.position, session);
+        });
       case MarkupItem m:
         await geo.drawInDisplaySpace((g) async {
           final color = toPdfColor(m.color.withValues(alpha: 1));
           switch (m.kind) {
             case MarkupKind.highlight:
-              g.setTransparency(m.color.a.clamp(0.15, 0.6), mode: sf.PdfBlendMode.multiply);
+              alpha(g, m.color.a.clamp(0.15, 0.6), mode: sf.PdfBlendMode.multiply);
               g.drawRectangle(brush: sf.PdfSolidBrush(color), bounds: m.rect);
             case MarkupKind.underline:
-              g.drawLine(
-                sf.PdfPen(color, width: math.max(1.0, m.rect.height * 0.08)),
-                m.rect.bottomLeft,
-                m.rect.bottomRight,
-              );
+              alpha(g, m.color.a);
+              g.drawLine(_pen(m.color, math.max(1.0, m.rect.height * 0.08)), m.rect.bottomLeft, m.rect.bottomRight);
             case MarkupKind.strike:
+              alpha(g, m.color.a);
               final y = m.rect.center.dy;
               g.drawLine(
-                sf.PdfPen(color, width: math.max(1.0, m.rect.height * 0.08)),
+                _pen(m.color, math.max(1.0, m.rect.height * 0.08)),
                 Offset(m.rect.left, y),
                 Offset(m.rect.right, y),
               );
@@ -182,19 +216,59 @@ class PdfStampService {
       case InkItem ink:
         if (ink.points.length < 2) return;
         await geo.drawInDisplaySpace((g) async {
-          final pen = sf.PdfPen(toPdfColor(ink.color.withValues(alpha: 1)), width: ink.width)
-            ..lineCap = sf.PdfLineCap.round
-            ..lineJoin = sf.PdfLineJoin.round;
-          if (ink.color.a < 1) g.setTransparency(ink.color.a);
+          final pen = _pen(ink.color, ink.width, round: !ink.marker);
+          if (ink.marker) {
+            pen.lineJoin = sf.PdfLineJoin.round;
+            alpha(g, ink.color.a, mode: sf.PdfBlendMode.multiply);
+          } else {
+            alpha(g, ink.color.a);
+          }
           final path = sf.PdfPath();
           for (var i = 1; i < ink.points.length; i++) {
             path.addLine(ink.points[i - 1], ink.points[i]);
           }
           g.drawPath(path, pen: pen);
         });
+      case ShapeItem s:
+        await geo.drawInDisplaySpace((g) async {
+          final r = s.rect;
+          if (s.fillColor != null && !s.isLinear && s.fillColor!.a > 0) {
+            final st = g.save();
+            alpha(g, s.fillColor!.a);
+            final brush = sf.PdfSolidBrush(toPdfColor(s.fillColor!.withValues(alpha: 1)));
+            if (s.shape == ShapeKind.ellipse) {
+              g.drawEllipse(r, brush: brush);
+            } else {
+              g.drawRectangle(bounds: r, brush: brush);
+            }
+            g.restore(st);
+          }
+          if (s.strokeWidth <= 0 || s.strokeColor.a == 0) return;
+          alpha(g, s.strokeColor.a);
+          final pen = _pen(s.strokeColor, s.strokeWidth, dashed: s.dashed, round: !s.dashed);
+          switch (s.shape) {
+            case ShapeKind.rectangle:
+              g.drawRectangle(bounds: r, pen: pen);
+            case ShapeKind.ellipse:
+              g.drawEllipse(r, pen: pen);
+            case ShapeKind.line:
+              g.drawLine(pen, s.start, s.end);
+            case ShapeKind.arrow:
+              final (a, b) = s.arrowHead();
+              final d = s.end - s.start;
+              final len = d.distance;
+              // Stop the shaft inside the head so the tip stays sharp.
+              final shaftEnd = len == 0 ? s.end : s.end - d / len * math.min(s.arrowHeadSize * 0.5, len * 0.3);
+              g.drawLine(pen, s.start, shaftEnd);
+              g.drawPolygon([s.end, a, b], brush: sf.PdfSolidBrush(toPdfColor(s.strokeColor.withValues(alpha: 1))));
+          }
+        });
       case ImageItem im:
         final bytes = await _imageBytesForPdf(await File(im.imagePath).readAsBytes());
-        await geo.drawInDisplaySpace((g) async => g.drawImage(sf.PdfBitmap(bytes), im.rect));
+        await geo.drawInDisplaySpace((g) async {
+          alpha(g, 1);
+          g.drawImage(sf.PdfBitmap(bytes), im.rect);
+        });
       case NoteItem n:
         // Notes become real PDF comments (sticky notes) readable in any viewer.
         final r = geo.rectToUnrotated(n.bounds);

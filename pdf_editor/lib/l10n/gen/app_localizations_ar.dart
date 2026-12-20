@@ -34,8 +34,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get libraryEmptyTitle => 'مكتبتك فارغة';
 
   @override
-  String get libraryEmptyBody =>
-      'افتح ملف PDF للبدء. ستظهر الملفات التي تفتحها هنا مع غلافها.';
+  String get libraryEmptyBody => 'افتح ملف PDF للبدء. ستظهر الملفات التي تفتحها هنا مع غلافها.';
 
   @override
   String get searchFiles => 'ابحث في الملفات';
@@ -220,8 +219,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get toolPageNumbers => 'ترقيم الصفحات';
 
   @override
-  String get toolPageNumbersDesc =>
-      'إضافة أرقام مع التحكم بالمكان والحجم والخط';
+  String get toolPageNumbersDesc => 'إضافة أرقام مع التحكم بالمكان والحجم والخط';
 
   @override
   String get toolWatermark => 'علامة مائية';
@@ -608,12 +606,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get fontsPreview => 'بسم الله الرحمن الرحيم — Hello 123';
 
   @override
-  String get fontsLicenseNote =>
-      'تأكد من امتلاكك حق استخدام وتضمين أي خط تستورده.';
+  String get fontsLicenseNote => 'تأكد من امتلاكك حق استخدام وتضمين أي خط تستورده.';
 
   @override
-  String get fontsOtfNote =>
-      'خطوط OTF تعمل عبر المحرك الأصلي؛ يُنصح بـ TTF لأفضل توافق.';
+  String get fontsOtfNote => 'خطوط OTF تعمل عبر المحرك الأصلي؛ يُنصح بـ TTF لأفضل توافق.';
 
   @override
   String get settingsLanguage => 'اللغة';
@@ -664,8 +660,7 @@ class AppLocalizationsAr extends AppLocalizations {
       'أداة PDF احترافية تعمل دون إنترنت ومصمّمة للعربية: حروف متصلة سليمة، واتجاه صحيح من اليمين لليسار، وخطوط مضمّنة في كل ملف تصدّره.';
 
   @override
-  String get aboutPrivacy =>
-      'الخصوصية: ملفاتك لا تغادر جهازك. لا حسابات ولا تتبّع.';
+  String get aboutPrivacy => 'الخصوصية: ملفاتك لا تغادر جهازك. لا حسابات ولا تتبّع.';
 
   @override
   String get aboutLicenses => 'تراخيص المكونات مفتوحة المصدر';
@@ -704,8 +699,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get saveColor => 'حفظ';
 
   @override
-  String get savedColorsEmpty =>
-      'احفظ الألوان التي تستخدمها كثيراً. اضغط مطولاً على لون محفوظ لحذفه.';
+  String get savedColorsEmpty => 'احفظ الألوان التي تستخدمها كثيراً. اضغط مطولاً على لون محفوظ لحذفه.';
 
   @override
   String get customColor => 'لون مخصّص';
@@ -717,8 +711,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get toolCreateDocument => 'إنشاء مستند';
 
   @override
-  String get toolCreateDocumentDesc =>
-      'اكتب مستنداً بمقاس A4 بالعربية أو الإنجليزية وصدّره PDF';
+  String get toolCreateDocumentDesc => 'اكتب مستنداً بمقاس A4 بالعربية أو الإنجليزية وصدّره PDF';
 
   @override
   String get newDocument => 'مستند جديد';
@@ -727,8 +720,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get untitledDocument => 'مستند بلا عنوان';
 
   @override
-  String get documentsEmpty =>
-      'لا توجد مستندات بعد. أنشئ مستنداً لكتابة خطاب أو تقرير أو سيرة ذاتية وتصديره PDF.';
+  String get documentsEmpty => 'لا توجد مستندات بعد. أنشئ مستنداً لكتابة خطاب أو تقرير أو سيرة ذاتية وتصديره PDF.';
 
   @override
   String get deleteDocumentConfirm => 'حذف هذا المستند؟';
@@ -843,4 +835,185 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get printLayout => 'تخطيط الطباعة (A4)';
+
+  @override
+  String get layers => 'الطبقات';
+
+  @override
+  String get addLayer => 'إضافة طبقة';
+
+  @override
+  String get layerDefaultName => 'طبقة';
+
+  @override
+  String get renameLayer => 'إعادة تسمية الطبقة';
+
+  @override
+  String get mergeDown => 'دمج مع الطبقة السفلى';
+
+  @override
+  String get deleteLayer => 'حذف الطبقة';
+
+  @override
+  String get deleteLayerConfirm => 'هل تريد حذف هذه الطبقة وكل ما عليها؟';
+
+  @override
+  String get showLayer => 'إظهار';
+
+  @override
+  String get hideLayer => 'إخفاء';
+
+  @override
+  String get lockLayer => 'قفل';
+
+  @override
+  String get unlockLayer => 'إلغاء القفل';
+
+  @override
+  String get layerLocked => 'الطبقة النشطة مقفلة أو مخفية';
+
+  @override
+  String get moveToLayer => 'نقل إلى طبقة';
+
+  @override
+  String get activeLayer => 'الطبقة النشطة';
+
+  @override
+  String get layersHint => 'تبقى التعديلات منفصلة عن ملف PDF حتى تحفظ. اسحب لإعادة ترتيب الطبقات.';
+
+  @override
+  String get editsRestored => 'تمت استعادة تعديلاتك السابقة';
+
+  @override
+  String get discardEdits => 'تجاهل كل التعديلات';
+
+  @override
+  String get discardEditsConfirm => 'هل تريد حذف كل الطبقات والتعديلات لهذا الملف؟ لن يتغير ملف PDF نفسه.';
+
+  @override
+  String get keepEditable => 'تبقى التعديلات محفوظة وقابلة للتحرير';
+
+  @override
+  String get toolMarker => 'قلم ماركر';
+
+  @override
+  String get toolShape => 'أشكال';
+
+  @override
+  String get shapeRect => 'مستطيل';
+
+  @override
+  String get shapeEllipse => 'شكل بيضاوي';
+
+  @override
+  String get shapeLine => 'خط';
+
+  @override
+  String get shapeArrow => 'سهم';
+
+  @override
+  String get fill => 'التعبئة';
+
+  @override
+  String get noFill => 'بلا تعبئة';
+
+  @override
+  String get lineColor => 'لون الخط';
+
+  @override
+  String get dashed => 'متقطع';
+
+  @override
+  String get eraserObject => 'العنصر كاملاً';
+
+  @override
+  String get eraserPartial => 'جزئي';
+
+  @override
+  String get eraserSize => 'الحجم';
+
+  @override
+  String get bringToFront => 'إحضار إلى الأمام';
+
+  @override
+  String get sendToBack => 'إرسال إلى الخلف';
+
+  @override
+  String get editImage => 'تعديل الصورة';
+
+  @override
+  String get crop => 'قص';
+
+  @override
+  String get perspective => 'المنظور';
+
+  @override
+  String get filter => 'الفلتر';
+
+  @override
+  String get filterOriginal => 'الأصلية';
+
+  @override
+  String get filterGray => 'تدرج رمادي';
+
+  @override
+  String get filterDocument => 'مستند';
+
+  @override
+  String get aspectFree => 'حر';
+
+  @override
+  String get reset => 'إعادة ضبط';
+
+  @override
+  String get perspectiveHint => 'اسحب الزوايا الأربع إلى حواف المستند';
+
+  @override
+  String get cropHint => 'اسحب الزوايا أو الحواف للقص';
+
+  @override
+  String get insertBlankPage => 'إدراج صفحة فارغة';
+
+  @override
+  String get addPagesFromFile => 'إضافة صفحات من ملف';
+
+  @override
+  String get cropPage => 'قص الصفحة';
+
+  @override
+  String get removeCrop => 'إزالة القص';
+
+  @override
+  String get applyToSelected => 'تطبيق على كل الصفحات المحددة';
+
+  @override
+  String get organizeHint2 => 'اضغط للتحديد. اضغط مطولاً واسحب للنقل؛ الصفحات المحددة تنتقل معاً.';
+
+  @override
+  String selectedCount(int count) {
+    return '$count محددة';
+  }
+
+  @override
+  String get blankPage => 'صفحة فارغة';
+
+  @override
+  String get clearSelection => 'إلغاء التحديد';
+
+  @override
+  String get moreActions => 'المزيد';
+
+  @override
+  String itemsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count عنصر',
+      few: '$count عناصر',
+      two: 'عنصران',
+      one: 'عنصر واحد',
+      zero: 'فارغة',
+    );
+    return '$_temp0';
+  }
 }

@@ -34,8 +34,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get libraryEmptyTitle => 'Your library is empty';
 
   @override
-  String get libraryEmptyBody =>
-      'Open a PDF to get started. Files you open appear here with their cover.';
+  String get libraryEmptyBody => 'Open a PDF to get started. Files you open appear here with their cover.';
 
   @override
   String get searchFiles => 'Search files';
@@ -607,12 +606,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fontsPreview => 'بسم الله الرحمن الرحيم — Hello 123';
 
   @override
-  String get fontsLicenseNote =>
-      'Make sure you have the right to use and embed any font you import.';
+  String get fontsLicenseNote => 'Make sure you have the right to use and embed any font you import.';
 
   @override
-  String get fontsOtfNote =>
-      'OTF fonts use the native engine; TTF is recommended for best compatibility.';
+  String get fontsOtfNote => 'OTF fonts use the native engine; TTF is recommended for best compatibility.';
 
   @override
   String get settingsLanguage => 'Language';
@@ -663,8 +660,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'A professional, offline PDF toolkit built for Arabic: correct letter shaping, right-to-left text and embedded fonts in every file you export.';
 
   @override
-  String get aboutPrivacy =>
-      'Privacy: your files never leave your device. No accounts, no tracking.';
+  String get aboutPrivacy => 'Privacy: your files never leave your device. No accounts, no tracking.';
 
   @override
   String get aboutLicenses => 'Open-source licenses';
@@ -703,8 +699,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get saveColor => 'Save';
 
   @override
-  String get savedColorsEmpty =>
-      'Save colors you use often. Long-press a saved color to remove it.';
+  String get savedColorsEmpty => 'Save colors you use often. Long-press a saved color to remove it.';
 
   @override
   String get customColor => 'Custom color';
@@ -716,8 +711,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get toolCreateDocument => 'Create a document';
 
   @override
-  String get toolCreateDocumentDesc =>
-      'Write an A4 document in Arabic or English and export it as PDF';
+  String get toolCreateDocumentDesc => 'Write an A4 document in Arabic or English and export it as PDF';
 
   @override
   String get newDocument => 'New document';
@@ -726,8 +720,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get untitledDocument => 'Untitled document';
 
   @override
-  String get documentsEmpty =>
-      'No documents yet. Create one to write a letter, report or CV and export it as a PDF.';
+  String get documentsEmpty => 'No documents yet. Create one to write a letter, report or CV and export it as a PDF.';
 
   @override
   String get deleteDocumentConfirm => 'Delete this document?';
@@ -842,4 +835,183 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get printLayout => 'Print layout (A4)';
+
+  @override
+  String get layers => 'Layers';
+
+  @override
+  String get addLayer => 'Add layer';
+
+  @override
+  String get layerDefaultName => 'Layer';
+
+  @override
+  String get renameLayer => 'Rename layer';
+
+  @override
+  String get mergeDown => 'Merge down';
+
+  @override
+  String get deleteLayer => 'Delete layer';
+
+  @override
+  String get deleteLayerConfirm => 'Delete this layer and everything on it?';
+
+  @override
+  String get showLayer => 'Show';
+
+  @override
+  String get hideLayer => 'Hide';
+
+  @override
+  String get lockLayer => 'Lock';
+
+  @override
+  String get unlockLayer => 'Unlock';
+
+  @override
+  String get layerLocked => 'The active layer is locked or hidden';
+
+  @override
+  String get moveToLayer => 'Move to layer';
+
+  @override
+  String get activeLayer => 'Active layer';
+
+  @override
+  String get layersHint => 'Edits stay separate from the PDF until you save. Drag to reorder layers.';
+
+  @override
+  String get editsRestored => 'Your previous edits were restored';
+
+  @override
+  String get discardEdits => 'Discard all edits';
+
+  @override
+  String get discardEditsConfirm => 'Remove all layers and edits for this file? The PDF itself is not changed.';
+
+  @override
+  String get keepEditable => 'Edits stay saved and editable';
+
+  @override
+  String get toolMarker => 'Marker';
+
+  @override
+  String get toolShape => 'Shapes';
+
+  @override
+  String get shapeRect => 'Rectangle';
+
+  @override
+  String get shapeEllipse => 'Ellipse';
+
+  @override
+  String get shapeLine => 'Line';
+
+  @override
+  String get shapeArrow => 'Arrow';
+
+  @override
+  String get fill => 'Fill';
+
+  @override
+  String get noFill => 'No fill';
+
+  @override
+  String get lineColor => 'Line color';
+
+  @override
+  String get dashed => 'Dashed';
+
+  @override
+  String get eraserObject => 'Whole object';
+
+  @override
+  String get eraserPartial => 'Partial';
+
+  @override
+  String get eraserSize => 'Size';
+
+  @override
+  String get bringToFront => 'Bring to front';
+
+  @override
+  String get sendToBack => 'Send to back';
+
+  @override
+  String get editImage => 'Edit image';
+
+  @override
+  String get crop => 'Crop';
+
+  @override
+  String get perspective => 'Perspective';
+
+  @override
+  String get filter => 'Filter';
+
+  @override
+  String get filterOriginal => 'Original';
+
+  @override
+  String get filterGray => 'Grayscale';
+
+  @override
+  String get filterDocument => 'Document';
+
+  @override
+  String get aspectFree => 'Free';
+
+  @override
+  String get reset => 'Reset';
+
+  @override
+  String get perspectiveHint => 'Drag the four corners onto the edges of the document';
+
+  @override
+  String get cropHint => 'Drag the corners or edges to crop';
+
+  @override
+  String get insertBlankPage => 'Insert blank page';
+
+  @override
+  String get addPagesFromFile => 'Add pages from a file';
+
+  @override
+  String get cropPage => 'Crop page';
+
+  @override
+  String get removeCrop => 'Remove crop';
+
+  @override
+  String get applyToSelected => 'Apply to all selected pages';
+
+  @override
+  String get organizeHint2 => 'Tap to select. Long-press and drag to move; selected pages move together.';
+
+  @override
+  String selectedCount(int count) {
+    return '$count selected';
+  }
+
+  @override
+  String get blankPage => 'Blank page';
+
+  @override
+  String get clearSelection => 'Clear selection';
+
+  @override
+  String get moreActions => 'More';
+
+  @override
+  String itemsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items',
+      one: '1 item',
+      zero: 'Empty',
+    );
+    return '$_temp0';
+  }
 }

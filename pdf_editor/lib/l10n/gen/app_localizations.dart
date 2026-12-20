@@ -62,8 +62,7 @@ import 'app_localizations_en.dart';
 /// be consistent with the languages listed in the AppLocalizations.supportedLocales
 /// property.
 abstract class AppLocalizations {
-  AppLocalizations(String locale)
-    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+  AppLocalizations(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -71,8 +70,7 @@ abstract class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
   }
 
-  static const LocalizationsDelegate<AppLocalizations> delegate =
-      _AppLocalizationsDelegate();
+  static const LocalizationsDelegate<AppLocalizations> delegate = _AppLocalizationsDelegate();
 
   /// A list of this localizations delegate along with the default localizations
   /// delegates.
@@ -83,17 +81,13 @@ abstract class AppLocalizations {
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
   /// of delegates is preferred or required.
-  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
-      <LocalizationsDelegate<dynamic>>[
-        delegate,
-        ...GlobalMaterialLocalizations.delegates,
-      ];
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
+    delegate,
+    ...GlobalMaterialLocalizations.delegates,
+  ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[
-    Locale('ar'),
-    Locale('en'),
-  ];
+  static const List<Locale> supportedLocales = <Locale>[Locale('ar'), Locale('en')];
 
   /// No description provided for @appTitle.
   ///
@@ -1702,10 +1696,345 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Print layout (A4)'**
   String get printLayout;
+
+  /// No description provided for @layers.
+  ///
+  /// In en, this message translates to:
+  /// **'Layers'**
+  String get layers;
+
+  /// No description provided for @addLayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Add layer'**
+  String get addLayer;
+
+  /// No description provided for @layerDefaultName.
+  ///
+  /// In en, this message translates to:
+  /// **'Layer'**
+  String get layerDefaultName;
+
+  /// No description provided for @renameLayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename layer'**
+  String get renameLayer;
+
+  /// No description provided for @mergeDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge down'**
+  String get mergeDown;
+
+  /// No description provided for @deleteLayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete layer'**
+  String get deleteLayer;
+
+  /// No description provided for @deleteLayerConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this layer and everything on it?'**
+  String get deleteLayerConfirm;
+
+  /// No description provided for @showLayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get showLayer;
+
+  /// No description provided for @hideLayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide'**
+  String get hideLayer;
+
+  /// No description provided for @lockLayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock'**
+  String get lockLayer;
+
+  /// No description provided for @unlockLayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock'**
+  String get unlockLayer;
+
+  /// No description provided for @layerLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'The active layer is locked or hidden'**
+  String get layerLocked;
+
+  /// No description provided for @moveToLayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to layer'**
+  String get moveToLayer;
+
+  /// No description provided for @activeLayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Active layer'**
+  String get activeLayer;
+
+  /// No description provided for @layersHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Edits stay separate from the PDF until you save. Drag to reorder layers.'**
+  String get layersHint;
+
+  /// No description provided for @editsRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Your previous edits were restored'**
+  String get editsRestored;
+
+  /// No description provided for @discardEdits.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard all edits'**
+  String get discardEdits;
+
+  /// No description provided for @discardEditsConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove all layers and edits for this file? The PDF itself is not changed.'**
+  String get discardEditsConfirm;
+
+  /// No description provided for @keepEditable.
+  ///
+  /// In en, this message translates to:
+  /// **'Edits stay saved and editable'**
+  String get keepEditable;
+
+  /// No description provided for @toolMarker.
+  ///
+  /// In en, this message translates to:
+  /// **'Marker'**
+  String get toolMarker;
+
+  /// No description provided for @toolShape.
+  ///
+  /// In en, this message translates to:
+  /// **'Shapes'**
+  String get toolShape;
+
+  /// No description provided for @shapeRect.
+  ///
+  /// In en, this message translates to:
+  /// **'Rectangle'**
+  String get shapeRect;
+
+  /// No description provided for @shapeEllipse.
+  ///
+  /// In en, this message translates to:
+  /// **'Ellipse'**
+  String get shapeEllipse;
+
+  /// No description provided for @shapeLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Line'**
+  String get shapeLine;
+
+  /// No description provided for @shapeArrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrow'**
+  String get shapeArrow;
+
+  /// No description provided for @fill.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill'**
+  String get fill;
+
+  /// No description provided for @noFill.
+  ///
+  /// In en, this message translates to:
+  /// **'No fill'**
+  String get noFill;
+
+  /// No description provided for @lineColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Line color'**
+  String get lineColor;
+
+  /// No description provided for @dashed.
+  ///
+  /// In en, this message translates to:
+  /// **'Dashed'**
+  String get dashed;
+
+  /// No description provided for @eraserObject.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole object'**
+  String get eraserObject;
+
+  /// No description provided for @eraserPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Partial'**
+  String get eraserPartial;
+
+  /// No description provided for @eraserSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Size'**
+  String get eraserSize;
+
+  /// No description provided for @bringToFront.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring to front'**
+  String get bringToFront;
+
+  /// No description provided for @sendToBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to back'**
+  String get sendToBack;
+
+  /// No description provided for @editImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit image'**
+  String get editImage;
+
+  /// No description provided for @crop.
+  ///
+  /// In en, this message translates to:
+  /// **'Crop'**
+  String get crop;
+
+  /// No description provided for @perspective.
+  ///
+  /// In en, this message translates to:
+  /// **'Perspective'**
+  String get perspective;
+
+  /// No description provided for @filter.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter'**
+  String get filter;
+
+  /// No description provided for @filterOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'Original'**
+  String get filterOriginal;
+
+  /// No description provided for @filterGray.
+  ///
+  /// In en, this message translates to:
+  /// **'Grayscale'**
+  String get filterGray;
+
+  /// No description provided for @filterDocument.
+  ///
+  /// In en, this message translates to:
+  /// **'Document'**
+  String get filterDocument;
+
+  /// No description provided for @aspectFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get aspectFree;
+
+  /// No description provided for @reset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get reset;
+
+  /// No description provided for @perspectiveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag the four corners onto the edges of the document'**
+  String get perspectiveHint;
+
+  /// No description provided for @cropHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag the corners or edges to crop'**
+  String get cropHint;
+
+  /// No description provided for @insertBlankPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Insert blank page'**
+  String get insertBlankPage;
+
+  /// No description provided for @addPagesFromFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Add pages from a file'**
+  String get addPagesFromFile;
+
+  /// No description provided for @cropPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Crop page'**
+  String get cropPage;
+
+  /// No description provided for @removeCrop.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove crop'**
+  String get removeCrop;
+
+  /// No description provided for @applyToSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply to all selected pages'**
+  String get applyToSelected;
+
+  /// No description provided for @organizeHint2.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to select. Long-press and drag to move; selected pages move together.'**
+  String get organizeHint2;
+
+  /// No description provided for @selectedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected'**
+  String selectedCount(int count);
+
+  /// No description provided for @blankPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Blank page'**
+  String get blankPage;
+
+  /// No description provided for @clearSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear selection'**
+  String get clearSelection;
+
+  /// No description provided for @moreActions.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get moreActions;
+
+  /// No description provided for @itemsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Empty} =1{1 item} other{{count} items}}'**
+  String itemsCount(int count);
 }
 
-class _AppLocalizationsDelegate
-    extends LocalizationsDelegate<AppLocalizations> {
+class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
   const _AppLocalizationsDelegate();
 
   @override
@@ -1714,8 +2043,7 @@ class _AppLocalizationsDelegate
   }
 
   @override
-  bool isSupported(Locale locale) =>
-      <String>['ar', 'en'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>['ar', 'en'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
