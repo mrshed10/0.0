@@ -1072,4 +1072,106 @@ class AppLocalizationsAr extends AppLocalizations {
   String printPreviewInfo(String pages, String size) {
     return '$pages · $size';
   }
+
+  @override
+  String get appearance => 'المظهر';
+
+  @override
+  String get blendMode => 'نمط الدمج';
+
+  @override
+  String get blendNormal => 'عادي';
+
+  @override
+  String get blendMultiply => 'ضرب';
+
+  @override
+  String get blendScreen => 'شاشة';
+
+  @override
+  String get blendOverlay => 'تراكب';
+
+  @override
+  String get blendDarken => 'تعتيم';
+
+  @override
+  String get blendLighten => 'تفتيح';
+
+  @override
+  String get blendColorDodge => 'مراوغة الألوان';
+
+  @override
+  String get blendColorBurn => 'حرق الألوان';
+
+  @override
+  String get blendHardLight => 'ضوء ساطع';
+
+  @override
+  String get blendSoftLight => 'ضوء خافت';
+
+  @override
+  String get blendDifference => 'فرق';
+
+  @override
+  String get blendExclusion => 'استبعاد';
+
+  @override
+  String get stepForward => 'تقديم خطوة';
+
+  @override
+  String get stepBackward => 'إرجاع خطوة';
+
+  @override
+  String get textStyle => 'تنسيق النص';
+
+  @override
+  String get letterSpacing => 'تباعد الحروف';
+
+  @override
+  String get letterSpacingHint => 'التباعد الكبير بين الحروف قد يفصل الحروف العربية المتصلة.';
+
+  @override
+  String get shadow => 'الظل';
+
+  @override
+  String get shadowOffset => 'إزاحة الظل';
+
+  @override
+  String get brushPressure => 'فرشاة حسب الضغط';
+
+  @override
+  String get brushPressureHint => 'تتغير السماكة حسب ضغط القلم، أو سرعة الرسم بالإصبع.';
+
+  @override
+  String get stylusOnly => 'القلم فقط (الإصبع للتحريك)';
+
+  @override
+  String get straightenLines => 'تقويم الخطوط';
+
+  @override
+  String get toolMarkup => 'تعليم النص';
+
+  @override
+  String get toolStamp => 'ختم';
+
+  @override
+  String get addStamp => 'إضافة ختم';
+
+  @override
+  String get stampPresets => 'أختام جاهزة';
+
+  @override
+  String get stampCustom => 'نص مخصص';
+
+  @override
+  String get stampDate => 'إضافة تاريخ اليوم';
+
+  @override
+  String get layerItems => 'عناصر هذه الطبقة في هذه الصفحة';
+
+  @override
+  String get noLayerItems => 'لا توجد عناصر في هذه الصفحة.';
+
+  @override
+  String get itemsMoreTools => 'أدوات أخرى';
 }

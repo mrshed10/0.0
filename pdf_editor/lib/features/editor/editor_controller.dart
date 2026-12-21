@@ -7,7 +7,27 @@ import '../../core/editor/edit_project_store.dart';
 import '../../core/fonts/font_manager.dart';
 import '../../core/pdf/overlay_items.dart';
 
-enum EditorTool { select, pan, text, highlight, underline, strike, note, ink, marker, shape, image, signature, eraser }
+enum EditorTool {
+  select,
+  pan,
+  text,
+  highlight,
+  underline,
+  strike,
+  note,
+  ink,
+  marker,
+  shape,
+  image,
+  signature,
+  stamp,
+  eraser;
+
+  bool get isMarkup => this == highlight || this == underline || this == strike;
+
+  /// Tools that draw with a drag (stylus-only mode lets fingers pan instead).
+  bool get draws => isMarkup || this == ink || this == marker || this == shape;
+}
 
 enum EraserMode { object, partial }
 
@@ -272,6 +292,7 @@ class EditorController extends ChangeNotifier {
 
   void setTool(EditorTool t) {
     tool = t;
+    if (t.isMarkup) markupTool = t;
     if (t != EditorTool.select) selectedId = null;
     notifyListeners();
   }

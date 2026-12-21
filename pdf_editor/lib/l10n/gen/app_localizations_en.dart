@@ -1070,4 +1070,106 @@ class AppLocalizationsEn extends AppLocalizations {
   String printPreviewInfo(String pages, String size) {
     return '$pages · $size';
   }
+
+  @override
+  String get appearance => 'Appearance';
+
+  @override
+  String get blendMode => 'Blend mode';
+
+  @override
+  String get blendNormal => 'Normal';
+
+  @override
+  String get blendMultiply => 'Multiply';
+
+  @override
+  String get blendScreen => 'Screen';
+
+  @override
+  String get blendOverlay => 'Overlay';
+
+  @override
+  String get blendDarken => 'Darken';
+
+  @override
+  String get blendLighten => 'Lighten';
+
+  @override
+  String get blendColorDodge => 'Color dodge';
+
+  @override
+  String get blendColorBurn => 'Color burn';
+
+  @override
+  String get blendHardLight => 'Hard light';
+
+  @override
+  String get blendSoftLight => 'Soft light';
+
+  @override
+  String get blendDifference => 'Difference';
+
+  @override
+  String get blendExclusion => 'Exclusion';
+
+  @override
+  String get stepForward => 'Bring forward';
+
+  @override
+  String get stepBackward => 'Send backward';
+
+  @override
+  String get textStyle => 'Text style';
+
+  @override
+  String get letterSpacing => 'Letter spacing';
+
+  @override
+  String get letterSpacingHint => 'Large letter spacing can separate joined Arabic letters.';
+
+  @override
+  String get shadow => 'Shadow';
+
+  @override
+  String get shadowOffset => 'Shadow offset';
+
+  @override
+  String get brushPressure => 'Pressure brush';
+
+  @override
+  String get brushPressureHint => 'Width follows stylus pressure, or drawing speed with a finger.';
+
+  @override
+  String get stylusOnly => 'Stylus only (fingers pan)';
+
+  @override
+  String get straightenLines => 'Straighten lines';
+
+  @override
+  String get toolMarkup => 'Mark text';
+
+  @override
+  String get toolStamp => 'Stamp';
+
+  @override
+  String get addStamp => 'Add stamp';
+
+  @override
+  String get stampPresets => 'Ready stamps';
+
+  @override
+  String get stampCustom => 'Custom text';
+
+  @override
+  String get stampDate => 'Add today\'s date';
+
+  @override
+  String get layerItems => 'Items of this layer on this page';
+
+  @override
+  String get noLayerItems => 'No items on this page.';
+
+  @override
+  String get itemsMoreTools => 'More tools';
 }

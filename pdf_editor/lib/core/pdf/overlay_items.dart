@@ -450,6 +450,41 @@ class InkItem extends OverlayItem {
     return width * (0.25 + 0.75 * p[i.clamp(0, p.length - 1)].clamp(0.0, 1.0));
   }
 
+  /// Closed outline of a pressure stroke (left side, round end cap, right
+  /// side back, round start cap), filled as one shape so a translucent
+  /// stroke has no darker overlaps.
+  List<Offset> pressureOutline() {
+    final n = points.length;
+    if (n == 0) return const [];
+    final left = <Offset>[], right = <Offset>[];
+    final normals = <Offset>[];
+    for (var i = 0; i < n; i++) {
+      var t = points[math.min(i + 1, n - 1)] - points[math.max(i - 1, 0)];
+      if (t.distance == 0) t = const Offset(1, 0);
+      t = t / t.distance;
+      final nrm = Offset(-t.dy, t.dx);
+      normals.add(nrm);
+      final h = widthAt(i) / 2;
+      left.add(points[i] + nrm * h);
+      right.add(points[i] - nrm * h);
+    }
+    List<Offset> cap(Offset c, Offset from, double h) {
+      const steps = 8;
+      final a0 = math.atan2(from.dy, from.dx);
+      return [
+        for (var k = 1; k < steps; k++)
+          c + Offset(math.cos(a0 - k * math.pi / steps), math.sin(a0 - k * math.pi / steps)) * h,
+      ];
+    }
+
+    return [
+      ...left,
+      ...cap(points.last, normals.last, widthAt(n - 1) / 2),
+      ...right.reversed,
+      ...cap(points.first, -normals.first, widthAt(0) / 2),
+    ];
+  }
+
   Color color;
   double width;
 

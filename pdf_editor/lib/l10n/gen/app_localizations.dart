@@ -2128,6 +2128,210 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{pages} · {size}'**
   String printPreviewInfo(String pages, String size);
+
+  /// No description provided for @appearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get appearance;
+
+  /// No description provided for @blendMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Blend mode'**
+  String get blendMode;
+
+  /// No description provided for @blendNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get blendNormal;
+
+  /// No description provided for @blendMultiply.
+  ///
+  /// In en, this message translates to:
+  /// **'Multiply'**
+  String get blendMultiply;
+
+  /// No description provided for @blendScreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Screen'**
+  String get blendScreen;
+
+  /// No description provided for @blendOverlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Overlay'**
+  String get blendOverlay;
+
+  /// No description provided for @blendDarken.
+  ///
+  /// In en, this message translates to:
+  /// **'Darken'**
+  String get blendDarken;
+
+  /// No description provided for @blendLighten.
+  ///
+  /// In en, this message translates to:
+  /// **'Lighten'**
+  String get blendLighten;
+
+  /// No description provided for @blendColorDodge.
+  ///
+  /// In en, this message translates to:
+  /// **'Color dodge'**
+  String get blendColorDodge;
+
+  /// No description provided for @blendColorBurn.
+  ///
+  /// In en, this message translates to:
+  /// **'Color burn'**
+  String get blendColorBurn;
+
+  /// No description provided for @blendHardLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Hard light'**
+  String get blendHardLight;
+
+  /// No description provided for @blendSoftLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Soft light'**
+  String get blendSoftLight;
+
+  /// No description provided for @blendDifference.
+  ///
+  /// In en, this message translates to:
+  /// **'Difference'**
+  String get blendDifference;
+
+  /// No description provided for @blendExclusion.
+  ///
+  /// In en, this message translates to:
+  /// **'Exclusion'**
+  String get blendExclusion;
+
+  /// No description provided for @stepForward.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring forward'**
+  String get stepForward;
+
+  /// No description provided for @stepBackward.
+  ///
+  /// In en, this message translates to:
+  /// **'Send backward'**
+  String get stepBackward;
+
+  /// No description provided for @textStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Text style'**
+  String get textStyle;
+
+  /// No description provided for @letterSpacing.
+  ///
+  /// In en, this message translates to:
+  /// **'Letter spacing'**
+  String get letterSpacing;
+
+  /// No description provided for @letterSpacingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Large letter spacing can separate joined Arabic letters.'**
+  String get letterSpacingHint;
+
+  /// No description provided for @shadow.
+  ///
+  /// In en, this message translates to:
+  /// **'Shadow'**
+  String get shadow;
+
+  /// No description provided for @shadowOffset.
+  ///
+  /// In en, this message translates to:
+  /// **'Shadow offset'**
+  String get shadowOffset;
+
+  /// No description provided for @brushPressure.
+  ///
+  /// In en, this message translates to:
+  /// **'Pressure brush'**
+  String get brushPressure;
+
+  /// No description provided for @brushPressureHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Width follows stylus pressure, or drawing speed with a finger.'**
+  String get brushPressureHint;
+
+  /// No description provided for @stylusOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Stylus only (fingers pan)'**
+  String get stylusOnly;
+
+  /// No description provided for @straightenLines.
+  ///
+  /// In en, this message translates to:
+  /// **'Straighten lines'**
+  String get straightenLines;
+
+  /// No description provided for @toolMarkup.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark text'**
+  String get toolMarkup;
+
+  /// No description provided for @toolStamp.
+  ///
+  /// In en, this message translates to:
+  /// **'Stamp'**
+  String get toolStamp;
+
+  /// No description provided for @addStamp.
+  ///
+  /// In en, this message translates to:
+  /// **'Add stamp'**
+  String get addStamp;
+
+  /// No description provided for @stampPresets.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready stamps'**
+  String get stampPresets;
+
+  /// No description provided for @stampCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom text'**
+  String get stampCustom;
+
+  /// No description provided for @stampDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Add today\'s date'**
+  String get stampDate;
+
+  /// No description provided for @layerItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Items of this layer on this page'**
+  String get layerItems;
+
+  /// No description provided for @noLayerItems.
+  ///
+  /// In en, this message translates to:
+  /// **'No items on this page.'**
+  String get noLayerItems;
+
+  /// No description provided for @itemsMoreTools.
+  ///
+  /// In en, this message translates to:
+  /// **'More tools'**
+  String get itemsMoreTools;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

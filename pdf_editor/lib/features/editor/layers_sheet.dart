@@ -4,9 +4,11 @@ import '../../core/pdf/overlay_items.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../shared/dialogs.dart';
 import 'editor_controller.dart';
+import 'item_style_sheets.dart';
 
 /// Bottom sheet listing the editor's layers (top layer first): choose the
-/// active layer, show/hide, lock, opacity, rename, reorder, merge, delete.
+/// active layer, show/hide, lock, opacity, blend mode, rename, reorder,
+/// merge, delete; and the active layer's items on the current page.
 Future<void> showLayersSheet(BuildContext context, EditorController c) {
   return showModalBottomSheet<void>(
     context: context,
@@ -85,6 +87,7 @@ class _LayersPanelState extends State<LayersPanel> {
         ),
         const SizedBox(height: 4),
         Expanded(
+          flex: 3,
           child: ReorderableListView.builder(
             scrollController: widget.scrollController,
             buildDefaultDragHandles: false,
@@ -115,7 +118,13 @@ class _LayersPanelState extends State<LayersPanel> {
                       color: layer.visible ? null : t.disabledColor,
                     ),
                   ),
-                  subtitle: Text('${l.itemsCount(count)} · ${(layer.opacity * 100).round()}%'),
+                  subtitle: Text(
+                    [
+                      l.itemsCount(count),
+                      '${(layer.opacity * 100).round()}%',
+                      if (layer.blend != LayerBlend.normal) blendLabel(l, layer.blend),
+                    ].join(' · '),
+                  ),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -154,27 +163,47 @@ class _LayersPanelState extends State<LayersPanel> {
           ),
         ),
         const Divider(height: 1),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: Text('${l.layerItems} · ${active.name}', style: t.textTheme.labelLarge),
+        ),
+        Expanded(flex: 2, child: _itemsList(context, active)),
+        const Divider(height: 1),
         SafeArea(
           top: false,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-            child: Row(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Text('${l.opacity} · ${active.name}', style: t.textTheme.labelLarge),
-                Expanded(
-                  child: Slider(
-                    value: active.opacity,
-                    divisions: 20,
-                    label: '${(active.opacity * 100).round()}%',
-                    onChangeStart: (_) => _opacityRecorded = false,
-                    onChanged: (v) {
-                      // One undo step per drag.
-                      c.updateLayer(active, () => active.opacity = v, record: !_opacityRecorded);
-                      _opacityRecorded = true;
-                    },
-                  ),
+                Row(
+                  children: [
+                    Expanded(child: Text('${l.blendMode} · ${active.name}', style: t.textTheme.labelLarge)),
+                    BlendModeField(
+                      value: active.blend,
+                      onChanged: (b) => c.updateLayer(active, () => active.blend = b),
+                    ),
+                  ],
                 ),
-                Text('${(active.opacity * 100).round()}%'),
+                Row(
+                  children: [
+                    Text(l.opacity, style: t.textTheme.labelLarge),
+                    Expanded(
+                      child: Slider(
+                        value: active.opacity,
+                        divisions: 20,
+                        label: '${(active.opacity * 100).round()}%',
+                        onChangeStart: (_) => _opacityRecorded = false,
+                        onChanged: (v) {
+                          // One undo step per drag.
+                          c.updateLayer(active, () => active.opacity = v, record: !_opacityRecorded);
+                          _opacityRecorded = true;
+                        },
+                      ),
+                    ),
+                    Text('${(active.opacity * 100).round()}%'),
+                  ],
+                ),
               ],
             ),
           ),
@@ -182,4 +211,90 @@ class _LayersPanelState extends State<LayersPanel> {
       ],
     );
   }
+
+  /// The active layer's items on the current page, top first: tap to
+  /// select, arrows to restack, delete.
+  Widget _itemsList(BuildContext context, EditorLayer layer) {
+    final l = AppLocalizations.of(context);
+    final t = Theme.of(context);
+    final items = c.itemsOnPage(c.page).where((i) => i.layerId == layer.id).toList().reversed.toList();
+    if (items.isEmpty) {
+      return Center(child: Text(l.noLayerItems, style: t.textTheme.bodySmall));
+    }
+    final editable = layer.visible && !layer.locked;
+    return ListView.builder(
+      itemCount: items.length,
+      itemBuilder: (ctx, k) {
+        final it = items[k];
+        final (icon, label) = _describe(l, it);
+        return ListTile(
+          dense: true,
+          enabled: editable,
+          selected: it.id == c.selectedId,
+          leading: Icon(icon),
+          title: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+          subtitle: it.opacity < 1 || it.blend != LayerBlend.normal || it.rotation != 0
+              ? Text(
+                  [
+                    if (it.opacity < 1) '${(it.opacity * 100).round()}%',
+                    if (it.blend != LayerBlend.normal) blendLabel(l, it.blend),
+                    if (it.rotation != 0) '\u2066${it.rotation.round()}°\u2069',
+                  ].join(' · '),
+                )
+              : null,
+          onTap: () {
+            c.setTool(EditorTool.select);
+            c.select(it.id);
+            Navigator.maybePop(context);
+          },
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                tooltip: l.stepForward,
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(Icons.arrow_upward),
+                onPressed: editable && k > 0 ? () => c.stepItem(it, forward: true) : null,
+              ),
+              IconButton(
+                tooltip: l.stepBackward,
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(Icons.arrow_downward),
+                onPressed: editable && k < items.length - 1 ? () => c.stepItem(it, forward: false) : null,
+              ),
+              IconButton(
+                tooltip: l.actionDelete,
+                visualDensity: VisualDensity.compact,
+                icon: Icon(Icons.delete_outline, color: editable ? t.colorScheme.error : null),
+                onPressed: editable ? () => c.remove(it.id) : null,
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  static (IconData, String) _describe(AppLocalizations l, OverlayItem i) => switch (i) {
+    TextItem t => (Icons.text_fields, t.text.replaceAll('\n', ' ')),
+    NoteItem n => (Icons.sticky_note_2_outlined, n.text.replaceAll('\n', ' ')),
+    ImageItem im when im.isStamp => (Icons.approval_outlined, l.toolStamp),
+    ImageItem im when im.isSignature => (Icons.gesture, l.toolSignature),
+    ImageItem _ => (Icons.image_outlined, l.toolImage),
+    InkItem k when k.marker => (Icons.brush_outlined, l.toolMarker),
+    InkItem _ => (Icons.draw_outlined, l.toolInk),
+    ShapeItem _ => (Icons.category_outlined, l.toolShape),
+    MarkupItem m => (
+      switch (m.kind) {
+        MarkupKind.highlight => Icons.highlight,
+        MarkupKind.underline => Icons.format_underlined,
+        MarkupKind.strike => Icons.format_strikethrough,
+      },
+      switch (m.kind) {
+        MarkupKind.highlight => l.toolHighlight,
+        MarkupKind.underline => l.toolUnderline,
+        MarkupKind.strike => l.toolStrike,
+      },
+    ),
+  };
 }

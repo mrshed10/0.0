@@ -1,7 +1,10 @@
 import 'dart:io';
 
+import 'package:arabic_pdf_editor/core/fonts/app_font.dart';
+import 'package:arabic_pdf_editor/core/fonts/font_manager.dart';
 import 'package:arabic_pdf_editor/core/pdf/overlay_items.dart';
 import 'package:arabic_pdf_editor/features/editor/editor_controller.dart';
+import 'package:arabic_pdf_editor/features/editor/item_style_sheets.dart';
 import 'package:arabic_pdf_editor/features/editor/layers_sheet.dart';
 import 'package:arabic_pdf_editor/l10n/gen/app_localizations.dart';
 import 'package:arabic_pdf_editor/shared/image_edit/image_edit_screen.dart';
@@ -23,6 +26,18 @@ void _phone(WidgetTester tester) {
 }
 
 void main() {
+  setUpAll(() {
+    FontManager.instance.debugSetFonts([
+      AppFont(
+        id: FontManager.defaultFontId,
+        displayName: 'Naskh',
+        family: 'NotoNaskhArabic',
+        path: File('assets/fonts/NotoNaskhArabic-Regular.ttf').absolute.path,
+        builtin: true,
+      ),
+    ]);
+  });
+
   testWidgets('layers panel: add, activate, hide, lock in Arabic', (tester) async {
     _phone(tester);
     final c = EditorController(defaultFontId: 'naskh', layerName: (n) => 'طبقة $n');
@@ -120,5 +135,65 @@ void main() {
     expect(result!.top, closeTo(0.25, 0.03));
     expect(result!.right, closeTo(1, 0.001));
     expect(result!.bottom, closeTo(1, 0.001));
+  });
+
+  testWidgets('appearance and text style sheets change one item with undo', (tester) async {
+    _phone(tester);
+    final c = EditorController(defaultFontId: 'naskh', layerName: (n) => 'طبقة $n');
+    final t = TextItem(id: 't', page: 1, position: const Offset(20, 20), width: 200, text: 'مرحبا', fontId: 'naskh');
+    c.add(t);
+    late BuildContext ctx;
+    await tester.pumpWidget(
+      _app(
+        Scaffold(
+          body: Builder(
+            builder: (context) {
+              ctx = context;
+              return const SizedBox.expand();
+            },
+          ),
+        ),
+      ),
+    );
+
+    showAppearanceSheet(ctx, c, t);
+    await tester.pumpAndSettle();
+    expect(find.text('المظهر'), findsOneWidget);
+    // Blend mode.
+    await tester.tap(find.text('عادي'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ضرب').last);
+    await tester.pumpAndSettle();
+    expect(t.blend, LayerBlend.multiply);
+    // Rotate 90° with the button, then undo it.
+    await tester.tap(find.byTooltip('تدوير لليمين'));
+    await tester.pump();
+    expect(t.rotation, 90);
+    c.undo();
+    await tester.pump();
+    final restored = c.items.single;
+    expect(restored.rotation, 0);
+    expect(restored.blend, LayerBlend.multiply);
+    // The sheet follows the restored copy.
+    await tester.tap(find.byTooltip('تدوير لليمين'));
+    await tester.pump();
+    expect(c.items.single.rotation, 90);
+    expect(tester.takeException(), isNull);
+    Navigator.pop(ctx);
+    await tester.pumpAndSettle();
+
+    final text = c.items.single as TextItem;
+    showTextStyleSheet(ctx, c, text);
+    await tester.pumpAndSettle();
+    expect(find.text('تنسيق النص'), findsOneWidget);
+    await tester.tap(find.text('الظل'));
+    await tester.pumpAndSettle();
+    expect(text.shadowColor, isNotNull);
+    // Drag the letter-spacing slider to the end.
+    final slider = find.byType(Slider).first;
+    await tester.drag(slider, const Offset(-600, 0)); // RTL: end is on the left
+    await tester.pumpAndSettle();
+    expect(text.letterSpacing, greaterThan(0.3));
+    expect(tester.takeException(), isNull);
   });
 }

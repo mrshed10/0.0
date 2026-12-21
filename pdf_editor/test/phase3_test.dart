@@ -335,21 +335,22 @@ void main() {
 
     test('studio: rotation, item opacity, blend, shadow and pressure ink', () async {
       final src = makePdf('S', 1);
-      final text = TextItem(
-        id: 't',
-        page: 1,
-        layerId: 'base',
-        position: const Offset(80, 200),
-        width: 300,
-        text: 'نص مُدار بظل',
-        fontId: FontManager.defaultFontId,
-        fontSize: 24,
-        letterSpacing: 0.05,
-        lineHeight: 1.4,
-        shadowColor: const Color(0x80000000),
-      )
-        ..rotation = 30
-        ..opacity = 0.6;
+      final text =
+          TextItem(
+              id: 't',
+              page: 1,
+              layerId: 'base',
+              position: const Offset(80, 200),
+              width: 300,
+              text: 'نص مُدار بظل',
+              fontId: FontManager.defaultFontId,
+              fontSize: 24,
+              letterSpacing: 0.05,
+              lineHeight: 1.4,
+              shadowColor: const Color(0x80000000),
+            )
+            ..rotation = 30
+            ..opacity = 0.6;
       final ink = InkItem(
         id: 'i',
         page: 1,
@@ -377,11 +378,7 @@ void main() {
       final rotatedCorner = rotatePoint(text.bounds.topLeft + const Offset(4, 4), c, 30);
       expect(text.unrotate(rotatedCorner).dx, closeTo(text.bounds.left + 4, 1e-6));
 
-      final bytes = await PdfStampService.applyOverlays(
-        PdfInput(src),
-        [text, ink],
-        blend: {'base': LayerBlend.screen},
-      );
+      final bytes = await PdfStampService.applyOverlays(PdfInput(src), [text, ink], blend: {'base': LayerBlend.screen});
       keep('phase3_studio.pdf', bytes);
       final raw = String.fromCharCodes(bytes);
       expect(raw, contains('/ca 0.6'));

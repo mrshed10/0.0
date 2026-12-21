@@ -254,11 +254,10 @@ class PdfStampService {
             alpha(g, ink.color.a);
           }
           if (ink.pressures != null) {
-            // Pressure strokes: one round-capped segment per step.
-            for (var i = 1; i < ink.points.length; i++) {
-              final w = (ink.widthAt(i - 1) + ink.widthAt(i)) / 2;
-              g.drawLine(_pen(ink.color, w), ink.points[i - 1], ink.points[i]);
-            }
+            // Pressure strokes: the variable-width outline, filled once.
+            final path = sf.PdfPath(fillMode: sf.PdfFillMode.winding);
+            path.addPolygon(ink.pressureOutline());
+            g.drawPath(path, brush: sf.PdfSolidBrush(toPdfColor(ink.color.withValues(alpha: 1))));
             return;
           }
           final pen = _pen(ink.color, ink.width, round: !ink.marker);
