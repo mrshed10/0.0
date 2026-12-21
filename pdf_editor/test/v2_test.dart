@@ -101,7 +101,7 @@ void main() {
 
     test('redacted text is gone from the exported file', () async {
       if (!pdfiumReady) return markTestSkipped('PDFium not available');
-      final doc = sf.PdfDocument();
+      final doc = sf.PdfDocument()..pageSettings.margins.all = 0;
       final font = sf.PdfStandardFont(sf.PdfFontFamily.helvetica, 18);
       doc.pages.add().graphics
         ..drawString('PUBLIC heading', font, bounds: const Rect.fromLTWH(40, 40, 400, 30))
@@ -126,6 +126,24 @@ void main() {
       expect(res.pages.count, 2);
       expect(res.pages[0].size.width, closeTo(595, 1));
       res.dispose();
+      // The box really covers the secret line: its pixels are black.
+      final shown = await rx.PdfDocument.openData(out);
+      final page = shown.pages.first;
+      final im = await page.render(
+        width: page.width.round(),
+        height: page.height.round(),
+        fullWidth: page.width,
+        fullHeight: page.height,
+      );
+      int lum(int x, int y) {
+        final i = (y * im!.width + x) * 4;
+        return im.pixels[i] + im.pixels[i + 1] + im.pixels[i + 2];
+      }
+
+      expect(lum(150, 131), lessThan(60));
+      expect(lum(500, 131), greaterThan(700));
+      im!.dispose();
+      await shown.dispose();
     });
 
     test('no redaction: pages keep their text', () async {
@@ -288,6 +306,9 @@ void main() {
     test('engine output is tidied', () {
       expect(OcrService.cleanText('line one  \r\n\n\n\nline two\n\f\n'), 'line one\n\nline two');
       expect(OcrService.cleanText('\n\nسطر\n'), 'سطر');
+      expect(OcrService.cleanText('وظيفة \u200Ejgho\u200F تطبيقات'), 'وظيفة jgho تطبيقات');
+      expect(ocrMostlyArabic('coll al يسم لمن نص عريض'), isTrue);
+      expect(ocrMostlyArabic('Invoice 2026 فاتورة'), isFalse);
     });
 
     test('paragraphs join wrapped lines', () {

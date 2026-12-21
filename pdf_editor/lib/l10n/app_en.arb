@@ -736,5 +736,9 @@
   "imageLiftHint": "Drag a box around a picture in the page to move, crop, adjust, replace or delete it",
   "imageLifted": "The picture is now editable. A cover box hides the original underneath.",
   "aboutNoAi": "Made for people who create by hand: no generative AI, no cloud services, no account. Everything works offline.",
-  "aboutOcrEngine": "Text recognition: Tesseract OCR (Apache 2.0), running on the device"
+  "aboutOcrEngine": "Text recognition: Tesseract OCR (Apache 2.0), running on the device",
+  "cvTabLetterShort": "Letter",
+  "@cvTabLetterShort": {
+    "placeholders": {}
+  }
 }

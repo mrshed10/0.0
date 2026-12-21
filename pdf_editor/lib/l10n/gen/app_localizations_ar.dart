@@ -1808,4 +1808,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get aboutOcrEngine => 'التعرّف على النص: محرك Tesseract OCR (رخصة Apache 2.0) يعمل على الجهاز';
+
+  @override
+  String get cvTabLetterShort => 'الخطاب';
 }

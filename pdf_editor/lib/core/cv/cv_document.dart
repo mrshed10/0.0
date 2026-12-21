@@ -66,6 +66,10 @@ class CvDocument {
       if (l.trim().isNotEmpty) l.trim().replaceFirst(RegExp(r'^[•\-\*]\s*'), ''),
   ];
 
+  /// Separator between inline items. In Arabic it is wrapped in RLM marks
+  /// so LTR items (e-mail, phone, years) stay in right-to-left order.
+  String get _sep => cv.arabic ? '  \u200F•\u200F  ' : '  •  ';
+
   bool get _centeredHeader => cv.template == CvTemplate.academic;
 
   // ------------------------------------------------------------- header
@@ -105,7 +109,7 @@ class CvDocument {
     if (contact.isNotEmpty) {
       // Each item is isolated so phone numbers and e-mails keep their
       // order inside Arabic text.
-      out.add(_p([_run(contact.map((c) => '\u2068$c\u2069').join('  •  '), size: _size * 0.95)], align: align));
+      out.add(_p([_run(contact.join(_sep), size: _size * 0.95)], align: align));
     }
     out.add(DocBlock(id: _id(), type: BlockType.divider));
     return out;
@@ -206,10 +210,7 @@ class CvDocument {
         runs.add(_run(e.title.trim().isEmpty ? e.org.trim() : '  —  ${e.org.trim()}', size: _size * 1.08));
       }
       out.add(_p(runs));
-      final meta = [
-        e.period.trim(),
-        e.place.trim(),
-      ].where((s) => s.isNotEmpty).map((s) => '\u2068$s\u2069').join('  •  ');
+      final meta = [e.period.trim(), e.place.trim()].where((s) => s.isNotEmpty).join(_sep);
       if (meta.isNotEmpty) out.add(_p([_run(meta, color: _muted, size: _size * 0.92)]));
       if (details) out.addAll(_bullets(e.details));
     }

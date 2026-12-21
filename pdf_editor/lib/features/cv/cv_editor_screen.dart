@@ -492,18 +492,18 @@ class _CvEditorScreenState extends State<CvEditorScreen> {
             _changed();
           },
         ),
-        const SizedBox(height: 12),
-        Text(l.tplHeadingFont, style: tt.labelLarge),
+        const SizedBox(height: 16),
         FontDropdown(
+          label: l.tplHeadingFont,
           value: d.headingFontId,
           onChanged: (v) {
             d.headingFontId = v;
             _changed();
           },
         ),
-        const SizedBox(height: 8),
-        Text(l.tplBodyFont, style: tt.labelLarge),
+        const SizedBox(height: 16),
         FontDropdown(
+          label: l.tplBodyFont,
           value: d.fontId,
           onChanged: (v) {
             d.fontId = v;
@@ -702,7 +702,7 @@ class _CvEditorScreenState extends State<CvEditorScreen> {
     final tabs = [
       Tab(icon: const Icon(Icons.edit_note), text: l.cvTabContent),
       Tab(icon: const Icon(Icons.palette_outlined), text: l.cvTabDesign),
-      Tab(icon: const Icon(Icons.mail_outline), text: l.cvTabLetter),
+      Tab(icon: const Icon(Icons.mail_outline), text: l.cvTabLetterShort),
       if (!wide) Tab(icon: const Icon(Icons.visibility_outlined), text: l.cvTabPreview),
     ];
     final views = [_contentTab(), _designTab(), _letterTab(), if (!wide) _previewPane()];

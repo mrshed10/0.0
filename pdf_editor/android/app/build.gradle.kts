@@ -71,5 +71,5 @@ flutter {
 
 dependencies {
     // Offline OCR (Tesseract 5, Arabic + English). No network, no cloud.
-    implementation("com.github.adaptech-cz.Tesseract4Android:tesseract4android-openmp:4.8.0")
+    implementation("com.github.adaptech-cz.Tesseract4Android:tesseract4android:4.8.0")
 }

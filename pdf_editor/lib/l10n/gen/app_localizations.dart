@@ -3580,6 +3580,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Text recognition: Tesseract OCR (Apache 2.0), running on the device'**
   String get aboutOcrEngine;
+
+  /// No description provided for @cvTabLetterShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Letter'**
+  String get cvTabLetterShort;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

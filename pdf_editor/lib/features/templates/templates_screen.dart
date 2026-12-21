@@ -148,11 +148,9 @@ class _TemplateOptionsState extends State<_TemplateOptions> {
               onAccent: (c) => setState(() => _accent = c),
             ),
             const SizedBox(height: 12),
-            Text(l.tplHeadingFont, style: Theme.of(context).textTheme.labelLarge),
-            FontDropdown(value: _heading, onChanged: (v) => setState(() => _heading = v)),
-            const SizedBox(height: 8),
-            Text(l.tplBodyFont, style: Theme.of(context).textTheme.labelLarge),
-            FontDropdown(value: _body, onChanged: (v) => setState(() => _body = v)),
+            FontDropdown(value: _heading, label: l.tplHeadingFont, onChanged: (v) => setState(() => _heading = v)),
+            const SizedBox(height: 16),
+            FontDropdown(value: _body, label: l.tplBodyFont, onChanged: (v) => setState(() => _body = v)),
             const SizedBox(height: 16),
             FilledButton.icon(
               onPressed: () => Navigator.pop(

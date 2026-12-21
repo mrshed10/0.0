@@ -136,7 +136,8 @@ void _invoice(TemplateCanvas c, {required bool quote}) {
   // Table.
   final cols = [inner * 0.46, inner * 0.14, inner * 0.18, inner * 0.22];
   final num = [TextAlignX.start, TextAlignX.center, TextAlignX.end, TextAlignX.end];
-  var y = 236.0;
+  // Arabic fonts are tall: four 10 pt lines from y=152 need ~90 pt.
+  var y = 262.0;
   c.box(m, y, inner, 26, fill: s.accent);
   c.row(
     [s.t('الوصف', 'Description'), s.t('الكمية', 'Qty'), s.t('سعر الوحدة', 'Unit price'), s.t('المجموع', 'Amount')],

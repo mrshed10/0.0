@@ -200,8 +200,9 @@ class PositionSelector extends StatelessWidget {
 
 /// Dropdown of installed fonts, each rendered in its own typeface.
 class FontDropdown extends StatelessWidget {
-  const FontDropdown({super.key, required this.value, required this.onChanged});
+  const FontDropdown({super.key, required this.value, required this.onChanged, this.label});
   final String value;
+  final String? label;
   final ValueChanged<String> onChanged;
 
   @override
@@ -209,7 +210,7 @@ class FontDropdown extends StatelessWidget {
     final fm = context.watch<FontManager>();
     return DropdownButtonFormField<String>(
       initialValue: fm.byId(value).id,
-      decoration: InputDecoration(labelText: AppLocalizations.of(context).font),
+      decoration: InputDecoration(labelText: label ?? AppLocalizations.of(context).font),
       items: [
         for (final f in fm.all)
           DropdownMenuItem(

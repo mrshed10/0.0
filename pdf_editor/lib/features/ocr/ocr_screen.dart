@@ -9,7 +9,6 @@ import 'package:pdfrx/pdfrx.dart' show PdfImageExt;
 import 'package:provider/provider.dart';
 
 import '../../app/settings_controller.dart';
-import '../../core/arabic/bidi.dart';
 import '../../core/arabic/text_spec.dart';
 import '../../core/document/doc_model.dart';
 import '../../core/document/doc_repository.dart';
@@ -138,7 +137,7 @@ class _OcrScreenState extends State<OcrScreen> {
     }
   }
 
-  bool get _rtl => Bidi.containsArabic(_text.text) || _lang == OcrLanguage.arabic;
+  bool get _rtl => _lang == OcrLanguage.arabic || (_lang == OcrLanguage.both && ocrMostlyArabic(_text.text));
 
   /// Sends the text to the A4 document creator (one paragraph per block of lines).
   Future<void> _toDocument() async {
@@ -193,7 +192,7 @@ class _OcrScreenState extends State<OcrScreen> {
           fontId: fontId,
           fontSize: 12,
           lineHeight: 1.3,
-          direction: TextDir.auto,
+          direction: _rtl ? TextDir.rtl : TextDir.ltr,
         ),
     ];
     await openStudioProject(
@@ -359,6 +358,20 @@ class _OcrScreenState extends State<OcrScreen> {
 
 /// Splits OCR output into paragraphs: blank lines separate paragraphs and
 /// the wrapped lines inside one are joined with spaces so they reflow.
+/// Whether Arabic letters outnumber Latin ones. OCR output often starts with
+/// a stray Latin fragment, so the first strong letter is not a safe guide.
+bool ocrMostlyArabic(String text) {
+  var ar = 0, lat = 0;
+  for (final c in text.runes) {
+    if ((c >= 0x0600 && c <= 0x06FF) || (c >= 0x0750 && c <= 0x077F) || (c >= 0xFB50 && c <= 0xFEFF)) {
+      ar++;
+    } else if ((c >= 0x41 && c <= 0x5A) || (c >= 0x61 && c <= 0x7A)) {
+      lat++;
+    }
+  }
+  return ar >= lat && ar > 0;
+}
+
 List<String> ocrParagraphs(String text) {
   final out = <String>[];
   final buf = <String>[];

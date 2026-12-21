@@ -1806,4 +1806,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aboutOcrEngine => 'Text recognition: Tesseract OCR (Apache 2.0), running on the device';
+
+  @override
+  String get cvTabLetterShort => 'Letter';
 }

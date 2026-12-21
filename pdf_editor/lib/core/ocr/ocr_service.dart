@@ -70,7 +70,13 @@ class OcrService {
   /// blank lines and removes the form feed Tesseract appends.
   @visibleForTesting
   static String cleanText(String raw) {
-    final lines = raw.replaceAll('\f', '').replaceAll('\r', '').split('\n').map((l) => l.trimRight()).toList();
+    // Tesseract wraps Latin runs inside Arabic lines in LRM/RLM marks; they are
+    // invisible but break editing and searching, so drop them.
+    final lines = raw
+        .replaceAll(RegExp('[\f\r\u200E\u200F\u202A-\u202E]'), '')
+        .split('\n')
+        .map((l) => l.trimRight())
+        .toList();
     final out = <String>[];
     for (final l in lines) {
       if (l.trim().isEmpty && (out.isEmpty || out.last.isEmpty)) continue;
