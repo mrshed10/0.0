@@ -266,7 +266,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get toolOffice => 'وورد / إكسل / باوربوينت';
 
   @override
-  String get toolCloud => 'المزامنة السحابية';
+  String get toolCloud => 'السحابة والنسخ الاحتياطي';
 
   @override
   String get comingSoon => 'ستتوفر في إصدار قادم';
@@ -2039,4 +2039,104 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get exportTextNote =>
       'يصدّر طبقة النص في ملف PDF على جهازك (تُعاد الحروف العربية إلى أشكالها العادية). لا يُحتفظ بالتخطيط أو الصور أو الخطوط.';
+
+  @override
+  String get cloudTitle => 'السحابة والنسخ الاحتياطي (اختياري)';
+
+  @override
+  String get cloudSettingsDesc =>
+      'Google Drive وDropbox… عبر منتقي الملفات في أندرويد. دون أي حساب.';
+
+  @override
+  String get cloudIntro =>
+      'ميزة اختيارية. التطبيق يعمل بالكامل دون إنترنت ودون أي حساب. عند تثبيت تطبيقات Google Drive أو Dropbox أو OneDrive تظهر في منتقي الملفات في أندرويد: أنت تختار ما تستورده وأين تحفظ، ولا يرسل التطبيق أي شيء من تلقاء نفسه.';
+
+  @override
+  String get cloudFiles => 'الملفات';
+
+  @override
+  String get cloudImport => 'استيراد ملفات PDF من السحابة';
+
+  @override
+  String get cloudImportDesc =>
+      'اختر ملفاً أو أكثر من Drive أو Dropbox أو الجهاز';
+
+  @override
+  String cloudImported(int count) {
+    return 'أُضيف $count ملف إلى المكتبة';
+  }
+
+  @override
+  String get cloudSave => 'حفظ ملف PDF في السحابة';
+
+  @override
+  String get cloudSaveDesc =>
+      'اختر ملفاً من المكتبة ثم مجلداً في Drive أو Dropbox';
+
+  @override
+  String get cloudLibraryEmpty => 'المكتبة فارغة';
+
+  @override
+  String get cloudBackupSection => 'النسخ الاحتياطي والمزامنة بين الأجهزة';
+
+  @override
+  String get cloudBackup => 'إنشاء نسخة احتياطية كاملة';
+
+  @override
+  String get cloudBackupDesc =>
+      'المكتبة والمستندات والسير الذاتية ومشاريع التحرير والتواقيع والخطوط والإعدادات في ملف ‎.zip واحد';
+
+  @override
+  String get cloudBackupWorking => 'جارٍ إنشاء النسخة الاحتياطية…';
+
+  @override
+  String cloudBackupSummary(int files, String size) {
+    return '$files ملف • $size';
+  }
+
+  @override
+  String get cloudSaveBackup => 'حفظ في Drive / Dropbox / الجهاز';
+
+  @override
+  String get cloudSaveBackupDesc => 'اختر الوجهة من منتقي الملفات';
+
+  @override
+  String get cloudRestore => 'استعادة نسخة احتياطية';
+
+  @override
+  String get cloudRestoreDesc =>
+      'يستبدل بيانات هذا الجهاز بمحتوى ملف النسخة الاحتياطية';
+
+  @override
+  String cloudRestoreInvalid(String error) {
+    return 'هذا ليس ملف نسخة احتياطية صالحاً لهذا التطبيق ($error)';
+  }
+
+  @override
+  String get cloudRestoreConfirmTitle => 'استبدال البيانات الحالية؟';
+
+  @override
+  String cloudRestoreConfirm(String date, int files, String size) {
+    return 'نسخة بتاريخ $date: ‏$files ملف، $size.\n\nسيُستبدل كل ما في التطبيق حالياً على هذا الجهاز بمحتوى النسخة.';
+  }
+
+  @override
+  String get cloudRestoreReady => 'الاستعادة جاهزة';
+
+  @override
+  String get cloudRestoreReadyDesc =>
+      'ستُطبَّق النسخة الاحتياطية عند التشغيل التالي للتطبيق. أغلق التطبيق ثم افتحه من جديد.';
+
+  @override
+  String get cloudLater => 'لاحقاً';
+
+  @override
+  String get cloudCloseApp => 'إغلاق التطبيق الآن';
+
+  @override
+  String get cloudSyncTip =>
+      'لنقل عملك بين الهاتف والتابلت: أنشئ نسخة احتياطية هنا واحفظها في Drive أو Dropbox، ثم على الجهاز الآخر اختر «استعادة نسخة احتياطية» واختر الملف نفسه.';
+
+  @override
+  String get toolCloudDesc => 'استيراد وحفظ ونسخ احتياطي عبر Drive أو Dropbox';
 }

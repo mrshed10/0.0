@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../cloud/cloud_backup_screen.dart';
 import '../../app/settings_controller.dart';
 import '../../core/fonts/font_manager.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -89,6 +90,13 @@ class SettingsScreen extends StatelessWidget {
                 subtitle: Text(l.ocrPacksSettingsDesc),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => showDialog<void>(context: context, builder: (_) => const OcrPacksDialog()),
+              ),
+              ListTile(
+                leading: const Icon(Icons.cloud_outlined),
+                title: Text(l.cloudTitle),
+                subtitle: Text(l.cloudSettingsDesc),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CloudBackupScreen())),
               ),
               ListTile(
                 leading: const Icon(Icons.info_outline),

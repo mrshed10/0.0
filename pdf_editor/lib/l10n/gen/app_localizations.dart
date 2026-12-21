@@ -590,7 +590,7 @@ abstract class AppLocalizations {
   /// No description provided for @toolCloud.
   ///
   /// In en, this message translates to:
-  /// **'Cloud sync'**
+  /// **'Cloud & backup'**
   String get toolCloud;
 
   /// No description provided for @comingSoon.
@@ -3940,6 +3940,174 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Exports the PDF\'s text layer on the device (Arabic letters are restored to normal characters). Layout, images and fonts are not kept.'**
   String get exportTextNote;
+
+  /// No description provided for @cloudTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud & backup (optional)'**
+  String get cloudTitle;
+
+  /// No description provided for @cloudSettingsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Drive, Dropbox… through Android\'s file picker. No account needed.'**
+  String get cloudSettingsDesc;
+
+  /// No description provided for @cloudIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional. The app works fully offline and has no account. When the Google Drive, Dropbox or OneDrive apps are installed, they appear in Android\'s file picker: you choose what to import or where to save, and the app never sends anything by itself.'**
+  String get cloudIntro;
+
+  /// No description provided for @cloudFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Files'**
+  String get cloudFiles;
+
+  /// No description provided for @cloudImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import PDFs from the cloud'**
+  String get cloudImport;
+
+  /// No description provided for @cloudImportDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick one or more files from Drive, Dropbox or the device'**
+  String get cloudImportDesc;
+
+  /// No description provided for @cloudImported.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} files added to the library'**
+  String cloudImported(int count);
+
+  /// No description provided for @cloudSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a PDF to the cloud'**
+  String get cloudSave;
+
+  /// No description provided for @cloudSaveDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a file from the library, then a Drive or Dropbox folder'**
+  String get cloudSaveDesc;
+
+  /// No description provided for @cloudLibraryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'The library is empty'**
+  String get cloudLibraryEmpty;
+
+  /// No description provided for @cloudBackupSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup & sync between devices'**
+  String get cloudBackupSection;
+
+  /// No description provided for @cloudBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a full backup'**
+  String get cloudBackup;
+
+  /// No description provided for @cloudBackupDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Library, documents, CVs, edit projects, signatures, fonts and settings in one .zip file'**
+  String get cloudBackupDesc;
+
+  /// No description provided for @cloudBackupWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Creating the backup…'**
+  String get cloudBackupWorking;
+
+  /// No description provided for @cloudBackupSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{files} files • {size}'**
+  String cloudBackupSummary(int files, String size);
+
+  /// No description provided for @cloudSaveBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to Drive / Dropbox / device'**
+  String get cloudSaveBackup;
+
+  /// No description provided for @cloudSaveBackupDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the destination in the file picker'**
+  String get cloudSaveBackupDesc;
+
+  /// No description provided for @cloudRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore a backup'**
+  String get cloudRestore;
+
+  /// No description provided for @cloudRestoreDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Replaces the data on this device with a backup file'**
+  String get cloudRestoreDesc;
+
+  /// No description provided for @cloudRestoreInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not a valid backup of this app ({error})'**
+  String cloudRestoreInvalid(String error);
+
+  /// No description provided for @cloudRestoreConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace the current data?'**
+  String get cloudRestoreConfirmTitle;
+
+  /// No description provided for @cloudRestoreConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup from {date}: {files} files, {size}.\n\nEverything currently in the app on this device will be replaced by the backup.'**
+  String cloudRestoreConfirm(String date, int files, String size);
+
+  /// No description provided for @cloudRestoreReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore ready'**
+  String get cloudRestoreReady;
+
+  /// No description provided for @cloudRestoreReadyDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup will be applied the next time the app starts. Close the app and open it again.'**
+  String get cloudRestoreReadyDesc;
+
+  /// No description provided for @cloudLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get cloudLater;
+
+  /// No description provided for @cloudCloseApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the app now'**
+  String get cloudCloseApp;
+
+  /// No description provided for @cloudSyncTip.
+  ///
+  /// In en, this message translates to:
+  /// **'To move your work between a phone and a tablet: create a backup here and save it to Drive or Dropbox, then on the other device choose “Restore a backup” and pick the same file.'**
+  String get cloudSyncTip;
+
+  /// No description provided for @toolCloudDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Import, save and back up with Drive or Dropbox'**
+  String get toolCloudDesc;
 }
 
 class _AppLocalizationsDelegate

@@ -33,4 +33,9 @@ class HiveStore {
   static Box<Map> get documents => Hive.box<Map>(documentsBox);
   static Box<Map> get editProjects => Hive.box<Map>(editProjectsBox);
   static Box<Map> get cvs => Hive.box<Map>(cvBox);
+
+  static List<Box> get all => [recent, fonts, signatures, settings, documents, editProjects, cvs];
+
+  /// Writes pending changes to disk (before a backup copies the files).
+  static Future<void> flushAll() => Future.wait([for (final b in all) b.flush()]);
 }

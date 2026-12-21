@@ -265,7 +265,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get toolOffice => 'Word / Excel / PowerPoint';
 
   @override
-  String get toolCloud => 'Cloud sync';
+  String get toolCloud => 'Cloud & backup';
 
   @override
   String get comingSoon => 'Coming in a future version';
@@ -2044,4 +2044,104 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get exportTextNote =>
       'Exports the PDF\'s text layer on the device (Arabic letters are restored to normal characters). Layout, images and fonts are not kept.';
+
+  @override
+  String get cloudTitle => 'Cloud & backup (optional)';
+
+  @override
+  String get cloudSettingsDesc =>
+      'Google Drive, Dropbox… through Android\'s file picker. No account needed.';
+
+  @override
+  String get cloudIntro =>
+      'Optional. The app works fully offline and has no account. When the Google Drive, Dropbox or OneDrive apps are installed, they appear in Android\'s file picker: you choose what to import or where to save, and the app never sends anything by itself.';
+
+  @override
+  String get cloudFiles => 'Files';
+
+  @override
+  String get cloudImport => 'Import PDFs from the cloud';
+
+  @override
+  String get cloudImportDesc =>
+      'Pick one or more files from Drive, Dropbox or the device';
+
+  @override
+  String cloudImported(int count) {
+    return '$count files added to the library';
+  }
+
+  @override
+  String get cloudSave => 'Save a PDF to the cloud';
+
+  @override
+  String get cloudSaveDesc =>
+      'Choose a file from the library, then a Drive or Dropbox folder';
+
+  @override
+  String get cloudLibraryEmpty => 'The library is empty';
+
+  @override
+  String get cloudBackupSection => 'Backup & sync between devices';
+
+  @override
+  String get cloudBackup => 'Create a full backup';
+
+  @override
+  String get cloudBackupDesc =>
+      'Library, documents, CVs, edit projects, signatures, fonts and settings in one .zip file';
+
+  @override
+  String get cloudBackupWorking => 'Creating the backup…';
+
+  @override
+  String cloudBackupSummary(int files, String size) {
+    return '$files files • $size';
+  }
+
+  @override
+  String get cloudSaveBackup => 'Save to Drive / Dropbox / device';
+
+  @override
+  String get cloudSaveBackupDesc => 'Choose the destination in the file picker';
+
+  @override
+  String get cloudRestore => 'Restore a backup';
+
+  @override
+  String get cloudRestoreDesc =>
+      'Replaces the data on this device with a backup file';
+
+  @override
+  String cloudRestoreInvalid(String error) {
+    return 'This is not a valid backup of this app ($error)';
+  }
+
+  @override
+  String get cloudRestoreConfirmTitle => 'Replace the current data?';
+
+  @override
+  String cloudRestoreConfirm(String date, int files, String size) {
+    return 'Backup from $date: $files files, $size.\n\nEverything currently in the app on this device will be replaced by the backup.';
+  }
+
+  @override
+  String get cloudRestoreReady => 'Restore ready';
+
+  @override
+  String get cloudRestoreReadyDesc =>
+      'The backup will be applied the next time the app starts. Close the app and open it again.';
+
+  @override
+  String get cloudLater => 'Later';
+
+  @override
+  String get cloudCloseApp => 'Close the app now';
+
+  @override
+  String get cloudSyncTip =>
+      'To move your work between a phone and a tablet: create a backup here and save it to Drive or Dropbox, then on the other device choose “Restore a backup” and pick the same file.';
+
+  @override
+  String get toolCloudDesc => 'Import, save and back up with Drive or Dropbox';
 }

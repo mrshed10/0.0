@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import 'app/app.dart';
 import 'app/settings_controller.dart';
+import 'core/backup/backup_service.dart';
 import 'core/cv/cv_repository.dart';
 import 'core/document/doc_repository.dart';
 import 'core/fonts/font_manager.dart';
@@ -16,7 +17,10 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await pdfrxFlutterInitialize();
   await AppPaths.init();
+  // A backup chosen in Settings is restored now, before the database opens.
+  await BackupService.instance.applyPending();
   await HiveStore.init();
+  await BackupService.instance.remapPaths(HiveStore.all);
   await FontManager.instance.init();
 
   runApp(

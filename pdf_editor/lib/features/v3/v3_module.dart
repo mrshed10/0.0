@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/modules/app_module.dart';
+import '../cloud/cloud_backup_screen.dart';
 import '../office/office_import_screen.dart';
 import '../office/pdf_text_export_screen.dart';
 
@@ -26,6 +27,14 @@ class V3Module implements AppModule {
       subtitle: (l) => l.toolTextExportDesc,
       category: ToolCategory.convert,
       builder: (_) => const PdfTextExportScreen(),
+    ),
+    ToolDescriptor(
+      id: 'cloud',
+      icon: Icons.cloud_outlined,
+      title: (l) => l.toolCloud,
+      subtitle: (l) => l.toolCloudDesc,
+      category: ToolCategory.organize,
+      builder: (_) => const CloudBackupScreen(),
     ),
   ];
 }

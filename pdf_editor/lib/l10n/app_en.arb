@@ -113,7 +113,7 @@
   "toolOcr": "Text from image (OCR)",
   "toolCv": "CV & cover letter",
   "toolOffice": "Word / Excel / PowerPoint",
-  "toolCloud": "Cloud sync",
+  "toolCloud": "Cloud & backup",
   "comingSoon": "Coming in a future version",
   "selectedFiles": "{count} files selected",
   "@selectedFiles": {
@@ -945,5 +945,70 @@
   "exportTextReading": "Extracting text…",
   "exportTextEmpty": "No text found in this PDF",
   "exportTextEmptyHint": "It is probably a scanned document. Use “Text from image (OCR)” first, then export.",
-  "exportTextNote": "Exports the PDF's text layer on the device (Arabic letters are restored to normal characters). Layout, images and fonts are not kept."
+  "exportTextNote": "Exports the PDF's text layer on the device (Arabic letters are restored to normal characters). Layout, images and fonts are not kept.",
+  "cloudTitle": "Cloud & backup (optional)",
+  "cloudSettingsDesc": "Google Drive, Dropbox… through Android's file picker. No account needed.",
+  "cloudIntro": "Optional. The app works fully offline and has no account. When the Google Drive, Dropbox or OneDrive apps are installed, they appear in Android's file picker: you choose what to import or where to save, and the app never sends anything by itself.",
+  "cloudFiles": "Files",
+  "cloudImport": "Import PDFs from the cloud",
+  "cloudImportDesc": "Pick one or more files from Drive, Dropbox or the device",
+  "cloudImported": "{count} files added to the library",
+  "@cloudImported": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cloudSave": "Save a PDF to the cloud",
+  "cloudSaveDesc": "Choose a file from the library, then a Drive or Dropbox folder",
+  "cloudLibraryEmpty": "The library is empty",
+  "cloudBackupSection": "Backup & sync between devices",
+  "cloudBackup": "Create a full backup",
+  "cloudBackupDesc": "Library, documents, CVs, edit projects, signatures, fonts and settings in one .zip file",
+  "cloudBackupWorking": "Creating the backup…",
+  "cloudBackupSummary": "{files} files • {size}",
+  "@cloudBackupSummary": {
+    "placeholders": {
+      "files": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudSaveBackup": "Save to Drive / Dropbox / device",
+  "cloudSaveBackupDesc": "Choose the destination in the file picker",
+  "cloudRestore": "Restore a backup",
+  "cloudRestoreDesc": "Replaces the data on this device with a backup file",
+  "cloudRestoreInvalid": "This is not a valid backup of this app ({error})",
+  "@cloudRestoreInvalid": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudRestoreConfirmTitle": "Replace the current data?",
+  "cloudRestoreConfirm": "Backup from {date}: {files} files, {size}.\n\nEverything currently in the app on this device will be replaced by the backup.",
+  "@cloudRestoreConfirm": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "files": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "cloudRestoreReady": "Restore ready",
+  "cloudRestoreReadyDesc": "The backup will be applied the next time the app starts. Close the app and open it again.",
+  "cloudLater": "Later",
+  "cloudCloseApp": "Close the app now",
+  "cloudSyncTip": "To move your work between a phone and a tablet: create a backup here and save it to Drive or Dropbox, then on the other device choose “Restore a backup” and pick the same file.",
+  "toolCloudDesc": "Import, save and back up with Drive or Dropbox"
 }

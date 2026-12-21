@@ -3,7 +3,9 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui';
 
+import 'package:archive/archive.dart';
 import 'package:arabic_pdf_editor/core/arabic/arabic_text_service.dart';
+import 'package:arabic_pdf_editor/core/backup/backup_service.dart';
 import 'package:arabic_pdf_editor/core/document/doc_render_service.dart';
 import 'package:arabic_pdf_editor/core/fonts/app_font.dart';
 import 'package:arabic_pdf_editor/core/fonts/font_manager.dart';
@@ -22,6 +24,7 @@ import 'package:arabic_pdf_editor/core/storage/app_paths.dart';
 import 'package:arabic_pdf_editor/features/templates/studio_templates.dart';
 import 'package:arabic_pdf_editor/features/templates/template_kit.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 import 'package:image/image.dart' as img;
 import 'package:pdfrx/pdfrx.dart' as rx;
 import 'package:syncfusion_flutter_pdf/pdf.dart' as sf;
@@ -295,6 +298,82 @@ void main() {
       expect(html, contains('<title>T &lt;1&gt;</title>'));
       expect(html, contains('<p dir="auto">Second page</p>'));
       expect(utf8.decode(TextExport.build(TextExportFormat.txt, 't', pages)), 'First page text\n\nSecond page\n');
+    });
+  });
+
+  group('backup', () {
+    test('full backup restores on another device and remaps paths', () async {
+      final a = Directory('${tmp.path}/devA')..createSync();
+      final paths = AppPaths.initForTesting(a);
+      final pdf = File('${paths.library.path}/a.pdf')..writeAsBytesSync(List.filled(5000, 7));
+      File('${a.path}/fonts/user/f.ttf')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('font');
+      File('${a.path}/signatures/s.png')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('sig');
+      Hive.init('${a.path}/${BackupService.hiveDirName}');
+      var box = await Hive.openBox<Map>('recent_files');
+      await box.put('k', {
+        'path': pdf.path,
+        'name': 'a.pdf',
+        'nested': [
+          {'img': '${a.path}/assets/x.png'},
+        ],
+      });
+      await box.flush();
+      final zip = File('${tmp.path}/backup.zip');
+      final info = await BackupService.instance.create(zip, appVersion: '3.0.0');
+      await Hive.close();
+      expect(info.files, greaterThanOrEqualTo(4));
+      expect((await BackupService.instance.inspect(zip)).appVersion, '3.0.0');
+
+      // A different install: other folders, old data that must be replaced.
+      final b = Directory('${tmp.path}/devB')..createSync();
+      AppPaths.initForTesting(b);
+      File('${b.path}/library/old.pdf').writeAsStringSync('old');
+      await BackupService.instance.stageRestore(zip);
+      expect(BackupService.instance.hasPendingRestore, isTrue);
+      expect(await BackupService.instance.applyPending(), isTrue);
+      expect(BackupService.instance.hasPendingRestore, isFalse);
+      expect(File('${b.path}/library/old.pdf').existsSync(), isFalse);
+      expect(File('${b.path}/library/a.pdf').lengthSync(), 5000);
+      expect(File('${b.path}/fonts/user/f.ttf').readAsStringSync(), 'font');
+      expect(File('${b.path}/signatures/s.png').readAsStringSync(), 'sig');
+
+      Hive.init('${b.path}/${BackupService.hiveDirName}');
+      box = await Hive.openBox<Map>('recent_files');
+      await BackupService.instance.remapPaths([box]);
+      final m = box.get('k')!;
+      expect(m['path'], '${b.path}/library/a.pdf');
+      expect(m['name'], 'a.pdf');
+      expect(((m['nested'] as List).first as Map)['img'], '${b.path}/assets/x.png');
+      await Hive.close();
+    });
+
+    test('rejects foreign zips and never writes outside the app folders', () async {
+      final c = Directory('${tmp.path}/devC')..createSync();
+      AppPaths.initForTesting(c);
+      final foreign = File('${tmp.path}/foreign.zip')
+        ..writeAsBytesSync(ZipEncoder().encodeBytes(Archive()..add(ArchiveFile.string('x.txt', 'x'))));
+      await expectLater(BackupService.instance.inspect(foreign), throwsA(isA<BackupException>()));
+      await expectLater(
+        BackupService.instance.inspect(File('${tmp.path}/foreign.zip')..writeAsStringSync('no zip')),
+        throwsA(isA<BackupException>()),
+      );
+
+      final evil = Archive()
+        ..add(ArchiveFile.string(BackupService.manifestName, jsonEncode({'app': BackupService.appId, 'format': 1})))
+        ..add(ArchiveFile.string('d/library/ok.pdf', 'ok'))
+        ..add(ArchiveFile.string('d/../../escaped.txt', 'bad'))
+        ..add(ArchiveFile.string('/abs.txt', 'bad'));
+      final z = File('${tmp.path}/evil.zip')..writeAsBytesSync(ZipEncoder().encodeBytes(evil));
+      await BackupService.instance.stageRestore(z);
+      expect(await BackupService.instance.applyPending(), isTrue);
+      expect(File('${c.path}/library/ok.pdf').readAsStringSync(), 'ok');
+      expect(File('${tmp.path}/escaped.txt').existsSync(), isFalse);
+      expect(File('${c.parent.path}/escaped.txt').existsSync(), isFalse);
+      AppPaths.initForTesting(tmp);
     });
   });
 }
