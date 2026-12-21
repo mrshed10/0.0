@@ -23,8 +23,8 @@ import 'package:syncfusion_flutter_pdf/pdf.dart' as sf;
 
 /// QA audit, on a device/emulator:
 /// - the native Arabic engine renders mixed Arabic + Latin + digits with the
-///   default font correctly (checked by OCR of the rendered page); the text
-///   layer extraction is only logged (see the known limitation below);
+///   default font correctly (checked by OCR of the rendered page), and its
+///   text extracts back in logical order (copy/search/export);
 /// - OCR runs fully offline with language packs imported from local files
 ///   (push `ara.traineddata` / `eng.traineddata` to the app's external files
 ///   dir first; the OCR part is skipped if they are absent).
@@ -102,10 +102,10 @@ void main() {
       }
     }
     debugPrint('QA native extract: $text');
-    // KNOWN LIMITATION (QA audit): Skia's PDF backend maps Arabic contextual
-    // glyph forms to no Unicode, and stamping the block as a template loses
-    // the Latin mapping, so copy/search of native-engine text is incomplete.
-    // Logged here instead of asserted until the engine writes ActualText.
+    // Copy/search/export: the invisible text layer gives the logical text.
+    for (final w in ['تقرير', 'المبيعات', 'PDF', '2026', 'Report', 'تقرير المبيعات PDF لعام 2026 — Report']) {
+      expect(text, contains(w));
+    }
   });
 
   testWidgets('OCR offline: Arabic and English from an image', (tester) async {

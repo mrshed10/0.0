@@ -2,7 +2,7 @@ name: arabic_pdf_editor
 description: "Arabic PDF Editor - professional offline PDF toolkit with first-class Arabic (RTL) support."
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 
-version: 3.1.0+4
+version: 3.1.1+5
 
 environment:
   sdk: ^3.14.3

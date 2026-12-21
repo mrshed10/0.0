@@ -1,3 +1,6 @@
+import 'package:arabic_pdf_editor/core/pdf/pdf_input.dart';
+import 'package:arabic_pdf_editor/core/office/text_export.dart';
+
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -97,5 +100,24 @@ void main() {
     expect(pdf.pages[0].size.width, closeTo(595, 1));
     expect(pdf.documentInformation.title, 'تقرير تجريبي');
     pdf.dispose();
+    // Copy/search: the text layer gives the logical text of every line,
+    // including list markers and mixed Arabic/English lines.
+    final text = (await TextExport.extract(PdfInput(p.join(out.path, 'document.pdf')))).join('\n');
+    debugPrint('QA doc extract (first 300): ${text.substring(0, text.length.clamp(0, 300))}');
+    for (final w in [
+      'تقرير الاختبار الشامل',
+      'نص عريض',
+      'ملوّن ومظلّل',
+      'البند الأول',
+      'English bullet item',
+      'اقتباس: العلم نور والجهل ظلام.',
+      'English section',
+      'Left-to-right paragraph with an Arabic word',
+      'مرحب',
+      'إِنَّ مَعَ العُسْرِ يُسْرًا',
+      '456',
+    ]) {
+      expect(text, contains(w));
+    }
   });
 }

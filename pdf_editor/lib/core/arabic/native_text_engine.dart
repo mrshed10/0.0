@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:syncfusion_flutter_pdf/pdf.dart';
 
+import '../pdf/text_layer.dart';
 import 'text_engine.dart';
 import 'text_spec.dart';
 
@@ -63,15 +64,18 @@ class NativeTextEngine implements TextEngine {
       'items': [for (final s in todo.values) _args(s)],
     });
     if (res == null) throw StateError('Native text engine returned nothing');
-    final doc = PdfDocument(inputBytes: res['pdf'] as Uint8List);
+    // Hide the glyphs' broken Unicode mapping; draw() adds a text layer.
+    final doc = PdfDocument(inputBytes: TextLayer.suppress(res['pdf'] as Uint8List));
     session.keepAlive(doc);
     final sizes = res['sizes'] as List;
+    final lines = NativeLine.pagesFrom(res['lines']);
     var i = 0;
     for (final k in todo.keys) {
       final size = sizes[i] as List;
       session.cache[k] = _NativeBlock(
         doc.pages[i].createTemplate(),
         Size((size[0] as num).toDouble(), (size[1] as num).toDouble()),
+        i < lines.length ? lines[i] : const [],
       );
       i++;
     }
@@ -84,12 +88,12 @@ class NativeTextEngine implements TextEngine {
 
     final res = await _channel.invokeMapMethod<String, Object?>('renderTextPdf', _args(spec));
     if (res == null) throw StateError('Native text engine returned nothing');
-    final bytes = res['pdf'] as Uint8List;
-    final doc = PdfDocument(inputBytes: bytes);
+    final doc = PdfDocument(inputBytes: TextLayer.suppress(res['pdf'] as Uint8List));
     session.keepAlive(doc);
     final block = _NativeBlock(
       doc.pages[0].createTemplate(),
       Size((res['width'] as num).toDouble(), (res['height'] as num).toDouble()),
+      NativeLine.listFrom(res['lines']),
     );
     session.cache[key] = block;
     return block;
@@ -102,12 +106,15 @@ class NativeTextEngine implements TextEngine {
   Future<Size> draw(PdfGraphics graphics, TextSpec spec, Offset topLeft, StampSession session) async {
     final block = await _render(spec, session);
     graphics.drawPdfTemplate(block.template, topLeft, block.size);
+    // Invisible, correctly ordered text over the lines: copy/search/export.
+    TextLayer.draw(graphics, block.lines, topLeft, session);
     return block.size;
   }
 }
 
 class _NativeBlock {
-  _NativeBlock(this.template, this.size);
+  _NativeBlock(this.template, this.size, this.lines);
   final PdfTemplate template;
   final Size size;
+  final List<NativeLine> lines;
 }

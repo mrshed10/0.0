@@ -61,6 +61,9 @@ class DocumentRenderer(private val typeface: (String?, Boolean) -> Typeface) {
     private var side = 0f
     private var y = 0f
     private val images = ArrayList<Map<String, Any>>()
+    // Line boxes per page for the searchable text layer (see TextLines).
+    private val lines = ArrayList<List<Map<String, Any>>>()
+    private var pageLines = ArrayList<Map<String, Any>>()
 
     // A picture with text wrapped beside it: text blocks are narrowed until
     // y passes floatBottom (on the same page).
@@ -82,6 +85,8 @@ class DocumentRenderer(private val typeface: (String?, Boolean) -> Typeface) {
         numbers?.let { drawPageNumber(it) }
         doc.finishPage(p)
         page = null
+        lines.add(pageLines)
+        pageLines = ArrayList()
     }
 
     /** Footer page number, drawn with the document's font so it is embedded once. */
@@ -101,6 +106,8 @@ class DocumentRenderer(private val typeface: (String?, Boolean) -> Typeface) {
             else -> (pageW - w) / 2
         }
         val baseline = pageH - margin
+        val size = (o["size"] as Number).toFloat()
+        pageLines.add(TextLines.line(label, x, baseline - size, w, size * 1.3f, false))
         canvas.save()
         canvas.translate(x, baseline)
         canvas.scale(1 / k, 1 / k)
@@ -139,6 +146,8 @@ class DocumentRenderer(private val typeface: (String?, Boolean) -> Typeface) {
         page = null
         pageNo = 0
         images.clear()
+        lines.clear()
+        pageLines = ArrayList()
         numbers = args["pageNumbers"] as? Map<*, *>
         try {
             newPage()
@@ -154,7 +163,7 @@ class DocumentRenderer(private val typeface: (String?, Boolean) -> Typeface) {
             }
             finishPage()
             FileOutputStream(File(outPath)).use { doc.writeTo(it) }
-            return mapOf("pages" to pageNo, "images" to images.toList())
+            return mapOf("pages" to pageNo, "images" to images.toList(), "lines" to lines.toList())
         } finally {
             doc.close()
         }
@@ -359,6 +368,7 @@ class DocumentRenderer(private val typeface: (String?, Boolean) -> Typeface) {
         c.clipRect(-200f, clipTop, layout.width + 200f, clipBottom)
         layout.draw(c)
         c.restore()
+        TextLines.add(pageLines, layout, first, last, x, y, k, topPx)
 
         if (quote) {
             val bar = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFB0BEC5.toInt() }
@@ -378,6 +388,7 @@ class DocumentRenderer(private val typeface: (String?, Boolean) -> Typeface) {
             c.translate(if (rtl) indent * 0.25f * k else -indent * 0.25f * k, 0f)
             pl.draw(c)
             c.restore()
+            TextLines.add(pageLines, pl, 0, pl.lineCount - 1, px + (if (rtl) indent * 0.25f else -indent * 0.25f), y + dy, k)
         }
         y += (bottomPx - topPx) / k
     }

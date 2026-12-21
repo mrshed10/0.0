@@ -10,10 +10,12 @@ import 'package:syncfusion_flutter_pdf/pdf.dart' as sf;
 import '../arabic/bidi.dart';
 import '../arabic/native_text_engine.dart';
 import '../arabic/text_spec.dart';
+import '../arabic/text_engine.dart' show StampSession;
 import '../fonts/font_manager.dart';
 import '../fonts/font_name_reader.dart';
 import '../pdf/pdf_input.dart';
 import '../pdf/pdf_stamp_service.dart';
+import '../pdf/text_layer.dart';
 import '../storage/app_paths.dart';
 import '../utils/format.dart';
 import 'doc_model.dart';
@@ -186,9 +188,16 @@ class DocRenderService {
     });
     final file = File(out);
     try {
-      final pdf = sf.PdfDocument(inputBytes: await file.readAsBytes());
+      // Hide the glyphs' broken Unicode mapping; a text layer is added below.
+      final pdf = sf.PdfDocument(inputBytes: TextLayer.suppress(await file.readAsBytes()));
+      final session = StampSession();
       try {
         pdf.fileStructure.incrementalUpdate = false;
+        // Invisible, correctly ordered text over every line: copy/search/export.
+        final lines = NativeLine.pagesFrom(res?['lines']);
+        for (var i = 0; i < lines.length && i < pdf.pages.count; i++) {
+          TextLayer.draw(pdf.pages[i].graphics, lines[i], Offset.zero, session);
+        }
         // Map placements (indexes into the sent list) back to doc blocks.
         final sentIndex = <int>[];
         for (var i = 0; i < doc.blocks.length; i++) {
@@ -214,6 +223,7 @@ class DocRenderService {
         return Uint8List.fromList(await pdf.save());
       } finally {
         pdf.dispose();
+        session.dispose();
       }
     } finally {
       if (file.existsSync()) await file.delete();

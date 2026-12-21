@@ -45,7 +45,10 @@ class ArabicTextEngine : MethodChannel.MethodCallHandler {
                         } else {
                             renderBatch(listOf(args)).let { r ->
                                 val size = (r["sizes"] as List<*>)[0] as List<*>
-                                mapOf("pdf" to r["pdf"]!!, "width" to size[0]!!, "height" to size[1]!!)
+                                mapOf(
+                                    "pdf" to r["pdf"]!!, "width" to size[0]!!, "height" to size[1]!!,
+                                    "lines" to (r["lines"] as List<*>)[0]!!,
+                                )
                             }
                         }
                         mainHandler.post { result.success(out) }
@@ -135,6 +138,7 @@ class ArabicTextEngine : MethodChannel.MethodCallHandler {
         val doc = PdfDocument()
         try {
             val sizes = ArrayList<List<Double>>()
+            val lines = ArrayList<List<Map<String, Any>>>()
             items.forEachIndexed { i, args ->
                 val block = layout(args)
                 val page = doc.startPage(PdfDocument.PageInfo.Builder(block.widthPt, block.heightPt, i + 1).create())
@@ -142,10 +146,14 @@ class ArabicTextEngine : MethodChannel.MethodCallHandler {
                 block.layout.draw(page.canvas)
                 doc.finishPage(page)
                 sizes.add(listOf(block.widthPt.toDouble(), block.heightPt.toDouble()))
+                // Line boxes for the searchable text layer (block coordinates, points).
+                val blockLines = ArrayList<Map<String, Any>>()
+                if (block.layout.lineCount > 0) TextLines.add(blockLines, block.layout, 0, block.layout.lineCount - 1, 0f, 0f, k)
+                lines.add(blockLines)
             }
             val bos = ByteArrayOutputStream()
             doc.writeTo(bos)
-            return mapOf("pdf" to bos.toByteArray(), "sizes" to sizes)
+            return mapOf("pdf" to bos.toByteArray(), "sizes" to sizes, "lines" to lines)
         } finally {
             doc.close()
         }

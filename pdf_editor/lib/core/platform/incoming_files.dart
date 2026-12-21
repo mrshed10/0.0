@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 
-/// PDFs opened from other apps ("Open with…" / share sheet).
+/// PDF and Office (docx/xlsx/pptx) files opened from other apps ("Open with…" / share sheet).
 class IncomingFiles {
   static const _channel = MethodChannel('arabic_pdf/intent');
   static final _controller = StreamController<String>.broadcast();

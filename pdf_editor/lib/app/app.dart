@@ -12,7 +12,6 @@ import '../features/library/library_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/signatures/signatures_screen.dart';
 import '../features/tools/tools_screen.dart';
-import '../features/viewer/viewer_screen.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../shared/dialogs.dart';
 import '../shared/error_text.dart';
@@ -91,7 +90,9 @@ class _HomeShellState extends State<HomeShell> {
       if (ctx != null && ctx.mounted) showSnack(ctx, friendlyErrorMessage(AppLocalizations.of(ctx), e));
       return;
     }
-    navigatorKey.currentState?.push(MaterialPageRoute(builder: (_) => ViewerScreen(item: item)));
+    // PDFs open in the reader; docx/xlsx/pptx in the Office screen.
+    final nav = navigatorKey.currentContext;
+    if (nav != null && nav.mounted) await openLibraryItem(nav, item);
   }
 
   @override
