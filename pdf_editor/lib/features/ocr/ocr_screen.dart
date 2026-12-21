@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart' show PdfImageExt;
+
 import 'package:provider/provider.dart';
 
 import '../../app/settings_controller.dart';
@@ -24,6 +25,7 @@ import '../document/doc_editor_screen.dart';
 import '../editor/editor_controller.dart';
 import '../editor/studio_project.dart';
 import '../tools/tool_widgets.dart';
+import 'ocr_packs_dialog.dart';
 
 /// Offline OCR: a scanned image or PDF page → raw editable text. Runs the
 /// bundled Tesseract engine on the device (no internet, no cloud AI).
@@ -118,6 +120,7 @@ class _OcrScreenState extends State<OcrScreen> {
   Future<void> _run() async {
     final src = _image;
     if (src == null || _running) return;
+    if (!await ensureOcrPacks(context, _lang.code) || !mounted) return;
     setState(() => _running = true);
     final l = AppLocalizations.of(context);
     try {

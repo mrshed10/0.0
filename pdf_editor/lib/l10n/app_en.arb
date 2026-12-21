@@ -570,7 +570,7 @@
   "ocrNoText": "No text was found. Try cropping or straightening the image.",
   "ocrDocTitle": "Scanned text",
   "ocrLayerName": "Scanned text",
-  "ocrOfflineNote": "Runs fully on your device — no internet, no cloud, no AI writing.",
+  "ocrOfflineNote": "Runs on your device — after a one-time language download, no internet needed. No cloud, no AI writing.",
   "ocrSource": "Scanned image",
   "ocrFromGallery": "Gallery",
   "ocrFromCamera": "Camera",
@@ -735,8 +735,8 @@
   "imageInsertHint": "Tap the page to add a picture",
   "imageLiftHint": "Drag a box around a picture in the page to move, crop, adjust, replace or delete it",
   "imageLifted": "The picture is now editable. A cover box hides the original underneath.",
-  "aboutNoAi": "Made for people who create by hand: no generative AI, no cloud services, no account. Everything works offline.",
-  "aboutOcrEngine": "Text recognition: Tesseract OCR (Apache 2.0), running on the device",
+  "aboutNoAi": "Made for people who create by hand: no generative AI, no account, no required cloud service. Everything works offline; cloud backup is optional.",
+  "aboutOcrEngine": "Text recognition: Tesseract OCR (Apache 2.0) on the device; language data from tessdata_fast, downloaded once",
   "cvTabLetterShort": "Letter",
   "@cvTabLetterShort": {
     "placeholders": {}
@@ -825,6 +825,50 @@
   "@compressUploadTooBig": {
     "placeholders": {
       "mb": {
+        "type": "String"
+      }
+    }
+  },
+  "ocrPacksTitle": "OCR language data",
+  "@ocrPacksTitle": {
+    "placeholders": {}
+  },
+  "ocrPacksFirstUse": "Download language data once",
+  "@ocrPacksFirstUse": {
+    "placeholders": {}
+  },
+  "ocrPacksExplain": "To keep the app small, OCR language data is downloaded once on first use and saved on your device. After that, text recognition works fully offline. Only the language file is downloaded — your images and text never leave the device.",
+  "@ocrPacksExplain": {
+    "placeholders": {}
+  },
+  "ocrPacksSettingsDesc": "Download, import or remove Arabic / English data",
+  "@ocrPacksSettingsDesc": {
+    "placeholders": {}
+  },
+  "ocrPackInstalled": "Installed",
+  "@ocrPackInstalled": {
+    "placeholders": {}
+  },
+  "ocrPackDownload": "Download",
+  "@ocrPackDownload": {
+    "placeholders": {}
+  },
+  "ocrPackDownloading": "Downloading",
+  "@ocrPackDownloading": {
+    "placeholders": {}
+  },
+  "ocrPackImport": "Import file",
+  "@ocrPackImport": {
+    "placeholders": {}
+  },
+  "ocrPackImportInvalid": "Choose an ara.traineddata or eng.traineddata file.",
+  "@ocrPackImportInvalid": {
+    "placeholders": {}
+  },
+  "ocrPackError": "Download failed ({error}). Check the connection and try again, or import the file.",
+  "@ocrPackError": {
+    "placeholders": {
+      "error": {
         "type": "String"
       }
     }

@@ -5,6 +5,7 @@ import 'package:arabic_pdf_editor/core/arabic/arabic_text_service.dart';
 import 'package:arabic_pdf_editor/core/document/doc_render_service.dart';
 import 'package:arabic_pdf_editor/core/fonts/app_font.dart';
 import 'package:arabic_pdf_editor/core/fonts/font_manager.dart';
+import 'package:arabic_pdf_editor/core/ocr/ocr_packs.dart';
 import 'package:arabic_pdf_editor/core/pdf/overlay_items.dart';
 import 'package:arabic_pdf_editor/core/pdf/pdf_input.dart';
 import 'package:arabic_pdf_editor/core/pdf/pdf_page_service.dart';
@@ -121,6 +122,38 @@ void main() {
       expect(b.dpi, isNotNull);
       expect(b.bytes.length, lessThan(heavyFile.lengthSync()));
       expect(PdfStampService.uploadSteps.map((s) => s.$1), contains(b.dpi));
+    });
+  });
+
+  group('OCR language packs', () {
+    test('missing / import / delete', () async {
+      final packs = OcrPacks.instance;
+      expect(packs.missing('ara+eng').map((p) => p.code), ['ara', 'eng']);
+      final fake = File('${tmp.path}/eng.traineddata')..writeAsBytesSync(List.filled(200 * 1024, 7));
+      await packs.import(fake.path);
+      expect(packs.missing('ara+eng').map((p) => p.code), ['ara']);
+      expect(packs.missing('eng'), isEmpty);
+      final bad = File('${tmp.path}/notes.txt')..writeAsBytesSync(List.filled(200 * 1024, 7));
+      expect(() => packs.import(bad.path), throwsA(isA<OcrPackException>()));
+      await packs.delete(OcrPacks.byCode('eng'));
+      expect(packs.missing('eng'), isNotEmpty);
+    });
+
+    test('download is pinned and checksum-verified', () async {
+      final pack = OcrPacks.byCode('ara');
+      expect(pack.url.host, 'raw.githubusercontent.com');
+      expect(pack.url.path, contains('/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd/'));
+      var last = 0;
+      try {
+        await OcrPacks.instance.download(pack, onProgress: (r, t) => last = r);
+      } on OcrPackException catch (e) {
+        if ('$e'.contains('checksum')) rethrow;
+        markTestSkipped('offline: $e');
+        return;
+      }
+      expect(last, pack.bytes);
+      expect(OcrPacks.instance.isInstalled(pack), isTrue);
+      expect(File('${OcrPacks.instance.file(pack).path}.part').existsSync(), isFalse);
     });
   });
 }

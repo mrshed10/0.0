@@ -1,10 +1,7 @@
-import 'dart:io';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:path/path.dart' as p;
 
-import '../storage/app_paths.dart';
+import 'ocr_packs.dart';
 
 /// Languages the bundled Tesseract models cover.
 enum OcrLanguage {
@@ -24,36 +21,20 @@ class OcrResult {
   final int confidence;
 }
 
-/// Offline text recognition (Tesseract on the device). There is no network
-/// call and no cloud model: the trained data ships inside the app.
+/// Offline text recognition (Tesseract on the device). No cloud model and
+/// no upload: the language data is fetched once (see [OcrPacks]) and then
+/// everything runs locally.
 class OcrService {
   OcrService._();
   static final instance = OcrService._();
 
   static const _channel = MethodChannel('arabic_pdf/ocr');
-  static const _models = ['ara', 'eng'];
-
-  Future<String>? _ready;
-
-  /// Folder that holds `tessdata/`; the models are copied out of the asset
-  /// bundle the first time (the engine needs real files).
-  Future<String> _dataPath() => _ready ??= () async {
-    final root = Directory(p.join(AppPaths.instance.support.path, 'ocr'));
-    final dir = Directory(p.join(root.path, 'tessdata'));
-    await dir.create(recursive: true);
-    for (final m in _models) {
-      final f = File(p.join(dir.path, '$m.traineddata'));
-      final data = await rootBundle.load('assets/tessdata/$m.traineddata');
-      if (!f.existsSync() || f.lengthSync() != data.lengthInBytes) {
-        await f.writeAsBytes(data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes), flush: true);
-      }
-    }
-    return root.path;
-  }();
 
   /// Recognizes the text in the image at [path].
   Future<OcrResult> recognize(String path, OcrLanguage lang, {bool singleBlock = false}) async {
-    final dataPath = await _dataPath();
+    final packs = OcrPacks.instance;
+    if (packs.missing(lang.code).isNotEmpty) throw const OcrPackException('missing language data');
+    final dataPath = packs.root;
     final r = await _channel.invokeMapMethod<String, Object?>('recognize', {
       'path': path,
       'dataPath': dataPath,

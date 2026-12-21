@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../app/settings_controller.dart';
 import '../../core/fonts/font_manager.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../ocr/ocr_packs_dialog.dart';
 import 'about_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -82,6 +83,13 @@ class SettingsScreen extends StatelessWidget {
                 ),
               ),
               const Divider(height: 32),
+              ListTile(
+                leading: const Icon(Icons.translate),
+                title: Text(l.ocrPacksTitle),
+                subtitle: Text(l.ocrPacksSettingsDesc),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => showDialog<void>(context: context, builder: (_) => const OcrPacksDialog()),
+              ),
               ListTile(
                 leading: const Icon(Icons.info_outline),
                 title: Text(l.settingsAbout),

@@ -34,7 +34,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get libraryEmptyTitle => 'Your library is empty';
 
   @override
-  String get libraryEmptyBody => 'Open a PDF to get started. Files you open appear here with their cover.';
+  String get libraryEmptyBody =>
+      'Open a PDF to get started. Files you open appear here with their cover.';
 
   @override
   String get searchFiles => 'Search files';
@@ -606,10 +607,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fontsPreview => 'بسم الله الرحمن الرحيم — Hello 123';
 
   @override
-  String get fontsLicenseNote => 'Make sure you have the right to use and embed any font you import.';
+  String get fontsLicenseNote =>
+      'Make sure you have the right to use and embed any font you import.';
 
   @override
-  String get fontsOtfNote => 'OTF fonts use the native engine; TTF is recommended for best compatibility.';
+  String get fontsOtfNote =>
+      'OTF fonts use the native engine; TTF is recommended for best compatibility.';
 
   @override
   String get settingsLanguage => 'Language';
@@ -660,7 +663,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'A professional, offline PDF toolkit built for Arabic: correct letter shaping, right-to-left text and embedded fonts in every file you export.';
 
   @override
-  String get aboutPrivacy => 'Privacy: your files never leave your device. No accounts, no tracking.';
+  String get aboutPrivacy =>
+      'Privacy: your files never leave your device. No accounts, no tracking.';
 
   @override
   String get aboutLicenses => 'Open-source licenses';
@@ -699,7 +703,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get saveColor => 'Save';
 
   @override
-  String get savedColorsEmpty => 'Save colors you use often. Long-press a saved color to remove it.';
+  String get savedColorsEmpty =>
+      'Save colors you use often. Long-press a saved color to remove it.';
 
   @override
   String get customColor => 'Custom color';
@@ -711,7 +716,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get toolCreateDocument => 'Create a document';
 
   @override
-  String get toolCreateDocumentDesc => 'Write an A4 document in Arabic or English and export it as PDF';
+  String get toolCreateDocumentDesc =>
+      'Write an A4 document in Arabic or English and export it as PDF';
 
   @override
   String get newDocument => 'New document';
@@ -720,7 +726,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get untitledDocument => 'Untitled document';
 
   @override
-  String get documentsEmpty => 'No documents yet. Create one to write a letter, report or CV and export it as a PDF.';
+  String get documentsEmpty =>
+      'No documents yet. Create one to write a letter, report or CV and export it as a PDF.';
 
   @override
   String get deleteDocumentConfirm => 'Delete this document?';
@@ -879,7 +886,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get activeLayer => 'Active layer';
 
   @override
-  String get layersHint => 'Edits stay separate from the PDF until you save. Drag to reorder layers.';
+  String get layersHint =>
+      'Edits stay separate from the PDF until you save. Drag to reorder layers.';
 
   @override
   String get editsRestored => 'Your previous edits were restored';
@@ -888,7 +896,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get discardEdits => 'Discard all edits';
 
   @override
-  String get discardEditsConfirm => 'Remove all layers and edits for this file? The PDF itself is not changed.';
+  String get discardEditsConfirm =>
+      'Remove all layers and edits for this file? The PDF itself is not changed.';
 
   @override
   String get keepEditable => 'Edits stay saved and editable';
@@ -966,7 +975,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reset => 'Reset';
 
   @override
-  String get perspectiveHint => 'Drag the four corners onto the edges of the document';
+  String get perspectiveHint =>
+      'Drag the four corners onto the edges of the document';
 
   @override
   String get cropHint => 'Drag the corners or edges to crop';
@@ -987,7 +997,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get applyToSelected => 'Apply to all selected pages';
 
   @override
-  String get organizeHint2 => 'Tap to select. Long-press and drag to move; selected pages move together.';
+  String get organizeHint2 =>
+      'Tap to select. Long-press and drag to move; selected pages move together.';
 
   @override
   String selectedCount(int count) {
@@ -1126,7 +1137,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get letterSpacing => 'Letter spacing';
 
   @override
-  String get letterSpacingHint => 'Large letter spacing can separate joined Arabic letters.';
+  String get letterSpacingHint =>
+      'Large letter spacing can separate joined Arabic letters.';
 
   @override
   String get shadow => 'Shadow';
@@ -1138,7 +1150,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get brushPressure => 'Pressure brush';
 
   @override
-  String get brushPressureHint => 'Width follows stylus pressure, or drawing speed with a finger.';
+  String get brushPressureHint =>
+      'Width follows stylus pressure, or drawing speed with a finger.';
 
   @override
   String get stylusOnly => 'Stylus only (fingers pan)';
@@ -1201,7 +1214,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get blankCanvas => 'Blank canvas';
 
   @override
-  String get blankCanvasHint => 'Start a design from scratch on an empty page of any size.';
+  String get blankCanvasHint =>
+      'Start a design from scratch on an empty page of any size.';
 
   @override
   String get canvasSize => 'Size';
@@ -1267,7 +1281,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exportPdfWeb => 'PDF for web';
 
   @override
-  String get exportPdfWebDesc => 'Smallest size: pages become compressed images.';
+  String get exportPdfWebDesc =>
+      'Smallest size: pages become compressed images.';
 
   @override
   String get exportPng => 'PNG images';
@@ -1332,7 +1347,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ocrRunning => 'Recognizing text on the device…';
 
   @override
-  String get ocrNoText => 'No text was found. Try cropping or straightening the image.';
+  String get ocrNoText =>
+      'No text was found. Try cropping or straightening the image.';
 
   @override
   String get ocrDocTitle => 'Scanned text';
@@ -1341,7 +1357,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ocrLayerName => 'Scanned text';
 
   @override
-  String get ocrOfflineNote => 'Runs fully on your device — no internet, no cloud, no AI writing.';
+  String get ocrOfflineNote =>
+      'Runs on your device — after a one-time language download, no internet needed. No cloud, no AI writing.';
 
   @override
   String get ocrSource => 'Scanned image';
@@ -1391,7 +1408,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get ocrReviewHint => 'Recognition is never perfect: review and correct the text by hand.';
+  String get ocrReviewHint =>
+      'Recognition is never perfect: review and correct the text by hand.';
 
   @override
   String get ocrToDocument => 'To A4 document';
@@ -1420,7 +1438,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get toolTemplates => 'Design templates';
 
   @override
-  String get toolTemplatesDesc => 'Invoice, report, contract, letter, card, poster';
+  String get toolTemplatesDesc =>
+      'Invoice, report, contract, letter, card, poster';
 
   @override
   String get tplIntro =>
@@ -1524,7 +1543,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cvStartWithSample => 'Start with guide content';
 
   @override
-  String get cvSampleNote => 'Simple sample text that shows what goes where — replace or clear it. No AI writing.';
+  String get cvSampleNote =>
+      'Simple sample text that shows what goes where — replace or clear it. No AI writing.';
 
   @override
   String get cvCreate => 'Create';
@@ -1533,13 +1553,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cvTplChronological => 'Reverse-chronological';
 
   @override
-  String get cvTplChronologicalDesc => 'Latest job first — the most common layout';
+  String get cvTplChronologicalDesc =>
+      'Latest job first — the most common layout';
 
   @override
   String get cvTplFunctional => 'Functional';
 
   @override
-  String get cvTplFunctionalDesc => 'Skills and achievements first; roles listed briefly';
+  String get cvTplFunctionalDesc =>
+      'Skills and achievements first; roles listed briefly';
 
   @override
   String get cvTplHybrid => 'Hybrid';
@@ -1551,7 +1573,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cvTplAcademic => 'Academic / Biodata';
 
   @override
-  String get cvTplAcademicDesc => 'Personal details and education first, centered header';
+  String get cvTplAcademicDesc =>
+      'Personal details and education first, centered header';
 
   @override
   String get cvSectorTech => 'Technology';
@@ -1648,10 +1671,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cvLoadSample => 'Load guide content for this field';
 
   @override
-  String get cvLoadSampleConfirm => 'Your text will be replaced by the sample guide content.';
+  String get cvLoadSampleConfirm =>
+      'Your text will be replaced by the sample guide content.';
 
   @override
-  String get cvManualNote => 'You write everything. Sample text is only a guide.';
+  String get cvManualNote =>
+      'You write everything. Sample text is only a guide.';
 
   @override
   String get cvPersonalInfo => 'Name & contact';
@@ -1756,7 +1781,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cvShowSignature => 'Add signature';
 
   @override
-  String get cvLetterSameStyle => 'Uses the same fonts, colors and header as your CV';
+  String get cvLetterSameStyle =>
+      'Uses the same fonts, colors and header as your CV';
 
   @override
   String get cvLetterDate => 'Date';
@@ -1795,17 +1821,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get imageInsertHint => 'Tap the page to add a picture';
 
   @override
-  String get imageLiftHint => 'Drag a box around a picture in the page to move, crop, adjust, replace or delete it';
+  String get imageLiftHint =>
+      'Drag a box around a picture in the page to move, crop, adjust, replace or delete it';
 
   @override
-  String get imageLifted => 'The picture is now editable. A cover box hides the original underneath.';
+  String get imageLifted =>
+      'The picture is now editable. A cover box hides the original underneath.';
 
   @override
   String get aboutNoAi =>
-      'Made for people who create by hand: no generative AI, no cloud services, no account. Everything works offline.';
+      'Made for people who create by hand: no generative AI, no account, no required cloud service. Everything works offline; cloud backup is optional.';
 
   @override
-  String get aboutOcrEngine => 'Text recognition: Tesseract OCR (Apache 2.0), running on the device';
+  String get aboutOcrEngine =>
+      'Text recognition: Tesseract OCR (Apache 2.0) on the device; language data from tessdata_fast, downloaded once';
 
   @override
   String get cvTabLetterShort => 'Letter';
@@ -1814,7 +1843,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tplResearchCover => 'Research cover';
 
   @override
-  String get tplResearchCoverDesc => 'University, title, student and supervisor';
+  String get tplResearchCoverDesc =>
+      'University, title, student and supervisor';
 
   @override
   String get tplWorksheet => 'Worksheet / quiz';
@@ -1873,5 +1903,40 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String compressUploadTooBig(String mb) {
     return 'Still above $mb MB — split the file or choose a larger limit';
+  }
+
+  @override
+  String get ocrPacksTitle => 'OCR language data';
+
+  @override
+  String get ocrPacksFirstUse => 'Download language data once';
+
+  @override
+  String get ocrPacksExplain =>
+      'To keep the app small, OCR language data is downloaded once on first use and saved on your device. After that, text recognition works fully offline. Only the language file is downloaded — your images and text never leave the device.';
+
+  @override
+  String get ocrPacksSettingsDesc =>
+      'Download, import or remove Arabic / English data';
+
+  @override
+  String get ocrPackInstalled => 'Installed';
+
+  @override
+  String get ocrPackDownload => 'Download';
+
+  @override
+  String get ocrPackDownloading => 'Downloading';
+
+  @override
+  String get ocrPackImport => 'Import file';
+
+  @override
+  String get ocrPackImportInvalid =>
+      'Choose an ara.traineddata or eng.traineddata file.';
+
+  @override
+  String ocrPackError(String error) {
+    return 'Download failed ($error). Check the connection and try again, or import the file.';
   }
 }

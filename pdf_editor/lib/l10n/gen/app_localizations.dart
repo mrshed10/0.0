@@ -62,7 +62,8 @@ import 'app_localizations_en.dart';
 /// be consistent with the languages listed in the AppLocalizations.supportedLocales
 /// property.
 abstract class AppLocalizations {
-  AppLocalizations(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -70,7 +71,8 @@ abstract class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
   }
 
-  static const LocalizationsDelegate<AppLocalizations> delegate = _AppLocalizationsDelegate();
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
 
   /// A list of this localizations delegate along with the default localizations
   /// delegates.
@@ -81,13 +83,17 @@ abstract class AppLocalizations {
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
   /// of delegates is preferred or required.
-  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
-    delegate,
-    ...GlobalMaterialLocalizations.delegates,
-  ];
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[Locale('ar'), Locale('en')];
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('ar'),
+    Locale('en'),
+  ];
 
   /// No description provided for @appTitle.
   ///
@@ -2666,7 +2672,7 @@ abstract class AppLocalizations {
   /// No description provided for @ocrOfflineNote.
   ///
   /// In en, this message translates to:
-  /// **'Runs fully on your device — no internet, no cloud, no AI writing.'**
+  /// **'Runs on your device — after a one-time language download, no internet needed. No cloud, no AI writing.'**
   String get ocrOfflineNote;
 
   /// No description provided for @ocrSource.
@@ -3572,13 +3578,13 @@ abstract class AppLocalizations {
   /// No description provided for @aboutNoAi.
   ///
   /// In en, this message translates to:
-  /// **'Made for people who create by hand: no generative AI, no cloud services, no account. Everything works offline.'**
+  /// **'Made for people who create by hand: no generative AI, no account, no required cloud service. Everything works offline; cloud backup is optional.'**
   String get aboutNoAi;
 
   /// No description provided for @aboutOcrEngine.
   ///
   /// In en, this message translates to:
-  /// **'Text recognition: Tesseract OCR (Apache 2.0), running on the device'**
+  /// **'Text recognition: Tesseract OCR (Apache 2.0) on the device; language data from tessdata_fast, downloaded once'**
   String get aboutOcrEngine;
 
   /// No description provided for @cvTabLetterShort.
@@ -3700,9 +3706,70 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Still above {mb} MB — split the file or choose a larger limit'**
   String compressUploadTooBig(String mb);
+
+  /// No description provided for @ocrPacksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'OCR language data'**
+  String get ocrPacksTitle;
+
+  /// No description provided for @ocrPacksFirstUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Download language data once'**
+  String get ocrPacksFirstUse;
+
+  /// No description provided for @ocrPacksExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'To keep the app small, OCR language data is downloaded once on first use and saved on your device. After that, text recognition works fully offline. Only the language file is downloaded — your images and text never leave the device.'**
+  String get ocrPacksExplain;
+
+  /// No description provided for @ocrPacksSettingsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Download, import or remove Arabic / English data'**
+  String get ocrPacksSettingsDesc;
+
+  /// No description provided for @ocrPackInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed'**
+  String get ocrPackInstalled;
+
+  /// No description provided for @ocrPackDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get ocrPackDownload;
+
+  /// No description provided for @ocrPackDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading'**
+  String get ocrPackDownloading;
+
+  /// No description provided for @ocrPackImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import file'**
+  String get ocrPackImport;
+
+  /// No description provided for @ocrPackImportInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an ara.traineddata or eng.traineddata file.'**
+  String get ocrPackImportInvalid;
+
+  /// No description provided for @ocrPackError.
+  ///
+  /// In en, this message translates to:
+  /// **'Download failed ({error}). Check the connection and try again, or import the file.'**
+  String ocrPackError(String error);
 }
 
-class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
   const _AppLocalizationsDelegate();
 
   @override
@@ -3711,7 +3778,8 @@ class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> 
   }
 
   @override
-  bool isSupported(Locale locale) => <String>['ar', 'en'].contains(locale.languageCode);
+  bool isSupported(Locale locale) =>
+      <String>['ar', 'en'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;

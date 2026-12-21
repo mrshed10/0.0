@@ -34,7 +34,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get libraryEmptyTitle => 'مكتبتك فارغة';
 
   @override
-  String get libraryEmptyBody => 'افتح ملف PDF للبدء. ستظهر الملفات التي تفتحها هنا مع غلافها.';
+  String get libraryEmptyBody =>
+      'افتح ملف PDF للبدء. ستظهر الملفات التي تفتحها هنا مع غلافها.';
 
   @override
   String get searchFiles => 'ابحث في الملفات';
@@ -219,7 +220,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get toolPageNumbers => 'ترقيم الصفحات';
 
   @override
-  String get toolPageNumbersDesc => 'إضافة أرقام مع التحكم بالمكان والحجم والخط';
+  String get toolPageNumbersDesc =>
+      'إضافة أرقام مع التحكم بالمكان والحجم والخط';
 
   @override
   String get toolWatermark => 'علامة مائية';
@@ -606,10 +608,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get fontsPreview => 'بسم الله الرحمن الرحيم — Hello 123';
 
   @override
-  String get fontsLicenseNote => 'تأكد من امتلاكك حق استخدام وتضمين أي خط تستورده.';
+  String get fontsLicenseNote =>
+      'تأكد من امتلاكك حق استخدام وتضمين أي خط تستورده.';
 
   @override
-  String get fontsOtfNote => 'خطوط OTF تعمل عبر المحرك الأصلي؛ يُنصح بـ TTF لأفضل توافق.';
+  String get fontsOtfNote =>
+      'خطوط OTF تعمل عبر المحرك الأصلي؛ يُنصح بـ TTF لأفضل توافق.';
 
   @override
   String get settingsLanguage => 'اللغة';
@@ -660,7 +664,8 @@ class AppLocalizationsAr extends AppLocalizations {
       'أداة PDF احترافية تعمل دون إنترنت ومصمّمة للعربية: حروف متصلة سليمة، واتجاه صحيح من اليمين لليسار، وخطوط مضمّنة في كل ملف تصدّره.';
 
   @override
-  String get aboutPrivacy => 'الخصوصية: ملفاتك لا تغادر جهازك. لا حسابات ولا تتبّع.';
+  String get aboutPrivacy =>
+      'الخصوصية: ملفاتك لا تغادر جهازك. لا حسابات ولا تتبّع.';
 
   @override
   String get aboutLicenses => 'تراخيص المكونات مفتوحة المصدر';
@@ -699,7 +704,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get saveColor => 'حفظ';
 
   @override
-  String get savedColorsEmpty => 'احفظ الألوان التي تستخدمها كثيراً. اضغط مطولاً على لون محفوظ لحذفه.';
+  String get savedColorsEmpty =>
+      'احفظ الألوان التي تستخدمها كثيراً. اضغط مطولاً على لون محفوظ لحذفه.';
 
   @override
   String get customColor => 'لون مخصص';
@@ -711,7 +717,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get toolCreateDocument => 'إنشاء مستند';
 
   @override
-  String get toolCreateDocumentDesc => 'اكتب مستنداً بمقاس A4 بالعربية أو الإنجليزية وصدّره PDF';
+  String get toolCreateDocumentDesc =>
+      'اكتب مستنداً بمقاس A4 بالعربية أو الإنجليزية وصدّره PDF';
 
   @override
   String get newDocument => 'مستند جديد';
@@ -720,7 +727,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get untitledDocument => 'مستند بلا عنوان';
 
   @override
-  String get documentsEmpty => 'لا توجد مستندات بعد. أنشئ مستنداً لكتابة خطاب أو تقرير أو سيرة ذاتية وتصديره PDF.';
+  String get documentsEmpty =>
+      'لا توجد مستندات بعد. أنشئ مستنداً لكتابة خطاب أو تقرير أو سيرة ذاتية وتصديره PDF.';
 
   @override
   String get deleteDocumentConfirm => 'حذف هذا المستند؟';
@@ -879,7 +887,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get activeLayer => 'الطبقة النشطة';
 
   @override
-  String get layersHint => 'تبقى التعديلات منفصلة عن ملف PDF حتى تحفظ. اسحب لإعادة ترتيب الطبقات.';
+  String get layersHint =>
+      'تبقى التعديلات منفصلة عن ملف PDF حتى تحفظ. اسحب لإعادة ترتيب الطبقات.';
 
   @override
   String get editsRestored => 'تمت استعادة تعديلاتك السابقة';
@@ -888,7 +897,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get discardEdits => 'تجاهل كل التعديلات';
 
   @override
-  String get discardEditsConfirm => 'هل تريد حذف كل الطبقات والتعديلات لهذا الملف؟ لن يتغير ملف PDF نفسه.';
+  String get discardEditsConfirm =>
+      'هل تريد حذف كل الطبقات والتعديلات لهذا الملف؟ لن يتغير ملف PDF نفسه.';
 
   @override
   String get keepEditable => 'تبقى التعديلات محفوظة وقابلة للتحرير';
@@ -987,7 +997,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get applyToSelected => 'تطبيق على كل الصفحات المحددة';
 
   @override
-  String get organizeHint2 => 'اضغط للتحديد. اضغط مطولاً واسحب للنقل؛ الصفحات المحددة تنتقل معاً.';
+  String get organizeHint2 =>
+      'اضغط للتحديد. اضغط مطولاً واسحب للنقل؛ الصفحات المحددة تنتقل معاً.';
 
   @override
   String selectedCount(int count) {
@@ -1128,7 +1139,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get letterSpacing => 'تباعد الحروف';
 
   @override
-  String get letterSpacingHint => 'التباعد الكبير بين الحروف قد يفصل الحروف العربية المتصلة.';
+  String get letterSpacingHint =>
+      'التباعد الكبير بين الحروف قد يفصل الحروف العربية المتصلة.';
 
   @override
   String get shadow => 'الظل';
@@ -1140,7 +1152,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get brushPressure => 'فرشاة حسب الضغط';
 
   @override
-  String get brushPressureHint => 'تتغير السماكة حسب ضغط القلم، أو سرعة الرسم بالإصبع.';
+  String get brushPressureHint =>
+      'تتغير السماكة حسب ضغط القلم، أو سرعة الرسم بالإصبع.';
 
   @override
   String get stylusOnly => 'القلم فقط (الإصبع للتحريك)';
@@ -1203,7 +1216,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get blankCanvas => 'صفحة بيضاء';
 
   @override
-  String get blankCanvasHint => 'ابدأ التصميم من الصفر على صفحة فارغة بأي مقاس.';
+  String get blankCanvasHint =>
+      'ابدأ التصميم من الصفر على صفحة فارغة بأي مقاس.';
 
   @override
   String get canvasSize => 'المقاس';
@@ -1263,7 +1277,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get exportPdfPrint => 'PDF للطباعة';
 
   @override
-  String get exportPdfPrintDesc => 'جودة كاملة مع الحفاظ على النصوص والرسوم المتجهة.';
+  String get exportPdfPrintDesc =>
+      'جودة كاملة مع الحفاظ على النصوص والرسوم المتجهة.';
 
   @override
   String get exportPdfWeb => 'PDF للويب';
@@ -1343,7 +1358,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get ocrLayerName => 'النص الممسوح';
 
   @override
-  String get ocrOfflineNote => 'يعمل بالكامل على جهازك — بلا إنترنت ولا سحابة ولا كتابة بالذكاء الاصطناعي.';
+  String get ocrOfflineNote =>
+      'يعمل على جهازك — بعد تحميل بيانات اللغة مرة واحدة لا يحتاج إنترنت. بلا سحابة ولا كتابة بالذكاء الاصطناعي.';
 
   @override
   String get ocrSource => 'الصورة الممسوحة';
@@ -1393,7 +1409,8 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get ocrReviewHint => 'التعرّف الآلي ليس مثالياً: راجع النص وصحّحه بيدك.';
+  String get ocrReviewHint =>
+      'التعرّف الآلي ليس مثالياً: راجع النص وصحّحه بيدك.';
 
   @override
   String get ocrToDocument => 'إلى مستند A4';
@@ -1542,7 +1559,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get cvTplFunctional => 'وظيفي (مهاري)';
 
   @override
-  String get cvTplFunctionalDesc => 'المهارات والإنجازات أولاً والوظائف باختصار';
+  String get cvTplFunctionalDesc =>
+      'المهارات والإنجازات أولاً والوظائف باختصار';
 
   @override
   String get cvTplHybrid => 'مشترك (هجين)';
@@ -1554,7 +1572,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get cvTplAcademic => 'أكاديمي / Biodata';
 
   @override
-  String get cvTplAcademicDesc => 'البيانات الشخصية والتعليم أولاً بترويسة في المنتصف';
+  String get cvTplAcademicDesc =>
+      'البيانات الشخصية والتعليم أولاً بترويسة في المنتصف';
 
   @override
   String get cvSectorTech => 'تقنية';
@@ -1641,7 +1660,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get cvClearContent => 'مسح كل المحتوى';
 
   @override
-  String get cvClearContentConfirm => 'ستُفرَّغ كل حقول السيرة وخطاب التقديم (يبقى التصميم والصورة والتوقيع).';
+  String get cvClearContentConfirm =>
+      'ستُفرَّغ كل حقول السيرة وخطاب التقديم (يبقى التصميم والصورة والتوقيع).';
 
   @override
   String get cvClear => 'مسح';
@@ -1758,7 +1778,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get cvShowSignature => 'إضافة التوقيع';
 
   @override
-  String get cvLetterSameStyle => 'يستخدم نفس خطوط وألوان وترويسة السيرة الذاتية';
+  String get cvLetterSameStyle =>
+      'يستخدم نفس خطوط وألوان وترويسة السيرة الذاتية';
 
   @override
   String get cvLetterDate => 'التاريخ';
@@ -1797,17 +1818,20 @@ class AppLocalizationsAr extends AppLocalizations {
   String get imageInsertHint => 'انقر على الصفحة لإضافة صورة';
 
   @override
-  String get imageLiftHint => 'اسحب مربعاً حول صورة في الصفحة لنقلها أو قصّها أو ضبطها أو استبدالها أو حذفها';
+  String get imageLiftHint =>
+      'اسحب مربعاً حول صورة في الصفحة لنقلها أو قصّها أو ضبطها أو استبدالها أو حذفها';
 
   @override
-  String get imageLifted => 'أصبحت الصورة قابلة للتحرير. يخفي مربع تغطية الأصل تحتها.';
+  String get imageLifted =>
+      'أصبحت الصورة قابلة للتحرير. يخفي مربع تغطية الأصل تحتها.';
 
   @override
   String get aboutNoAi =>
-      'صُمّم لمن يبدع بيده: بلا ذكاء اصطناعي توليدي، بلا خدمات سحابية، بلا حساب. كل شيء يعمل دون إنترنت.';
+      'صُمّم لمن يبدع بيده: بلا ذكاء اصطناعي توليدي، بلا حساب، بلا خدمة سحابية إلزامية. كل شيء يعمل دون إنترنت، والنسخ الاحتياطي السحابي اختياري.';
 
   @override
-  String get aboutOcrEngine => 'التعرّف على النص: محرك Tesseract OCR (رخصة Apache 2.0) يعمل على الجهاز';
+  String get aboutOcrEngine =>
+      'التعرّف على النص: محرك Tesseract OCR (رخصة Apache 2.0) على الجهاز؛ بيانات اللغة من tessdata_fast تُحمَّل مرة واحدة';
 
   @override
   String get cvTabLetterShort => 'الخطاب';
@@ -1850,7 +1874,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get compressUpload => 'رفع الواجبات (بلاك بورد، مودل…)';
 
   @override
-  String get compressUploadDesc => 'يناسب حدّ الحجم مع وضوح القراءة، ويُبقي النص قابلاً للتحديد متى أمكن';
+  String get compressUploadDesc =>
+      'يناسب حدّ الحجم مع وضوح القراءة، ويُبقي النص قابلاً للتحديد متى أمكن';
 
   @override
   String get compressUploadTarget => 'الحد الأقصى لحجم الملف';
@@ -1874,5 +1899,40 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String compressUploadTooBig(String mb) {
     return 'ما زال أكبر من $mb ميغابايت — قسّم الملف أو اختر حداً أكبر';
+  }
+
+  @override
+  String get ocrPacksTitle => 'بيانات لغات التعرّف على النص (OCR)';
+
+  @override
+  String get ocrPacksFirstUse => 'تحميل بيانات اللغة مرة واحدة';
+
+  @override
+  String get ocrPacksExplain =>
+      'لتقليل حجم التطبيق، تُحمَّل بيانات لغة التعرّف على النص مرة واحدة عند أول استخدام وتُحفظ على جهازك، وبعدها يعمل التعرّف أوفلاين بالكامل. يُحمَّل ملف اللغة فقط — صورك ونصوصك لا تغادر جهازك أبداً.';
+
+  @override
+  String get ocrPacksSettingsDesc =>
+      'تحميل أو استيراد أو حذف بيانات العربية والإنجليزية';
+
+  @override
+  String get ocrPackInstalled => 'مثبّتة';
+
+  @override
+  String get ocrPackDownload => 'تحميل';
+
+  @override
+  String get ocrPackDownloading => 'جارٍ تحميل';
+
+  @override
+  String get ocrPackImport => 'استيراد ملف';
+
+  @override
+  String get ocrPackImportInvalid =>
+      'اختر ملفاً باسم ara.traineddata أو eng.traineddata.';
+
+  @override
+  String ocrPackError(String error) {
+    return 'تعذّر التحميل ($error). تحقّق من الاتصال وحاول مجدداً، أو استورد الملف.';
   }
 }
