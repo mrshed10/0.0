@@ -30,6 +30,8 @@ class FontManager extends ChangeNotifier {
     ('amiri', 'Amiri — أميري', 'Amiri', 'Amiri-Regular.ttf', 'Amiri-Bold.ttf'),
     ('naskh', 'Noto Naskh — نسخ', 'NotoNaskhArabic', 'NotoNaskhArabic-Regular.ttf', 'NotoNaskhArabic-Bold.ttf'),
     ('sans_ar', 'Noto Sans Arabic — كوفي حديث', 'NotoSansArabic', 'NotoSansArabic-Regular.ttf', null),
+    ('cairo', 'Cairo — القاهرة', 'Cairo', 'Cairo-Regular.ttf', 'Cairo-Bold.ttf'),
+    ('tajawal', 'Tajawal — تجوال', 'Tajawal', 'Tajawal-Regular.ttf', 'Tajawal-Bold.ttf'),
   ];
 
   static const defaultFontId = 'naskh';
@@ -85,8 +87,9 @@ class FontManager extends ChangeNotifier {
 
   Future<String> _extractAsset(String file) async {
     final target = File(p.join(AppPaths.instance.builtinFonts.path, file));
-    if (!target.existsSync()) {
-      final data = await rootBundle.load('assets/fonts/$file');
+    final data = await rootBundle.load('assets/fonts/$file');
+    // Re-extract when the bundled font changed with an app update.
+    if (!target.existsSync() || target.lengthSync() != data.lengthInBytes) {
       await target.writeAsBytes(data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes), flush: true);
     }
     return target.path;

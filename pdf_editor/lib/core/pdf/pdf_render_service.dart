@@ -97,12 +97,15 @@ class PdfRenderService {
   }
 
   /// Exports [pages] (1-based) as images into a new folder; returns the files.
+  /// [exactPixels] renders every page to that exact size instead of [dpi]
+  /// (e.g. 2480 × 3508 for A4 at 300 DPI).
   static Future<List<File>> exportImages(
     PdfInput input, {
     required List<int> pages,
     required ExportImageFormat format,
     double dpi = 150,
     int jpegQuality = 90,
+    ({int width, int height})? exactPixels,
     void Function(int done, int total)? onProgress,
   }) async {
     final doc = await open(input);
@@ -113,7 +116,15 @@ class PdfRenderService {
     try {
       for (var i = 0; i < pages.length; i++) {
         final page = doc.pages[pages[i] - 1];
-        final rendered = await renderPage(page, dpi);
+        final rendered = exactPixels == null
+            ? await renderPage(page, dpi)
+            : await page.render(
+                fullWidth: exactPixels.width.toDouble(),
+                fullHeight: exactPixels.height.toDouble(),
+                width: exactPixels.width,
+                height: exactPixels.height,
+                backgroundColor: 0xFFFFFFFF,
+              );
         if (rendered == null) continue;
         Uint8List bytes;
         if (format == ExportImageFormat.png) {

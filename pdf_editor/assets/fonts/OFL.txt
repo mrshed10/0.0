@@ -1,4 +1,6 @@
 Copyright 2010-2022 The Amiri Project Authors (https://github.com/aliftype/amiri).
+Copyright 2009 The Cairo Project Authors (https://github.com/Gue3bara/Cairo).
+Copyright 2018 Boutros International (http://www.boutrosfonts.com) — Tajawal.
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

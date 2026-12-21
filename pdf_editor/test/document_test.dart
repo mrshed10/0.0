@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:arabic_pdf_editor/core/arabic/arabic_text_service.dart';
@@ -9,6 +10,7 @@ import 'package:arabic_pdf_editor/core/fonts/font_manager.dart';
 import 'package:arabic_pdf_editor/core/storage/app_paths.dart';
 import 'package:arabic_pdf_editor/features/document/rich_text_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart';
 import 'package:syncfusion_flutter_pdf/pdf.dart' as sf;
 
@@ -196,5 +198,49 @@ void main() {
     expect(size.height, closeTo(841.89, 1));
     expect(pdf.documentInformation.title, 'اختبار');
     pdf.dispose();
+  });
+
+  test('A4 constants: 595×842 pt, 2480×3508 px at 300 DPI, landscape swaps', () {
+    final px = PageSetup.pixelSize(PageSetup.a4);
+    expect((px.width, px.height), (2480, 3508));
+    expect(PageSetup.a4.width / PageSetup.mm, closeTo(210, 0.01));
+    expect(PageSetup.a4.height / PageSetup.mm, closeTo(297, 0.01));
+    final s = PageSetup();
+    expect(s.marginSide / PageSetup.mm, inInclusiveRange(15, 20));
+    s.landscape = true;
+    expect(s.pageSize.width, closeTo(841.89, 0.01));
+    expect(s.contentWidth, closeTo(841.89 - 2 * s.marginSide, 0.01));
+    final back = PageSetup.fromMap(s.toMap());
+    expect(back.landscape, isTrue);
+    expect(PageSetup.fromMap(PageSetup().toMap()).landscape, isFalse);
+  });
+
+  test('landscape document renders landscape pages and keeps signature transparency', () async {
+    final dir = Directory.systemTemp.createTempSync('sig');
+    // A transparent "signature": opaque stroke on a clear background.
+    final sig = img.Image(width: 120, height: 40, numChannels: 4)..clear(img.ColorRgba8(0, 0, 0, 0));
+    img.drawLine(sig, x1: 5, y1: 30, x2: 115, y2: 8, color: img.ColorRgba8(10, 30, 120, 255), thickness: 3);
+    final sigPath = '${dir.path}/sig.png';
+    File(sigPath).writeAsBytesSync(img.encodePng(sig));
+    final doc = RichDoc(
+      id: 'l',
+      title: 'عرضي',
+      updated: DateTime(2026),
+      setup: PageSetup(landscape: true),
+      blocks: [
+        DocBlock(id: 'p', runs: const [TextRun('مستند بالعرض مع توقيع')]),
+        DocBlock(id: 's', type: BlockType.image, imagePath: sigPath, imageWidth: 0.35, align: BlockAlign.end),
+      ],
+    );
+    DocRenderService.forceFallback = true;
+    final bytes = await DocRenderService.render(doc);
+    final pdf = sf.PdfDocument(inputBytes: bytes);
+    final size = pdf.pages[0].size;
+    expect(size.width, closeTo(841.89, 1));
+    expect(size.height, closeTo(595.28, 1));
+    pdf.dispose();
+    // The signature is embedded with an alpha mask (PNG → SMask), not
+    // flattened onto a white box.
+    expect(latin1.decode(bytes, allowInvalid: true), contains('/SMask'));
   });
 }

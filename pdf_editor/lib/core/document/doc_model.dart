@@ -178,9 +178,9 @@ enum NumberPosition { bottomCenter, bottomStart, bottomEnd }
 /// Page and default text settings. A4 portrait in points.
 class PageSetup {
   PageSetup({
-    this.marginTop = 56.7,
-    this.marginBottom = 56.7,
-    this.marginSide = 56.7,
+    this.marginTop = defaultMargin,
+    this.marginBottom = defaultMargin,
+    this.marginSide = defaultMargin,
     this.fontId = 'naskh',
     this.fontSize = 12,
     this.lineHeight = 1.4,
@@ -188,10 +188,24 @@ class PageSetup {
     this.pageNumbers = false,
     this.arabicDigits = true,
     this.numberPosition = NumberPosition.bottomCenter,
+    this.landscape = false,
   });
 
+  /// ISO A4: 210 × 297 mm = 595.28 × 841.89 pt.
   static const a4 = Size(595.28, 841.89);
   static const mm = 72 / 25.4;
+
+  /// Safe default margin for home and office printers: 20 mm.
+  static const defaultMargin = 20 * mm;
+
+  /// Pixel size of one A4 page exported as an image at [exportDpi]
+  /// (2480 × 3508 px at 300 DPI, portrait).
+  static const exportDpi = 300.0;
+  static ({int width, int height}) pixelSize(Size page, [double dpi = exportDpi]) =>
+      (width: (page.width * dpi / 72).round(), height: (page.height * dpi / 72).round());
+
+  /// Margin presets in millimetres (the default is 20 mm).
+  static const marginPresetsMm = [15.0, 20.0, 25.0];
 
   double marginTop;
   double marginBottom;
@@ -207,8 +221,12 @@ class PageSetup {
   bool pageNumbers;
   bool arabicDigits;
   NumberPosition numberPosition;
+  bool landscape;
 
-  double get contentWidth => a4.width - 2 * marginSide;
+  /// The page in points, in the chosen orientation.
+  Size get pageSize => landscape ? a4.flipped : a4;
+
+  double get contentWidth => pageSize.width - 2 * marginSide;
 
   Map<String, Object?> toMap() => {
     'mt': marginTop,
@@ -221,12 +239,13 @@ class PageSetup {
     'pn': pageNumbers,
     'ad': arabicDigits,
     'np': numberPosition.name,
+    if (landscape) 'land': true,
   };
 
   factory PageSetup.fromMap(Map m) => PageSetup(
-    marginTop: (m['mt'] as num?)?.toDouble() ?? 56.7,
-    marginBottom: (m['mb'] as num?)?.toDouble() ?? 56.7,
-    marginSide: (m['ms'] as num?)?.toDouble() ?? 56.7,
+    marginTop: (m['mt'] as num?)?.toDouble() ?? defaultMargin,
+    marginBottom: (m['mb'] as num?)?.toDouble() ?? defaultMargin,
+    marginSide: (m['ms'] as num?)?.toDouble() ?? defaultMargin,
     fontId: m['font'] as String? ?? 'naskh',
     fontSize: (m['size'] as num?)?.toDouble() ?? 12,
     lineHeight: (m['lh'] as num?)?.toDouble() ?? 1.4,
@@ -234,6 +253,7 @@ class PageSetup {
     pageNumbers: m['pn'] as bool? ?? false,
     arabicDigits: m['ad'] as bool? ?? true,
     numberPosition: NumberPosition.values.asNameMap()[m['np']] ?? NumberPosition.bottomCenter,
+    landscape: m['land'] as bool? ?? false,
   );
 }
 

@@ -1016,4 +1016,60 @@ class AppLocalizationsAr extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get pageOrientation => 'اتجاه الورقة';
+
+  @override
+  String get portrait => 'طولي';
+
+  @override
+  String get landscape => 'عرضي';
+
+  @override
+  String get margins => 'الهوامش';
+
+  @override
+  String get marginNarrow => 'ضيقة';
+
+  @override
+  String get marginNormal => 'عادية';
+
+  @override
+  String get marginWide => 'واسعة';
+
+  @override
+  String get marginCustom => 'مخصّصة';
+
+  @override
+  String a4Details(String mm, String pt) {
+    return 'A4 · ‏$mm مم · $pt نقطة';
+  }
+
+  @override
+  String exportImages300(String dpi) {
+    return 'تصدير كصور PNG بدقة $dpi';
+  }
+
+  @override
+  String imagesExportedSize(int count, String size) {
+    return '$count صورة · ‏$size بكسل لكل صورة';
+  }
+
+  @override
+  String get switchToRtl => 'تحويل الفقرة إلى العربية (من اليمين لليسار)';
+
+  @override
+  String get switchToLtr => 'تحويل الفقرة إلى الإنجليزية (من اليسار لليمين)';
+
+  @override
+  String get addFonts => 'إضافة خطوط…';
+
+  @override
+  String get insertSignature => 'توقيع يدوي';
+
+  @override
+  String printPreviewInfo(String pages, String size) {
+    return '$pages · $size';
+  }
 }

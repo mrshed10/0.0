@@ -1014,4 +1014,60 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get pageOrientation => 'Orientation';
+
+  @override
+  String get portrait => 'Portrait';
+
+  @override
+  String get landscape => 'Landscape';
+
+  @override
+  String get margins => 'Margins';
+
+  @override
+  String get marginNarrow => 'Narrow';
+
+  @override
+  String get marginNormal => 'Normal';
+
+  @override
+  String get marginWide => 'Wide';
+
+  @override
+  String get marginCustom => 'Custom';
+
+  @override
+  String a4Details(String mm, String pt) {
+    return 'A4 · $mm mm · $pt pt';
+  }
+
+  @override
+  String exportImages300(String dpi) {
+    return 'Export as PNG images ($dpi)';
+  }
+
+  @override
+  String imagesExportedSize(int count, String size) {
+    return '$count images · $size px each';
+  }
+
+  @override
+  String get switchToRtl => 'Switch paragraph to Arabic (right-to-left)';
+
+  @override
+  String get switchToLtr => 'Switch paragraph to English (left-to-right)';
+
+  @override
+  String get addFonts => 'Add fonts…';
+
+  @override
+  String get insertSignature => 'Handwritten signature';
+
+  @override
+  String printPreviewInfo(String pages, String size) {
+    return '$pages · $size';
+  }
 }

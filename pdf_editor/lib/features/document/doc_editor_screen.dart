@@ -15,6 +15,8 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../shared/color_palette.dart';
 import '../../shared/dialogs.dart';
 import '../../shared/image_edit/image_edit_screen.dart';
+import '../fonts/fonts_screen.dart';
+import '../signatures/signatures_screen.dart';
 import 'doc_preview_screen.dart';
 import 'page_setup_sheet.dart';
 import 'rich_text_controller.dart';
@@ -252,6 +254,32 @@ class _DocEditorScreenState extends State<DocEditorScreen> {
     _insertAfterActive(DocBlock(id: _repo.newId(), type: BlockType.image, imagePath: path, align: BlockAlign.center));
   }
 
+  /// Inserts a saved (or newly drawn) handwritten signature as a
+  /// transparent image, aligned to the end of the line.
+  Future<void> _insertSignature() async {
+    final sig = await pickSignature(context);
+    if (sig == null || !mounted) return;
+    final path = await _repo.copyAsset(sig.path);
+    _insertAfterActive(
+      DocBlock(id: _repo.newId(), type: BlockType.image, imagePath: path, align: BlockAlign.end, imageWidth: 0.35),
+    );
+  }
+
+  /// Quick RTL ⇄ LTR switch for the active paragraph. New paragraphs
+  /// created with Enter keep the direction.
+  void _toggleDirection() {
+    final b = _active;
+    if (b == null || !b.type.isText) return;
+    // Start/end alignment is relative, so it follows the new direction.
+    b.dir = _dir(b) == TextDir.rtl ? TextDir.ltr : TextDir.rtl;
+    _changed();
+  }
+
+  Future<void> _openFonts() async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => const FontsScreen()));
+    if (mounted) setState(() {});
+  }
+
   /// Crop / straighten an image block; the edited copy replaces it.
   Future<void> _editImageBlock(DocBlock b) async {
     final old = b.imagePath;
@@ -359,8 +387,9 @@ class _DocEditorScreenState extends State<DocEditorScreen> {
               builder: (context, cons) {
                 final print = _printLayout ??= cons.maxWidth >= 700;
                 final paperW = math.min(cons.maxWidth - 16, 820.0);
-                _scale = print ? paperW / PageSetup.a4.width : 1.35;
                 final s = _doc.setup;
+                final page = s.pageSize;
+                _scale = print ? paperW / page.width : 1.35;
                 final pad = print
                     ? EdgeInsets.fromLTRB(
                         s.marginSide * _scale,
@@ -378,9 +407,7 @@ class _DocEditorScreenState extends State<DocEditorScreen> {
                       key: _paperKey,
                       child: Container(
                         width: paperW,
-                        constraints: BoxConstraints(
-                          minHeight: print ? PageSetup.a4.height * _scale : cons.maxHeight - 32,
-                        ),
+                        constraints: BoxConstraints(minHeight: print ? page.height * _scale : cons.maxHeight - 32),
                         decoration: BoxDecoration(
                           color: Colors.white,
                           boxShadow: const [BoxShadow(blurRadius: 8, color: Color(0x33000000), offset: Offset(0, 2))],
@@ -499,53 +526,56 @@ class _DocEditorScreenState extends State<DocEditorScreen> {
     final hint = c.plainText.isNotEmpty
         ? null
         : (index == 0 && b.type.isHeading ? l.docTitleHint : (index <= 1 ? l.docBodyHint : null));
-    Widget content = hint == null
-        ? field
-        : Stack(
-            children: [
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: Text(
-                    hint,
-                    textDirection: dir,
-                    textAlign: b.align == BlockAlign.center ? TextAlign.center : TextAlign.start,
-                    style: _textStyle(b, RunStyle.plain).copyWith(color: Colors.black26),
-                  ),
-                ),
+    // Same widget structure with or without the hint, so the field keeps
+    // its state (and the keyboard connection) when the first letter is typed.
+    Widget content = Stack(
+      children: [
+        if (hint != null)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Text(
+                hint,
+                textDirection: dir,
+                textAlign: b.align == BlockAlign.center ? TextAlign.center : TextAlign.start,
+                style: _textStyle(b, RunStyle.plain).copyWith(color: Colors.black26),
               ),
-              field,
-            ],
-          );
-    if (bs.indent > 0) {
-      content = Row(
-        textDirection: dir,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: bs.indent * _scale,
-            child: b.type == BlockType.quote
-                ? Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Container(
-                      width: 3 * _scale,
-                      height: bs.size * _doc.setup.lineHeight * _scale,
-                      color: const Color(0xFFB0BEC5),
-                    ),
-                  )
-                : Text(
-                    prefix ?? '',
-                    textAlign: TextAlign.center,
-                    textDirection: dir,
-                    style: _textStyle(
-                      b,
-                      RunStyle.plain,
-                    ).copyWith(fontWeight: FontWeight.w400, fontStyle: FontStyle.normal),
-                  ),
+            ),
           ),
-          Expanded(child: content),
-        ],
-      );
-    }
+        KeyedSubtree(key: ValueKey('field-${b.id}'), child: field),
+      ],
+    );
+    // A Row in every case (zero-width marker when not indented) keeps the
+    // structure stable when the block type changes.
+    content = Row(
+      textDirection: dir,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: bs.indent * _scale,
+          child: bs.indent == 0
+              ? null
+              : b.type == BlockType.quote
+              ? Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Container(
+                    width: 3 * _scale,
+                    height: bs.size * _doc.setup.lineHeight * _scale,
+                    color: const Color(0xFFB0BEC5),
+                  ),
+                )
+              : Text(
+                  prefix ?? '',
+                  textAlign: TextAlign.center,
+                  textDirection: dir,
+                  style: _textStyle(
+                    b,
+                    RunStyle.plain,
+                  ).copyWith(fontWeight: FontWeight.w400, fontStyle: FontStyle.normal),
+                ),
+        ),
+        Expanded(child: content),
+      ],
+    );
     return Padding(
       padding: EdgeInsets.only(top: index == 0 ? 0 : bs.spaceBefore * _scale, bottom: bs.spaceAfter * _scale),
       child: content,
@@ -584,6 +614,20 @@ class _FormatBar extends StatelessWidget {
 
     final children = <Widget>[];
     if (text) {
+      children.addAll([
+        Tooltip(
+          message: rtl ? l.switchToLtr : l.switchToRtl,
+          child: ActionChip(
+            visualDensity: VisualDensity.compact,
+            avatar: Icon(rtl ? Icons.format_textdirection_r_to_l : Icons.format_textdirection_l_to_r, size: 18),
+            label: Text(rtl ? 'ع RTL' : 'EN LTR', textDirection: TextDirection.ltr),
+            onPressed: s._toggleDirection,
+          ),
+        ),
+        sep(),
+      ]);
+    }
+    if (text) {
       final typeLabel = switch (b.type) {
         BlockType.heading1 => l.heading1,
         BlockType.heading2 => l.heading2,
@@ -604,6 +648,8 @@ class _FormatBar extends StatelessWidget {
               (BlockType.heading2, l.heading2),
               (BlockType.heading3, l.heading3),
               (BlockType.quote, l.quote),
+              (BlockType.bullet, l.bulletList),
+              (BlockType.numbered, l.numberedList),
             ])
               CheckedPopupMenuItem(value: type, checked: b.type == type, child: Text(label)),
           ],
@@ -641,13 +687,19 @@ class _FormatBar extends StatelessWidget {
         sep(),
         PopupMenuButton<String>(
           tooltip: l.font,
-          onSelected: (id) => s._style((x) => x.copyWith(fontId: id)),
+          onSelected: (id) => id.isEmpty ? s._openFonts() : s._style((x) => x.copyWith(fontId: id)),
           itemBuilder: (_) => [
             for (final f in fm.all)
-              PopupMenuItem(
+              CheckedPopupMenuItem(
                 value: f.id,
+                checked: f.id == (st.fontId ?? s._doc.setup.fontId),
                 child: Text(f.displayName, style: TextStyle(fontFamily: f.family, fontSize: 18)),
               ),
+            const PopupMenuDivider(),
+            PopupMenuItem(
+              value: '',
+              child: ListTile(leading: const Icon(Icons.add), title: Text(l.addFonts)),
+            ),
           ],
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -672,7 +724,39 @@ class _FormatBar extends StatelessWidget {
           l.fontSize,
           () => s._style((x) => x.copyWith(size: math.max(6, (x.size ?? bs!.size) - 1))),
         ),
-        Text('${(st.size ?? bs!.size).round()}', style: t.textTheme.labelLarge),
+        PopupMenuButton<double>(
+          tooltip: l.fontSize,
+          initialValue: (st.size ?? bs!.size).roundToDouble(),
+          onSelected: (v) => s._style((x) => x.copyWith(size: v)),
+          itemBuilder: (_) => [
+            for (final v in const [
+              8.0,
+              9.0,
+              10.0,
+              11.0,
+              12.0,
+              14.0,
+              16.0,
+              18.0,
+              20.0,
+              24.0,
+              28.0,
+              32.0,
+              36.0,
+              48.0,
+              72.0,
+            ])
+              PopupMenuItem(value: v, child: Text('${v.round()}')),
+          ],
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              border: Border.all(color: t.colorScheme.outlineVariant),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Text('${(st.size ?? bs!.size).round()}', style: t.textTheme.labelLarge),
+          ),
+        ),
         btn(
           Icons.text_increase,
           l.fontSize,
@@ -741,22 +825,6 @@ class _FormatBar extends StatelessWidget {
       if (b.type.isText) {
         children.addAll([
           btn(
-            switch (b.dir) {
-              TextDir.auto => Icons.swap_horiz,
-              TextDir.rtl => Icons.format_textdirection_r_to_l,
-              TextDir.ltr => Icons.format_textdirection_l_to_r,
-            },
-            '${l.textDirection}: ${switch (b.dir) {
-              TextDir.auto => l.dirAuto,
-              TextDir.rtl => l.dirRtl,
-              TextDir.ltr => l.dirLtr,
-            }}',
-            () {
-              b.dir = TextDir.values[(b.dir.index + 1) % 3];
-              s._changed();
-            },
-          ),
-          btn(
             Icons.format_list_bulleted,
             l.bulletList,
             () => s._setType(BlockType.bullet),
@@ -792,6 +860,7 @@ class _FormatBar extends StatelessWidget {
         icon: const Icon(Icons.add_box_outlined),
         onSelected: (v) => switch (v) {
           'image' => s._insertImage(),
+          'signature' => s._insertSignature(),
           'divider' => s._insertAfterActive(DocBlock(id: s._repo.newId(), type: BlockType.divider)),
           _ => s._insertAfterActive(DocBlock(id: s._repo.newId(), type: BlockType.pageBreak)),
         },
@@ -799,6 +868,10 @@ class _FormatBar extends StatelessWidget {
           PopupMenuItem(
             value: 'image',
             child: ListTile(leading: const Icon(Icons.image_outlined), title: Text(l.toolImage)),
+          ),
+          PopupMenuItem(
+            value: 'signature',
+            child: ListTile(leading: const Icon(Icons.draw_outlined), title: Text(l.insertSignature)),
           ),
           PopupMenuItem(
             value: 'divider',
@@ -817,17 +890,21 @@ class _FormatBar extends StatelessWidget {
       ],
     ]);
 
-    return Material(
-      color: t.colorScheme.surfaceContainer,
-      elevation: 4,
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 52,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            children: [for (final w in children) Center(child: w)],
+    // Taps on the toolbar count as taps inside the text field, so the
+    // keyboard stays open while formatting.
+    return TextFieldTapRegion(
+      child: Material(
+        color: t.colorScheme.surfaceContainer,
+        elevation: 4,
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            height: 52,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              children: [for (final w in children) Center(child: w)],
+            ),
           ),
         ),
       ),

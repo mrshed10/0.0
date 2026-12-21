@@ -323,5 +323,21 @@
   "blankPage": "صفحة فارغة",
   "clearSelection": "إلغاء التحديد",
   "moreActions": "المزيد",
-  "itemsCount": "{count, plural, =0{فارغة} =1{عنصر واحد} =2{عنصران} few{{count} عناصر} other{{count} عنصر}}"
+  "itemsCount": "{count, plural, =0{فارغة} =1{عنصر واحد} =2{عنصران} few{{count} عناصر} other{{count} عنصر}}",
+  "pageOrientation": "اتجاه الورقة",
+  "portrait": "طولي",
+  "landscape": "عرضي",
+  "margins": "الهوامش",
+  "marginNarrow": "ضيقة",
+  "marginNormal": "عادية",
+  "marginWide": "واسعة",
+  "marginCustom": "مخصّصة",
+  "a4Details": "A4 · ‏{mm} مم · {pt} نقطة",
+  "exportImages300": "تصدير كصور PNG بدقة {dpi}",
+  "imagesExportedSize": "{count} صورة · ‏{size} بكسل لكل صورة",
+  "switchToRtl": "تحويل الفقرة إلى العربية (من اليمين لليسار)",
+  "switchToLtr": "تحويل الفقرة إلى الإنجليزية (من اليسار لليمين)",
+  "addFonts": "إضافة خطوط…",
+  "insertSignature": "توقيع يدوي",
+  "printPreviewInfo": "{pages} · {size}"
 }

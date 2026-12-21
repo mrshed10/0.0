@@ -6,16 +6,23 @@ import 'package:path/path.dart' as p;
 import 'package:pdfrx/pdfrx.dart' as rx;
 import 'package:printing/printing.dart';
 import 'package:provider/provider.dart';
+import 'package:syncfusion_flutter_pdf/pdf.dart' as sf;
 
 import '../../core/document/doc_model.dart';
 import '../../core/document/doc_render_service.dart';
+import '../../core/pdf/pdf_input.dart';
+import '../../core/pdf/pdf_render_service.dart';
 import '../../core/storage/app_paths.dart';
 import '../../core/storage/library_repository.dart';
 import '../../core/utils/format.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../shared/dialogs.dart';
 import '../../shared/file_actions.dart';
+import 'page_setup_sheet.dart';
 
-/// Renders the document to an A4 PDF and shows it, with save/share/print.
+/// Print preview: renders the document to A4 PDF pages exactly as they
+/// will print, with export (library, device, share), print, and export as
+/// 300 DPI PNG images (2480 × 3508 px per portrait page).
 class DocPreviewScreen extends StatefulWidget {
   const DocPreviewScreen({super.key, required this.doc});
   final RichDoc doc;
@@ -26,6 +33,7 @@ class DocPreviewScreen extends StatefulWidget {
 
 class _DocPreviewScreenState extends State<DocPreviewScreen> {
   Uint8List? _bytes;
+  int _pageCount = 0;
   Object? _error;
   LibraryItem? _saved;
 
@@ -38,7 +46,15 @@ class _DocPreviewScreenState extends State<DocPreviewScreen> {
   Future<void> _render() async {
     try {
       final bytes = await DocRenderService.render(widget.doc);
-      if (mounted) setState(() => _bytes = bytes);
+      final pdf = sf.PdfDocument(inputBytes: bytes);
+      final count = pdf.pages.count;
+      pdf.dispose();
+      if (mounted) {
+        setState(() {
+          _bytes = bytes;
+          _pageCount = count;
+        });
+      }
     } catch (e) {
       if (mounted) setState(() => _error = e);
     }
@@ -61,6 +77,75 @@ class _DocPreviewScreenState extends State<DocPreviewScreen> {
     return f.path;
   }
 
+  Future<void> _exportImages() async {
+    final l = AppLocalizations.of(context);
+    final path = await _tempFile();
+    if (!mounted) return;
+    // Exactly 2480 × 3508 px (portrait) — A4 at 300 DPI.
+    final px = PageSetup.pixelSize(widget.doc.setup.pageSize);
+    final files = await runWithProgress(
+      context,
+      () => PdfRenderService.exportImages(
+        PdfInput(path),
+        pages: [for (var i = 1; i <= _pageCount; i++) i],
+        format: ExportImageFormat.png,
+        dpi: PageSetup.exportDpi,
+        exactPixels: px,
+      ),
+    );
+    if (files == null || files.isEmpty || !mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                l.imagesExportedSize(files.length, '\u2066${px.width} × ${px.height}\u2069'),
+                style: Theme.of(ctx).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                height: 150,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  children: [
+                    for (final f in files)
+                      Padding(
+                        padding: const EdgeInsets.all(4),
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(border: Border.all(color: Colors.black12)),
+                          child: Image.file(f, height: 140, cacheHeight: 280),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                onPressed: () => FileActions.share([for (final f in files) f.path]),
+                icon: const Icon(Icons.share_outlined),
+                label: Text(l.shareAll),
+              ),
+              if (files.length == 1) ...[
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: () => FileActions.saveToDevice(ctx, files.first.path),
+                  icon: const Icon(Icons.save_alt),
+                  label: Text(l.actionSaveToDevice),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -78,6 +163,31 @@ class _DocPreviewScreenState extends State<DocPreviewScreen> {
             tooltip: l.actionPrint,
             onPressed: ready ? () => Printing.layoutPdf(onLayout: (_) async => _bytes!, name: widget.doc.title) : null,
             icon: const Icon(Icons.print_outlined),
+          ),
+          PopupMenuButton<String>(
+            tooltip: l.moreActions,
+            enabled: ready,
+            onSelected: (v) async {
+              if (v == 'images') {
+                await _exportImages();
+              } else if (v == 'device') {
+                final path = await _tempFile();
+                if (context.mounted) await FileActions.saveToDevice(context, path);
+              }
+            },
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                value: 'device',
+                child: ListTile(leading: const Icon(Icons.save_alt), title: Text(l.actionSaveToDevice)),
+              ),
+              PopupMenuItem(
+                value: 'images',
+                child: ListTile(
+                  leading: const Icon(Icons.image_outlined),
+                  title: Text(l.exportImages300('\u2066300 DPI\u2069')),
+                ),
+              ),
+            ],
           ),
           Padding(
             padding: const EdgeInsetsDirectional.only(end: 8),
@@ -105,10 +215,42 @@ class _DocPreviewScreenState extends State<DocPreviewScreen> {
                 children: [const CircularProgressIndicator(), const SizedBox(height: 12), Text(l.rendering)],
               ),
             )
-          : rx.PdfViewer.data(
-              _bytes!,
-              sourceName: 'doc-${widget.doc.id}-${_bytes.hashCode}',
-              params: const rx.PdfViewerParams(backgroundColor: Color(0xFF9E9E9E)),
+          : Column(
+              children: [
+                Expanded(
+                  child: rx.PdfViewer.data(
+                    _bytes!,
+                    sourceName: 'doc-${widget.doc.id}-${_bytes.hashCode}',
+                    params: const rx.PdfViewerParams(backgroundColor: Color(0xFF9E9E9E)),
+                  ),
+                ),
+                // What will print: page count, orientation and A4 size.
+                Material(
+                  color: Theme.of(context).colorScheme.surfaceContainer,
+                  child: SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.description_outlined, size: 18),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              l.printPreviewInfo(
+                                l.pages(_pageCount),
+                                '${widget.doc.setup.landscape ? l.landscape : l.portrait} · '
+                                '${a4DetailsText(l, widget.doc.setup)}',
+                              ),
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
     );
   }

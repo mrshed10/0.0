@@ -420,5 +420,58 @@
         "type": "int"
       }
     }
+  },
+  "pageOrientation": "Orientation",
+  "portrait": "Portrait",
+  "landscape": "Landscape",
+  "margins": "Margins",
+  "marginNarrow": "Narrow",
+  "marginNormal": "Normal",
+  "marginWide": "Wide",
+  "marginCustom": "Custom",
+  "a4Details": "A4 · {mm} mm · {pt} pt",
+  "@a4Details": {
+    "placeholders": {
+      "mm": {
+        "type": "String"
+      },
+      "pt": {
+        "type": "String"
+      }
+    }
+  },
+  "exportImages300": "Export as PNG images ({dpi})",
+  "imagesExportedSize": "{count} images · {size} px each",
+  "@imagesExportedSize": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "switchToRtl": "Switch paragraph to Arabic (right-to-left)",
+  "switchToLtr": "Switch paragraph to English (left-to-right)",
+  "addFonts": "Add fonts…",
+  "insertSignature": "Handwritten signature",
+  "printPreviewInfo": "{pages} · {size}",
+  "@printPreviewInfo": {
+    "placeholders": {
+      "pages": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "@exportImages300": {
+    "placeholders": {
+      "dpi": {
+        "type": "String"
+      }
+    }
   }
 }

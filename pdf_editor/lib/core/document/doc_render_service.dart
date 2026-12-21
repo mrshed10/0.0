@@ -99,12 +99,18 @@ class DocRenderService {
     if (im.width > maxSide || im.height > maxSide) {
       im = im.width >= im.height ? img.copyResize(im, width: maxSide) : img.copyResize(im, height: maxSide);
     }
-    if (im.hasAlpha) {
-      // JPEG has no alpha: flatten on white.
-      final bg = img.Image(width: im.width, height: im.height)..clear(img.ColorRgb8(255, 255, 255));
-      im = img.compositeImage(bg, im);
-    }
+    // Transparent images (signatures, logos) stay PNG so they sit on the
+    // page without a white box; photos become compact JPEGs.
+    if (im.hasAlpha && _usesAlpha(im)) return _PreparedImage(img.encodePng(im, level: 6), im.width, im.height);
+    if (im.hasAlpha) im = im.convert(numChannels: 3);
     return _PreparedImage(img.encodeJpg(im, quality: 85), im.width, im.height);
+  }
+
+  static bool _usesAlpha(img.Image im) {
+    for (final px in im) {
+      if (px.a < px.maxChannelValue) return true;
+    }
+    return false;
   }
 
   static Size _imageBox(DocBlock b, _PreparedImage im, PageSetup s) {
@@ -150,8 +156,8 @@ class DocRenderService {
     }
     final out = p.join(AppPaths.instance.work.path, 'doc-${DateTime.now().microsecondsSinceEpoch}.pdf');
     final res = await _channel.invokeMapMethod<String, Object?>('renderDocument', {
-      'pageWidth': PageSetup.a4.width,
-      'pageHeight': PageSetup.a4.height,
+      'pageWidth': s.pageSize.width,
+      'pageHeight': s.pageSize.height,
       'marginTop': s.marginTop,
       'marginBottom': s.marginBottom,
       'marginSide': s.marginSide,
@@ -190,7 +196,7 @@ class DocRenderService {
           if (im == null) continue;
           final page = pdf.pages[(pl['page'] as int) - 1];
           page.graphics.drawImage(
-            sf.PdfBitmap(im.jpeg),
+            sf.PdfBitmap(im.bytes),
             Rect.fromLTWH(
               (pl['x'] as num).toDouble(),
               (pl['y'] as num).toDouble(),
@@ -231,14 +237,15 @@ class DocRenderService {
     final s = doc.setup;
     final pdf = sf.PdfDocument();
     pdf.pageSettings
-      ..size = PageSetup.a4
+      ..orientation = s.landscape ? sf.PdfPageOrientation.landscape : sf.PdfPageOrientation.portrait
+      ..size = s.pageSize
       ..margins.all = 0;
     final fm = FontManager.instance;
     final fallbackPath = fm.byId('amiri').path;
     final fonts = <String, Uint8List>{};
     Uint8List fontBytes(String path) => fonts.putIfAbsent(path, () => File(path).readAsBytesSync());
     final prefixes = DocRenderService.prefixes(doc);
-    final contentBottom = PageSetup.a4.height - s.marginBottom;
+    final contentBottom = s.pageSize.height - s.marginBottom;
     var page = pdf.pages.add();
     var y = s.marginTop;
     bool atTop() => y <= s.marginTop + 0.01;
@@ -261,7 +268,7 @@ class DocRenderService {
           page.graphics.drawLine(
             sf.PdfPen(sf.PdfColor(176, 190, 197), width: 0.8),
             Offset(s.marginSide, y + 6),
-            Offset(PageSetup.a4.width - s.marginSide, y + 6),
+            Offset(s.pageSize.width - s.marginSide, y + 6),
           );
           y += 12;
           continue;
@@ -273,7 +280,7 @@ class DocRenderService {
           if (box.height > maxH) box = Size(box.width * maxH / box.height, maxH);
           if (y + box.height > contentBottom && !atTop()) newPage();
           final x = s.marginSide + (s.contentWidth - box.width) / 2;
-          page.graphics.drawImage(sf.PdfBitmap(im.jpeg), Rect.fromLTWH(x, y, box.width, box.height));
+          page.graphics.drawImage(sf.PdfBitmap(im.bytes), Rect.fromLTWH(x, y, box.width, box.height));
           y += box.height + s.fontSize * 0.6;
           continue;
         default:
@@ -375,8 +382,10 @@ class DocRenderService {
 }
 
 class _PreparedImage {
-  const _PreparedImage(this.jpeg, this.width, this.height);
-  final Uint8List jpeg;
+  const _PreparedImage(this.bytes, this.width, this.height);
+
+  /// JPEG, or PNG when the image has transparency.
+  final Uint8List bytes;
   final int width;
   final int height;
 }

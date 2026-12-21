@@ -4,7 +4,7 @@ import '../../core/document/doc_model.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../tools/tool_widgets.dart';
 
-/// A4 page settings: margins, base font, size, line spacing, direction and
+/// A4 page settings: orientation, margins (presets or custom), base font, size, line spacing, direction and
 /// page numbers.
 Future<void> showPageSetupSheet(BuildContext context, PageSetup s, {required VoidCallback onChanged}) {
   return showModalBottomSheet<void>(
@@ -37,7 +37,8 @@ Future<void> showPageSetupSheet(BuildContext context, PageSetup s, {required Voi
             SizedBox(width: 56, child: Text(fmt(value), textAlign: TextAlign.end)),
           ],
         );
-        String mm(double pt) => '${(pt / PageSetup.mm).round()} mm';
+        // Isolated so numbers and units keep their order inside Arabic text.
+        String mm(double pt) => '\u2066${(pt / PageSetup.mm).round()} mm\u2069';
 
         return ListView(
           shrinkWrap: true,
@@ -45,17 +46,65 @@ Future<void> showPageSetupSheet(BuildContext context, PageSetup s, {required Voi
           children: [
             Text(l.pageSetup, style: Theme.of(ctx).textTheme.titleLarge),
             const SizedBox(height: 4),
-            Text(l.pageSizeA4, style: Theme.of(ctx).textTheme.bodySmall),
+            Text(a4DetailsText(l, s), style: Theme.of(ctx).textTheme.bodySmall),
             const SizedBox(height: 12),
+            Text(l.pageOrientation),
+            const SizedBox(height: 6),
+            SegmentedButton<bool>(
+              segments: [
+                ButtonSegment(value: false, label: Text(l.portrait), icon: const Icon(Icons.crop_portrait)),
+                ButtonSegment(value: true, label: Text(l.landscape), icon: const Icon(Icons.crop_landscape)),
+              ],
+              selected: {s.landscape},
+              onSelectionChanged: (v) => change(() => s.landscape = v.first),
+            ),
+            const SizedBox(height: 16),
+            Text(l.margins),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                for (final (mmValue, label) in [
+                  (PageSetup.marginPresetsMm[0], l.marginNarrow),
+                  (PageSetup.marginPresetsMm[1], l.marginNormal),
+                  (PageSetup.marginPresetsMm[2], l.marginWide),
+                ])
+                  ChoiceChip(
+                    label: Text('$label · \u2066${mmValue.round()} mm\u2069'),
+                    selected: _isPreset(s, mmValue),
+                    onSelected: (_) => change(() {
+                      s.marginTop = s.marginBottom = s.marginSide = mmValue * PageSetup.mm;
+                    }),
+                  ),
+                if (!PageSetup.marginPresetsMm.any((m) => _isPreset(s, m)))
+                  ChoiceChip(label: Text(l.marginCustom), selected: true, onSelected: (_) {}),
+              ],
+            ),
+            const SizedBox(height: 4),
             slider(l.marginTopBottom, s.marginTop, 10 * PageSetup.mm, 50 * PageSetup.mm, mm, (v) {
-              s.marginTop = v;
-              s.marginBottom = v;
+              s.marginTop = (v / PageSetup.mm).roundToDouble() * PageSetup.mm;
+              s.marginBottom = s.marginTop;
             }),
-            slider(l.marginSides, s.marginSide, 10 * PageSetup.mm, 50 * PageSetup.mm, mm, (v) => s.marginSide = v),
+            slider(
+              l.marginSides,
+              s.marginSide,
+              10 * PageSetup.mm,
+              50 * PageSetup.mm,
+              mm,
+              (v) => s.marginSide = (v / PageSetup.mm).roundToDouble() * PageSetup.mm,
+            ),
             const SizedBox(height: 8),
             FontDropdown(value: s.fontId, onChanged: (v) => change(() => s.fontId = v)),
             const SizedBox(height: 8),
-            slider(l.fontSize, s.fontSize, 8, 20, (v) => '${v.round()} pt', (v) => s.fontSize = v.roundToDouble()),
+            slider(
+              l.fontSize,
+              s.fontSize,
+              8,
+              20,
+              (v) => '\u2066${v.round()} pt\u2069',
+              (v) => s.fontSize = v.roundToDouble(),
+            ),
             slider(
               l.lineSpacing,
               s.lineHeight,
@@ -104,4 +153,16 @@ Future<void> showPageSetupSheet(BuildContext context, PageSetup s, {required Voi
       },
     ),
   );
+}
+
+bool _isPreset(PageSetup s, double mm) {
+  bool near(double pt) => (pt / PageSetup.mm - mm).abs() < 0.5;
+  return near(s.marginTop) && near(s.marginBottom) && near(s.marginSide);
+}
+
+/// "A4 · 210 × 297 mm · 595 × 842 pt" for the current orientation, with
+/// the number pairs isolated so they read correctly in Arabic.
+String a4DetailsText(AppLocalizations l, PageSetup s) {
+  String iso(String t) => '\u2066$t\u2069';
+  return l.a4Details(iso(s.landscape ? '297 × 210' : '210 × 297'), iso(s.landscape ? '842 × 595' : '595 × 842'));
 }

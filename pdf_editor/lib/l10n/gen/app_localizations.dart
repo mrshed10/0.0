@@ -2032,6 +2032,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =0{Empty} =1{1 item} other{{count} items}}'**
   String itemsCount(int count);
+
+  /// No description provided for @pageOrientation.
+  ///
+  /// In en, this message translates to:
+  /// **'Orientation'**
+  String get pageOrientation;
+
+  /// No description provided for @portrait.
+  ///
+  /// In en, this message translates to:
+  /// **'Portrait'**
+  String get portrait;
+
+  /// No description provided for @landscape.
+  ///
+  /// In en, this message translates to:
+  /// **'Landscape'**
+  String get landscape;
+
+  /// No description provided for @margins.
+  ///
+  /// In en, this message translates to:
+  /// **'Margins'**
+  String get margins;
+
+  /// No description provided for @marginNarrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Narrow'**
+  String get marginNarrow;
+
+  /// No description provided for @marginNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get marginNormal;
+
+  /// No description provided for @marginWide.
+  ///
+  /// In en, this message translates to:
+  /// **'Wide'**
+  String get marginWide;
+
+  /// No description provided for @marginCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get marginCustom;
+
+  /// No description provided for @a4Details.
+  ///
+  /// In en, this message translates to:
+  /// **'A4 · {mm} mm · {pt} pt'**
+  String a4Details(String mm, String pt);
+
+  /// No description provided for @exportImages300.
+  ///
+  /// In en, this message translates to:
+  /// **'Export as PNG images ({dpi})'**
+  String exportImages300(String dpi);
+
+  /// No description provided for @imagesExportedSize.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} images · {size} px each'**
+  String imagesExportedSize(int count, String size);
+
+  /// No description provided for @switchToRtl.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch paragraph to Arabic (right-to-left)'**
+  String get switchToRtl;
+
+  /// No description provided for @switchToLtr.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch paragraph to English (left-to-right)'**
+  String get switchToLtr;
+
+  /// No description provided for @addFonts.
+  ///
+  /// In en, this message translates to:
+  /// **'Add fonts…'**
+  String get addFonts;
+
+  /// No description provided for @insertSignature.
+  ///
+  /// In en, this message translates to:
+  /// **'Handwritten signature'**
+  String get insertSignature;
+
+  /// No description provided for @printPreviewInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'{pages} · {size}'**
+  String printPreviewInfo(String pages, String size);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -19,6 +19,7 @@ import android.text.style.UnderlineSpan
 import java.io.File
 import java.io.FileOutputStream
 import kotlin.math.ceil
+import kotlin.math.roundToInt
 import kotlin.math.max
 
 /**
@@ -99,7 +100,8 @@ class DocumentRenderer(private val typeface: (String?, Boolean) -> Typeface) {
         finishPage()
         pageNo++
         page = doc.startPage(
-            PdfDocument.PageInfo.Builder(ceil(pageW).toInt(), ceil(pageH).toInt(), pageNo).create(),
+            // Whole points only: A4 595.28 × 841.89 → the standard 595 × 842.
+            PdfDocument.PageInfo.Builder(pageW.roundToInt(), pageH.roundToInt(), pageNo).create(),
         )
         y = top
     }
