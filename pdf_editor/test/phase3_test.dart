@@ -460,6 +460,75 @@ void main() {
     });
   });
 
+  group('studio pages and images', () {
+    test('adjustment matrix matches the per-pixel result', () {
+      expect(adjustmentMatrix(0, 0, 0), isNull);
+      final m = adjustmentMatrix(0.2, 0.3, -1)!; // brighter, more contrast, gray
+      final im = img.Image(width: 1, height: 1)..setPixelRgb(0, 0, 200, 40, 90);
+      final out = applyColorMatrix(im, m);
+      final px = out.getPixel(0, 0);
+      // Saturation -1: all channels equal.
+      expect(px.r, px.g);
+      expect(px.g, px.b);
+      const lum = 0.2126 * 200 + 0.7152 * 40 + 0.0722 * 90;
+      expect(px.r.toDouble(), closeTo(((lum - 128) * 1.3 + 128 + 20).clamp(0, 255), 1));
+      // Composition applies the first matrix, then the second.
+      final gray = filterMatrix(ImageFilterKind.gray)!;
+      final both = composeColorMatrix(gray, adjustmentMatrix(0.5, 0, 0)!);
+      expect(both[4], closeTo(50, 1e-9));
+      expect(both[0], closeTo(0.299, 1e-9));
+    });
+
+    test('blank canvas: size, orientation, background; image page', () async {
+      final bytes = PdfPageService.blankDocument(
+        const [Size(842, 595), Size(405, 720)],
+        backgrounds: const [Color(0xFF102030), Color(0xFFFFFFFF)],
+      );
+      keep('studio_blank.pdf', bytes);
+      final d = sf.PdfDocument(inputBytes: bytes);
+      expect(d.pages.count, 2);
+      expect(d.pages[0].size.width, closeTo(842, 0.5));
+      expect(d.pages[0].size.height, closeTo(595, 0.5));
+      expect(d.pages[1].size.width, closeTo(405, 0.5));
+      d.dispose();
+      if (pdfiumReady) {
+        final doc = await rx.PdfDocument.openData(bytes);
+        final page = doc.pages[0];
+        final r = (await page.render(width: 40, height: 28, fullWidth: 40, fullHeight: 28))!;
+        // BGRA: center pixel is the dark background.
+        final i = (14 * 40 + 20) * 4;
+        expect(r.pixels[i + 2], closeTo(0x10, 3));
+        expect(r.pixels[i + 1], closeTo(0x20, 3));
+        expect(r.pixels[i], closeTo(0x30, 3));
+        r.dispose();
+        await doc.dispose();
+      }
+
+      final png = img.encodePng(img.Image(width: 300, height: 200)..clear(img.ColorRgb8(200, 10, 10)));
+      final page = PdfStampService.imagePagePdf(png, const Size(600, 400));
+      final p2 = sf.PdfDocument(inputBytes: page);
+      expect(p2.pages.count, 1);
+      expect(p2.pages[0].size, const Size(600, 400));
+      p2.dispose();
+    });
+
+    test('colored blank pages inside a composition', () async {
+      if (!pdfiumReady) return markTestSkipped('PDFium not available');
+      final a = makePdf('A', 1);
+      final bytes = await PdfPageService.compose(
+        [PdfInput(a)],
+        const [PageEdit(1), PageEdit(0, blankSize: Size(200, 200), blankColor: Color(0xFF00FF00))],
+      );
+      final doc = await rx.PdfDocument.openData(bytes);
+      expect(doc.pages.length, 2);
+      final r = (await doc.pages[1].render(width: 10, height: 10, fullWidth: 10, fullHeight: 10))!;
+      expect(r.pixels[(5 * 10 + 5) * 4 + 1], greaterThan(240)); // green
+      expect(r.pixels[(5 * 10 + 5) * 4 + 2], lessThan(15));
+      r.dispose();
+      await doc.dispose();
+    });
+  });
+
   group('page composition', () {
     test('blank pages, pages from another file, crop and rotated crop', () async {
       if (!pdfiumReady) return markTestSkipped('PDFium not available');

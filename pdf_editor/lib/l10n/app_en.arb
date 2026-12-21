@@ -150,7 +150,7 @@
   "compressLossless": "Lossless (keeps text selectable)",
   "compressStrong": "Strong (converts pages to images)",
   "imageQuality": "Image quality",
-  "resolution": "Resolution (DPI)",
+  "resolution": "Resolution",
   "sizeBeforeAfter": "{before} → {after}",
   "@sizeBeforeAfter": {
     "placeholders": {
@@ -507,5 +507,57 @@
   "stampDate": "Add today's date",
   "layerItems": "Items of this layer on this page",
   "noLayerItems": "No items on this page.",
-  "itemsMoreTools": "More tools"
+  "itemsMoreTools": "More tools",
+  "adjust": "Adjust",
+  "brightness": "Brightness",
+  "contrast": "Contrast",
+  "saturation": "Saturation",
+  "aspectCustom": "Custom",
+  "aspectCustomTitle": "Custom ratio",
+  "ratioWidth": "Width",
+  "ratioHeight": "Height",
+  "blankCanvas": "Blank canvas",
+  "blankCanvasHint": "Start a design from scratch on an empty page of any size.",
+  "canvasSize": "Size",
+  "canvasSquare": "Square",
+  "canvasStory": "Story 9:16",
+  "canvasSlide": "Slide 16:9",
+  "canvasCustom": "Custom size",
+  "canvasUnit": "Unit",
+  "unitMm": "mm",
+  "unitPx": "px",
+  "unitPt": "pt",
+  "backgroundColor": "Background",
+  "pagesCount": "Pages",
+  "createCanvas": "Create and design",
+  "canvasFileName": "Canvas",
+  "addBlankPageEnd": "Add a blank page at the end",
+  "pageAdded": "Page added",
+  "perspectivePage": "Straighten page (perspective)",
+  "exportOptions": "Export…",
+  "exportTitle": "Export options",
+  "exportPdfPrint": "PDF for print",
+  "exportPdfPrintDesc": "Full quality, text and vectors kept.",
+  "exportPdfWeb": "PDF for web",
+  "exportPdfWebDesc": "Smallest size: pages become compressed images.",
+  "exportPng": "PNG images",
+  "exportPngDesc": "Lossless, sharp text.",
+  "exportJpg": "JPG images",
+  "exportJpgDesc": "Smaller files for sharing.",
+  "webQuality": "Quality",
+  "exportPages": "Pages",
+  "pagesAll": "All",
+  "pagesCurrent": "Current page",
+  "pagesRange": "Range",
+  "pagesRangeHint": "e.g. 1-3, 5",
+  "invalidPageRange": "Invalid page range",
+  "exportAction": "Export",
+  "exportedFile": "Exported: {size}",
+  "@exportedFile": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  }
 }

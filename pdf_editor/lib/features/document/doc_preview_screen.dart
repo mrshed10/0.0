@@ -17,6 +17,7 @@ import '../../core/storage/library_repository.dart';
 import '../../core/utils/format.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../shared/dialogs.dart';
+import '../../shared/export_options.dart';
 import '../../shared/file_actions.dart';
 import 'page_setup_sheet.dart';
 
@@ -170,6 +171,11 @@ class _DocPreviewScreenState extends State<DocPreviewScreen> {
             onSelected: (v) async {
               if (v == 'images') {
                 await _exportImages();
+              } else if (v == 'export') {
+                final o = await showExportOptionsSheet(context, pageCount: _pageCount);
+                if (o == null || !context.mounted) return;
+                final path = await _tempFile();
+                if (context.mounted) await runExport(context, PdfInput(path), o, widget.doc.title, _pageCount);
               } else if (v == 'device') {
                 final path = await _tempFile();
                 if (context.mounted) await FileActions.saveToDevice(context, path);
@@ -179,6 +185,10 @@ class _DocPreviewScreenState extends State<DocPreviewScreen> {
               PopupMenuItem(
                 value: 'device',
                 child: ListTile(leading: const Icon(Icons.save_alt), title: Text(l.actionSaveToDevice)),
+              ),
+              PopupMenuItem(
+                value: 'export',
+                child: ListTile(leading: const Icon(Icons.ios_share), title: Text(l.exportOptions)),
               ),
               PopupMenuItem(
                 value: 'images',

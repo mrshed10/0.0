@@ -18,11 +18,16 @@ enum ImageFilterKind { original, gray, document }
 /// Opens the image editor (crop, manual 4-corner perspective correction,
 /// rotation, filters). Returns the path of a new image file, or null when
 /// cancelled. The original file is never modified.
-Future<String?> editImage(BuildContext context, String path, {ImageEditMode mode = ImageEditMode.crop}) async {
+Future<String?> editImage(
+  BuildContext context,
+  String path, {
+  ImageEditMode mode = ImageEditMode.crop,
+  int quarterTurns = 0,
+}) async {
   final result = await Navigator.of(context).push<Object>(
     MaterialPageRoute(
       fullscreenDialog: true,
-      builder: (_) => ImageEditScreen(path: path, initialMode: mode),
+      builder: (_) => ImageEditScreen(path: path, initialMode: mode, initialTurns: quarterTurns),
     ),
   );
   return result as String?;
@@ -48,6 +53,9 @@ class ImageEditSpec {
     required this.crop,
     required this.corners,
     required this.filter,
+    this.brightness = 0,
+    this.contrast = 0,
+    this.saturation = 0,
   });
 
   final int quarterTurns;
@@ -58,9 +66,22 @@ class ImageEditSpec {
   final List<Offset> corners;
   final ImageFilterKind filter;
 
+  /// -1..1 (0 = unchanged).
+  final double brightness;
+
+  /// -0.8..1 (0 = unchanged).
+  final double contrast;
+
+  /// -1..1 (-1 = gray, 0 = unchanged).
+  final double saturation;
+
+  /// Color matrix of the adjustments, or null when there are none.
+  List<double>? get adjustMatrix => adjustmentMatrix(brightness, contrast, saturation);
+
   bool get isIdentity =>
       quarterTurns % 4 == 0 &&
       filter == ImageFilterKind.original &&
+      adjustMatrix == null &&
       (mode == ImageEditMode.crop
           ? crop == const Rect.fromLTWH(0, 0, 1, 1)
           : _same(corners, const [Offset(0, 0), Offset(1, 0), Offset(1, 1), Offset(0, 1)]));
@@ -118,6 +139,62 @@ img.Image applyImageEdit(img.Image source, ImageEditSpec spec) {
       im = img.normalize(im, min: 0, max: 255);
       im = img.adjustColor(im, contrast: 1.5, brightness: 1.08);
   }
+  final m = spec.adjustMatrix;
+  if (m != null) im = applyColorMatrix(im, m);
+  return im;
+}
+
+/// 4×5 color matrix (Flutter's [ColorFilter.matrix] layout, offsets in
+/// 0..255) for saturation, then contrast around mid-gray, then brightness.
+List<double>? adjustmentMatrix(double brightness, double contrast, double saturation) {
+  if (brightness.abs() < 1e-3 && contrast.abs() < 1e-3 && saturation.abs() < 1e-3) return null;
+  const lr = 0.2126, lg = 0.7152, lb = 0.0722;
+  final k = 1 + saturation;
+  final cf = 1 + contrast;
+  final off = 128 * (1 - cf) + brightness * 100;
+  final sat = [
+    [lr * (1 - k) + k, lg * (1 - k), lb * (1 - k)],
+    [lr * (1 - k), lg * (1 - k) + k, lb * (1 - k)],
+    [lr * (1 - k), lg * (1 - k), lb * (1 - k) + k],
+  ];
+  return [
+    for (final row in sat) ...[row[0] * cf, row[1] * cf, row[2] * cf, 0, off],
+    0,
+    0,
+    0,
+    1,
+    0,
+  ];
+}
+
+/// Matrix applying [first] and then [second] (both 4×5).
+List<double> composeColorMatrix(List<double> first, List<double> second) {
+  final out = List<double>.filled(20, 0);
+  for (var i = 0; i < 4; i++) {
+    for (var k = 0; k < 5; k++) {
+      var v = 0.0;
+      for (var j = 0; j < 4; j++) {
+        v += second[i * 5 + j] * first[j * 5 + k];
+      }
+      out[i * 5 + k] = v + (k == 4 ? second[i * 5 + 4] : 0);
+    }
+  }
+  return out;
+}
+
+/// Applies a 4×5 color matrix to every pixel (same math as the preview).
+img.Image applyColorMatrix(img.Image source, List<double> m) {
+  var im = source;
+  if (im.hasPalette || im.numChannels < 3 || im.format != img.Format.uint8) {
+    im = im.convert(format: img.Format.uint8, numChannels: im.hasAlpha ? 4 : 3);
+  }
+  for (final px in im) {
+    final r = px.r.toDouble(), g = px.g.toDouble(), b = px.b.toDouble();
+    px
+      ..r = (m[0] * r + m[1] * g + m[2] * b + m[4]).clamp(0, 255).round()
+      ..g = (m[5] * r + m[6] * g + m[7] * b + m[9]).clamp(0, 255).round()
+      ..b = (m[10] * r + m[11] * g + m[12] * b + m[14]).clamp(0, 255).round();
+  }
   return im;
 }
 
@@ -155,7 +232,18 @@ class ImageEditScreen extends StatefulWidget {
   State<ImageEditScreen> createState() => _ImageEditScreenState();
 }
 
-enum _Aspect { free, square, portrait, landscape, a4 }
+/// Crop aspect presets: key, width : height (null = free).
+const _aspects = <(String, double?)>[
+  ('free', null),
+  ('1:1', 1),
+  ('3:4', 3 / 4),
+  ('4:3', 4 / 3),
+  ('2:3', 2 / 3),
+  ('3:2', 3 / 2),
+  ('9:16', 9 / 16),
+  ('16:9', 16 / 9),
+  ('A4', 1 / math.sqrt2),
+];
 
 class _ImageEditScreenState extends State<ImageEditScreen> {
   ui.Image? _image;
@@ -165,7 +253,10 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
   late Rect _crop = widget.initialCrop ?? const Rect.fromLTWH(0, 0, 1, 1);
   List<Offset> _corners = _defaultCorners;
   ImageFilterKind _filter = ImageFilterKind.original;
-  _Aspect _aspect = _Aspect.free;
+  String _aspect = 'free';
+  double? _customRatio;
+  bool _adjusting = false;
+  double _brightness = 0, _contrast = 0, _saturation = 0;
 
   static const _defaultCorners = [Offset(0, 0), Offset(1, 0), Offset(1, 1), Offset(0, 1)];
 
@@ -215,17 +306,67 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
       final c = [for (final o in _corners) rot(o)];
       // Keep the corner order TL, TR, BR, BL after rotation.
       _corners = delta == 1 ? [c[3], c[0], c[1], c[2]] : [c[1], c[2], c[3], c[0]];
-      if (_aspect != _Aspect.free) _applyAspect();
+      if (_aspect != 'free') _applyAspect();
     });
   }
 
-  double? get _ratio => switch (_aspect) {
-    _Aspect.free => null,
-    _Aspect.square => 1,
-    _Aspect.portrait => 3 / 4,
-    _Aspect.landscape => 4 / 3,
-    _Aspect.a4 => 1 / math.sqrt2,
-  };
+  double? get _ratio {
+    if (_aspect == 'custom') return _customRatio;
+    for (final (key, ratio) in _aspects) {
+      if (key == _aspect) return ratio;
+    }
+    return null;
+  }
+
+  Future<void> _askCustomRatio() async {
+    final l = AppLocalizations.of(context);
+    final w = TextEditingController(text: '5'), h = TextEditingController(text: '4');
+    final ratio = await showDialog<double>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l.aspectCustomTitle),
+        content: Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: w,
+                autofocus: true,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(labelText: l.ratioWidth),
+              ),
+            ),
+            const Padding(padding: EdgeInsets.symmetric(horizontal: 12), child: Text(':')),
+            Expanded(
+              child: TextField(
+                controller: h,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(labelText: l.ratioHeight),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l.actionCancel)),
+          FilledButton(
+            onPressed: () {
+              final a = double.tryParse(w.text.trim()), b = double.tryParse(h.text.trim());
+              if (a == null || b == null || a <= 0 || b <= 0) return;
+              Navigator.pop(ctx, a / b);
+            },
+            child: Text(l.actionDone),
+          ),
+        ],
+      ),
+    );
+    w.dispose();
+    h.dispose();
+    if (ratio == null || !mounted) return;
+    setState(() {
+      _aspect = 'custom';
+      _customRatio = ratio;
+      _applyAspect();
+    });
+  }
 
   /// Fits the largest centered crop with the chosen aspect ratio (in pixels).
   void _applyAspect() {
@@ -265,9 +406,10 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
   void _reset() => setState(() {
     _crop = const Rect.fromLTWH(0, 0, 1, 1);
     _corners = _defaultCorners;
-    _aspect = _Aspect.free;
+    _aspect = 'free';
     _filter = ImageFilterKind.original;
-    _turns = widget.cropOnly ? widget.initialTurns % 4 : 0;
+    _brightness = _contrast = _saturation = 0;
+    _turns = widget.initialTurns % 4;
   });
 
   Future<void> _done() async {
@@ -275,7 +417,16 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
       Navigator.pop(context, _crop);
       return;
     }
-    final spec = ImageEditSpec(quarterTurns: _turns, mode: _mode, crop: _crop, corners: _corners, filter: _filter);
+    final spec = ImageEditSpec(
+      quarterTurns: _turns,
+      mode: _mode,
+      crop: _crop,
+      corners: _corners,
+      filter: _filter,
+      brightness: _brightness,
+      contrast: _contrast,
+      saturation: _saturation,
+    );
     if (spec.isIdentity) {
       Navigator.pop(context, widget.path);
       return;
@@ -473,7 +624,7 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
                             mode: _mode,
                             crop: _crop,
                             corners: _corners,
-                            filter: _filter,
+                            colorFilter: _previewColorFilter,
                             accent: cs.primary,
                             activeCorner: _corner,
                           ),
@@ -496,6 +647,36 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
     );
   }
 
+  /// Filter and adjustments combined, as one preview color filter.
+  ColorFilter? get _previewColorFilter {
+    final f = filterMatrix(_filter);
+    final a = adjustmentMatrix(_brightness, _contrast, _saturation);
+    if (f == null && a == null) return null;
+    if (f == null) return ColorFilter.matrix(a!);
+    if (a == null) return ColorFilter.matrix(f);
+    return ColorFilter.matrix(composeColorMatrix(f, a));
+  }
+
+  Widget _adjustSlider(String label, double value, double min, double max, void Function(double) set) => Row(
+    children: [
+      SizedBox(
+        width: 96,
+        child: Text(label, style: const TextStyle(color: Colors.white)),
+      ),
+      Expanded(
+        child: Slider(value: value, min: min, max: max, onChanged: (v) => setState(() => set(v.abs() < 0.02 ? 0 : v))),
+      ),
+      SizedBox(
+        width: 48,
+        child: Text(
+          '\u2066${(value * 100).round()}\u2069',
+          style: const TextStyle(color: Colors.white70),
+          textAlign: TextAlign.center,
+        ),
+      ),
+    ],
+  );
+
   Widget _controls(AppLocalizations l) {
     const fg = Colors.white;
     return SafeArea(
@@ -513,17 +694,11 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
                   scrollDirection: Axis.horizontal,
                   child: Row(
                     children: [
-                      for (final (a, label) in [
-                        (_Aspect.free, l.aspectFree),
-                        (_Aspect.square, '1:1'),
-                        (_Aspect.portrait, '3:4'),
-                        (_Aspect.landscape, '4:3'),
-                        (_Aspect.a4, 'A4'),
-                      ])
+                      for (final (a, _) in _aspects)
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 3),
                           child: ChoiceChip(
-                            label: Text(label),
+                            label: Text(a == 'free' ? l.aspectFree : '\u2066$a\u2069'),
                             selected: _aspect == a,
                             onSelected: (_) => setState(() {
                               _aspect = a;
@@ -531,9 +706,26 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
                             }),
                           ),
                         ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 3),
+                        child: ChoiceChip(
+                          label: Text(
+                            _aspect == 'custom' && _customRatio != null
+                                ? '${l.aspectCustom} \u2066${_customRatio!.toStringAsFixed(2)}\u2069'
+                                : l.aspectCustom,
+                          ),
+                          selected: _aspect == 'custom',
+                          onSelected: (_) => _askCustomRatio(),
+                        ),
+                      ),
                     ],
                   ),
                 ),
+              if (!widget.cropOnly && _adjusting) ...[
+                _adjustSlider(l.brightness, _brightness, -1, 1, (v) => _brightness = v),
+                _adjustSlider(l.contrast, _contrast, -0.8, 1, (v) => _contrast = v),
+                _adjustSlider(l.saturation, _saturation, -1, 1, (v) => _saturation = v),
+              ],
               if (!widget.cropOnly) const SizedBox(height: 6),
               if (!widget.cropOnly)
                 Row(
@@ -565,6 +757,13 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
                       icon: const Icon(Icons.rotate_right),
                       onPressed: () => _rotate(1),
                     ),
+                    IconButton(
+                      tooltip: l.adjust,
+                      isSelected: _adjusting,
+                      color: fg,
+                      icon: const Icon(Icons.tune),
+                      onPressed: () => setState(() => _adjusting = !_adjusting),
+                    ),
                     PopupMenuButton<ImageFilterKind>(
                       tooltip: l.filter,
                       initialValue: _filter,
@@ -588,26 +787,31 @@ class _ImageEditScreenState extends State<ImageEditScreen> {
 
 /// Color matrices matching [applyImageEdit]'s filters (for the preview).
 ColorFilter? previewFilter(ImageFilterKind f) {
+  final m = filterMatrix(f);
+  return m == null ? null : ColorFilter.matrix(m);
+}
+
+List<double>? filterMatrix(ImageFilterKind f) {
   const g = [0.299, 0.587, 0.114];
   switch (f) {
     case ImageFilterKind.original:
       return null;
     case ImageFilterKind.gray:
-      return ColorFilter.matrix([
+      return [
         g[0], g[1], g[2], 0, 0, //
         g[0], g[1], g[2], 0, 0,
         g[0], g[1], g[2], 0, 0,
         0, 0, 0, 1, 0,
-      ]);
+      ];
     case ImageFilterKind.document:
       const c = 1.5;
       const off = (1 - c) * 128 + 12;
-      return ColorFilter.matrix([
+      return [
         g[0] * c, g[1] * c, g[2] * c, 0, off, //
         g[0] * c, g[1] * c, g[2] * c, 0, off,
         g[0] * c, g[1] * c, g[2] * c, 0, off,
         0, 0, 0, 1, 0,
-      ]);
+      ];
   }
 }
 
@@ -619,7 +823,7 @@ class _EditPainter extends CustomPainter {
     required this.mode,
     required this.crop,
     required this.corners,
-    required this.filter,
+    required this.colorFilter,
     required this.accent,
     required this.activeCorner,
   });
@@ -630,7 +834,7 @@ class _EditPainter extends CustomPainter {
   final ImageEditMode mode;
   final Rect crop;
   final List<Offset> corners;
-  final ImageFilterKind filter;
+  final ColorFilter? colorFilter;
   final Color accent;
   final int? activeCorner;
 
@@ -645,8 +849,7 @@ class _EditPainter extends CustomPainter {
     final w = turns.isOdd ? rect.height : rect.width;
     final h = turns.isOdd ? rect.width : rect.height;
     final paint = Paint()..filterQuality = FilterQuality.medium;
-    final cf = previewFilter(filter);
-    if (cf != null) paint.colorFilter = cf;
+    if (colorFilter != null) paint.colorFilter = colorFilter;
     canvas.drawImageRect(
       image,
       Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),

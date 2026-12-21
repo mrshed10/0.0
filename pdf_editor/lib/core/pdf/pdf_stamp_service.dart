@@ -542,6 +542,17 @@ class PdfStampService {
     }
   }
 
+  /// A one-page PDF of [pageSize] (points) filled with [image].
+  static Uint8List imagePagePdf(Uint8List image, Size pageSize) {
+    final doc = sf.PdfDocument();
+    try {
+      _addImagePage(doc, image, pageSize, pageSize, 0);
+      return Uint8List.fromList(doc.saveSync());
+    } finally {
+      doc.dispose();
+    }
+  }
+
   static void _addImagePage(sf.PdfDocument doc, Uint8List imageBytes, Size pageSize, Size imageSize, double margin) {
     final section = doc.sections!.add();
     section.pageSettings.size = pageSize;

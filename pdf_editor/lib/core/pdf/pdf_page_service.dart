@@ -10,7 +10,15 @@ import 'pdf_render_service.dart';
 
 /// A page in a reorganized document.
 class PageEdit {
-  const PageEdit(this.pageNumber, {this.quarterTurns = 0, this.source = 0, this.blankSize, this.crop, this.key = 0});
+  const PageEdit(
+    this.pageNumber, {
+    this.quarterTurns = 0,
+    this.source = 0,
+    this.blankSize,
+    this.blankColor,
+    this.crop,
+    this.key = 0,
+  });
 
   /// 1-based page number in [source].
   final int pageNumber;
@@ -23,6 +31,9 @@ class PageEdit {
 
   /// When set, a new blank page of this size (points) instead of a source page.
   final Size? blankSize;
+
+  /// Background of a blank page (null = white).
+  final Color? blankColor;
 
   /// Visible area, normalized (0..1) to the page as displayed (after
   /// rotation). Null = the whole page.
@@ -38,6 +49,7 @@ class PageEdit {
     quarterTurns: quarterTurns ?? this.quarterTurns,
     source: source,
     blankSize: blankSize,
+    blankColor: blankColor,
     crop: clearCrop ? null : (crop ?? this.crop),
     key: key ?? this.key,
   );
@@ -57,6 +69,7 @@ class PageEdit {
       quarterTurns: (quarterTurns + q) % 4,
       source: source,
       blankSize: blankSize,
+      blankColor: blankColor,
       crop: c,
       key: key,
     );
@@ -135,7 +148,13 @@ class PdfPageService {
       if (blanks.isNotEmpty) {
         docs.add(
           await rx.PdfDocument.openData(
-            _blankPdf(blanks),
+            blankDocument(
+              blanks,
+              backgrounds: [
+                for (final e in edits)
+                  if (e.isBlank) e.blankColor ?? const Color(0xFFFFFFFF),
+              ],
+            ),
             sourceName: 'blank-${DateTime.now().microsecondsSinceEpoch}',
           ),
         );
@@ -155,15 +174,32 @@ class PdfPageService {
     }
   }
 
-  static Uint8List _blankPdf(List<Size> sizes) {
+  /// A new document of empty pages of [sizes] (points), filled with
+  /// [background] unless it is white.
+  static Uint8List blankDocument(
+    List<Size> sizes, {
+    Color background = const Color(0xFFFFFFFF),
+    List<Color>? backgrounds,
+  }) {
     final doc = sf.PdfDocument();
     try {
-      for (final s in sizes) {
+      for (var i = 0; i < sizes.length; i++) {
+        final s = sizes[i];
+        final c = backgrounds?[i] ?? background;
         final section = doc.sections!.add();
         section.pageSettings
           ..size = s
-          ..margins.all = 0;
-        section.pages.add();
+          ..margins.all = 0
+          ..orientation = s.width > s.height ? sf.PdfPageOrientation.landscape : sf.PdfPageOrientation.portrait;
+        final page = section.pages.add();
+        if (c.toARGB32() != 0xFFFFFFFF) {
+          final g = page.graphics;
+          if (c.a < 1) g.setTransparency(c.a);
+          g.drawRectangle(
+            brush: sf.PdfSolidBrush(sf.PdfColor((c.r * 255).round(), (c.g * 255).round(), (c.b * 255).round())),
+            bounds: Rect.fromLTWH(0, 0, s.width, s.height),
+          );
+        }
       }
       return Uint8List.fromList(doc.saveSync());
     } finally {

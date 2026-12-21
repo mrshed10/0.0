@@ -337,7 +337,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get imageQuality => 'Image quality';
 
   @override
-  String get resolution => 'Resolution (DPI)';
+  String get resolution => 'Resolution';
 
   @override
   String sizeBeforeAfter(String before, String after) {
@@ -1172,4 +1172,141 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get itemsMoreTools => 'More tools';
+
+  @override
+  String get adjust => 'Adjust';
+
+  @override
+  String get brightness => 'Brightness';
+
+  @override
+  String get contrast => 'Contrast';
+
+  @override
+  String get saturation => 'Saturation';
+
+  @override
+  String get aspectCustom => 'Custom';
+
+  @override
+  String get aspectCustomTitle => 'Custom ratio';
+
+  @override
+  String get ratioWidth => 'Width';
+
+  @override
+  String get ratioHeight => 'Height';
+
+  @override
+  String get blankCanvas => 'Blank canvas';
+
+  @override
+  String get blankCanvasHint => 'Start a design from scratch on an empty page of any size.';
+
+  @override
+  String get canvasSize => 'Size';
+
+  @override
+  String get canvasSquare => 'Square';
+
+  @override
+  String get canvasStory => 'Story 9:16';
+
+  @override
+  String get canvasSlide => 'Slide 16:9';
+
+  @override
+  String get canvasCustom => 'Custom size';
+
+  @override
+  String get canvasUnit => 'Unit';
+
+  @override
+  String get unitMm => 'mm';
+
+  @override
+  String get unitPx => 'px';
+
+  @override
+  String get unitPt => 'pt';
+
+  @override
+  String get backgroundColor => 'Background';
+
+  @override
+  String get pagesCount => 'Pages';
+
+  @override
+  String get createCanvas => 'Create and design';
+
+  @override
+  String get canvasFileName => 'Canvas';
+
+  @override
+  String get addBlankPageEnd => 'Add a blank page at the end';
+
+  @override
+  String get pageAdded => 'Page added';
+
+  @override
+  String get perspectivePage => 'Straighten page (perspective)';
+
+  @override
+  String get exportOptions => 'Export…';
+
+  @override
+  String get exportTitle => 'Export options';
+
+  @override
+  String get exportPdfPrint => 'PDF for print';
+
+  @override
+  String get exportPdfPrintDesc => 'Full quality, text and vectors kept.';
+
+  @override
+  String get exportPdfWeb => 'PDF for web';
+
+  @override
+  String get exportPdfWebDesc => 'Smallest size: pages become compressed images.';
+
+  @override
+  String get exportPng => 'PNG images';
+
+  @override
+  String get exportPngDesc => 'Lossless, sharp text.';
+
+  @override
+  String get exportJpg => 'JPG images';
+
+  @override
+  String get exportJpgDesc => 'Smaller files for sharing.';
+
+  @override
+  String get webQuality => 'Quality';
+
+  @override
+  String get exportPages => 'Pages';
+
+  @override
+  String get pagesAll => 'All';
+
+  @override
+  String get pagesCurrent => 'Current page';
+
+  @override
+  String get pagesRange => 'Range';
+
+  @override
+  String get pagesRangeHint => 'e.g. 1-3, 5';
+
+  @override
+  String get invalidPageRange => 'Invalid page range';
+
+  @override
+  String get exportAction => 'Export';
+
+  @override
+  String exportedFile(String size) {
+    return 'Exported: $size';
+  }
 }

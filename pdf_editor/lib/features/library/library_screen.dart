@@ -5,11 +5,13 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/pdf/pdf_page_service.dart';
 import '../../core/storage/library_repository.dart';
 import '../../core/utils/format.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../shared/dialogs.dart';
 import '../../shared/file_actions.dart';
+import '../editor/blank_canvas_sheet.dart';
 import '../editor/editor_screen.dart';
 import '../document/documents_screen.dart';
 import '../forms/form_fill_screen.dart';
@@ -38,6 +40,19 @@ class _LibraryScreenState extends State<LibraryScreen> {
     }
   }
 
+  /// Blank canvas mode: a new PDF of empty pages, opened in the editor.
+  Future<void> _newCanvas() async {
+    final l = AppLocalizations.of(context);
+    final spec = await showBlankCanvasSheet(context);
+    if (spec == null || !mounted) return;
+    final repo = context.read<LibraryRepository>();
+    final bytes = PdfPageService.blankDocument(List.filled(spec.pages, spec.size), background: spec.background);
+    final stamp = DateTime.now().toIso8601String().substring(0, 16).replaceAll(':', '-').replaceAll('T', ' ');
+    final item = await repo.addBytes(bytes, '${l.canvasFileName} $stamp.pdf');
+    if (!mounted) return;
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => EditorScreen(item: item)));
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -59,6 +74,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
             icon: const Icon(Icons.edit_document),
             onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DocumentsScreen())),
           ),
+          IconButton(tooltip: l.blankCanvas, icon: const Icon(Icons.design_services_outlined), onPressed: _newCanvas),
           IconButton(
             icon: Icon(_searching ? Icons.close : Icons.search),
             onPressed: () {
@@ -85,7 +101,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
               label: Text(l.openPdf),
             ),
       body: items.isEmpty
-          ? _EmptyLibrary(onOpen: _openPdf)
+          ? _EmptyLibrary(onOpen: _openPdf, onCanvas: _newCanvas)
           : GridView.builder(
               padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
               gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
@@ -102,8 +118,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
 }
 
 class _EmptyLibrary extends StatelessWidget {
-  const _EmptyLibrary({required this.onOpen});
+  const _EmptyLibrary({required this.onOpen, required this.onCanvas});
   final VoidCallback onOpen;
+  final VoidCallback onCanvas;
 
   @override
   Widget build(BuildContext context) {
@@ -122,6 +139,12 @@ class _EmptyLibrary extends StatelessWidget {
             Text(l.libraryEmptyBody, textAlign: TextAlign.center, style: t.textTheme.bodyMedium),
             const SizedBox(height: 24),
             FilledButton.icon(onPressed: onOpen, icon: const Icon(Icons.file_open_outlined), label: Text(l.openPdf)),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: onCanvas,
+              icon: const Icon(Icons.design_services_outlined),
+              label: Text(l.blankCanvas),
+            ),
           ],
         ),
       ),

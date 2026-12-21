@@ -337,7 +337,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get imageQuality => 'جودة الصور';
 
   @override
-  String get resolution => 'الدقة (DPI)';
+  String get resolution => 'الدقة';
 
   @override
   String sizeBeforeAfter(String before, String after) {
@@ -1174,4 +1174,141 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get itemsMoreTools => 'أدوات أخرى';
+
+  @override
+  String get adjust => 'ضبط';
+
+  @override
+  String get brightness => 'الإضاءة';
+
+  @override
+  String get contrast => 'التباين';
+
+  @override
+  String get saturation => 'تشبع الألوان';
+
+  @override
+  String get aspectCustom => 'مخصص';
+
+  @override
+  String get aspectCustomTitle => 'نسبة مخصصة';
+
+  @override
+  String get ratioWidth => 'العرض';
+
+  @override
+  String get ratioHeight => 'الارتفاع';
+
+  @override
+  String get blankCanvas => 'صفحة بيضاء';
+
+  @override
+  String get blankCanvasHint => 'ابدأ التصميم من الصفر على صفحة فارغة بأي مقاس.';
+
+  @override
+  String get canvasSize => 'المقاس';
+
+  @override
+  String get canvasSquare => 'مربع';
+
+  @override
+  String get canvasStory => 'قصة 9:16';
+
+  @override
+  String get canvasSlide => 'شريحة 16:9';
+
+  @override
+  String get canvasCustom => 'مقاس مخصص';
+
+  @override
+  String get canvasUnit => 'الوحدة';
+
+  @override
+  String get unitMm => 'مم';
+
+  @override
+  String get unitPx => 'بكسل';
+
+  @override
+  String get unitPt => 'نقطة';
+
+  @override
+  String get backgroundColor => 'الخلفية';
+
+  @override
+  String get pagesCount => 'عدد الصفحات';
+
+  @override
+  String get createCanvas => 'إنشاء والبدء بالتصميم';
+
+  @override
+  String get canvasFileName => 'لوحة';
+
+  @override
+  String get addBlankPageEnd => 'إضافة صفحة بيضاء في النهاية';
+
+  @override
+  String get pageAdded => 'تمت إضافة الصفحة';
+
+  @override
+  String get perspectivePage => 'تقويم الصفحة (المنظور)';
+
+  @override
+  String get exportOptions => 'تصدير…';
+
+  @override
+  String get exportTitle => 'خيارات التصدير';
+
+  @override
+  String get exportPdfPrint => 'PDF للطباعة';
+
+  @override
+  String get exportPdfPrintDesc => 'جودة كاملة مع الحفاظ على النصوص والرسوم المتجهة.';
+
+  @override
+  String get exportPdfWeb => 'PDF للويب';
+
+  @override
+  String get exportPdfWebDesc => 'أصغر حجم: تتحول الصفحات إلى صور مضغوطة.';
+
+  @override
+  String get exportPng => 'صور PNG';
+
+  @override
+  String get exportPngDesc => 'بلا فقد، نص حاد.';
+
+  @override
+  String get exportJpg => 'صور JPG';
+
+  @override
+  String get exportJpgDesc => 'ملفات أصغر للمشاركة.';
+
+  @override
+  String get webQuality => 'الجودة';
+
+  @override
+  String get exportPages => 'الصفحات';
+
+  @override
+  String get pagesAll => 'الكل';
+
+  @override
+  String get pagesCurrent => 'الصفحة الحالية';
+
+  @override
+  String get pagesRange => 'نطاق';
+
+  @override
+  String get pagesRangeHint => 'مثال: 1-3, 5';
+
+  @override
+  String get invalidPageRange => 'نطاق صفحات غير صالح';
+
+  @override
+  String get exportAction => 'تصدير';
+
+  @override
+  String exportedFile(String size) {
+    return 'تم التصدير: $size';
+  }
 }

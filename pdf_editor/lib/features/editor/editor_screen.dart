@@ -18,16 +18,20 @@ import '../../core/editor/edit_project_store.dart';
 import '../../core/fonts/font_manager.dart';
 import '../../core/pdf/overlay_items.dart';
 import '../../core/pdf/pdf_input.dart';
+import '../../core/pdf/pdf_page_service.dart';
 import '../../core/pdf/pdf_render_service.dart';
 import '../../core/pdf/pdf_stamp_service.dart';
+import '../../core/storage/app_paths.dart';
 import '../../core/storage/library_repository.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../shared/color_palette.dart';
 import '../../shared/dialogs.dart';
+import '../../shared/export_options.dart';
 import '../../shared/file_actions.dart';
 import '../../shared/image_edit/image_edit_screen.dart';
 import '../../shared/pdf_access.dart';
 import '../signatures/signatures_screen.dart';
+import 'blank_canvas_sheet.dart';
 import 'editor_controller.dart';
 import 'item_style_sheets.dart';
 import 'layers_sheet.dart';
@@ -220,6 +224,73 @@ class _EditorScreenState extends State<EditorScreen> {
       await _persist();
       if (mounted) FileActions.showResult(context, created);
     }
+  }
+
+  /// Export with format / quality / pages options. The edits are
+  /// flattened into a temporary copy first; the original is untouched.
+  Future<void> _export() async {
+    final l = AppLocalizations.of(context);
+    final o = await showExportOptionsSheet(context, pageCount: c.pageCount, currentPage: c.page);
+    if (o == null || !mounted) return;
+    var input = _input!;
+    final base = p.basenameWithoutExtension(widget.item.name);
+    final items = c.renderOrder;
+    if (items.isNotEmpty) {
+      final bytes = await runWithProgress(
+        context,
+        () => PdfStampService.applyOverlays(
+          _input!,
+          items,
+          opacity: {for (final layer in c.layers) layer.id: layer.opacity},
+          blend: {for (final layer in c.layers) layer.id: layer.blend},
+        ),
+        message: l.processing,
+      );
+      if (bytes == null || !mounted) return;
+      final tmp = File(p.join(AppPaths.instance.work.path, '$base.pdf'));
+      await tmp.writeAsBytes(bytes, flush: true);
+      input = PdfInput(tmp.path);
+    }
+    if (!mounted) return;
+    await runExport(context, input, o, base, c.pageCount);
+  }
+
+  /// Appends blank pages (any size / background) to the PDF itself; the
+  /// existing pages are copied unchanged and the edits stay editable.
+  Future<void> _addBlankPage() async {
+    final l = AppLocalizations.of(context);
+    final page = _doc!.pages[c.page - 1];
+    final spec = await showBlankCanvasSheet(
+      context,
+      initial: Size(page.width, page.height),
+      actionLabel: l.addBlankPageEnd,
+      eyedropper: _eyedropper,
+    );
+    if (spec == null || !mounted) return;
+    final n = c.pageCount;
+    final bytes = await runWithProgress(context, () async {
+      final blank = File(p.join(AppPaths.instance.work.path, 'blank-${DateTime.now().microsecondsSinceEpoch}.pdf'));
+      await blank.writeAsBytes(
+        PdfPageService.blankDocument(List.filled(spec.pages, spec.size), background: spec.background),
+        flush: true,
+      );
+      try {
+        return await PdfPageService.compose(
+          [_input!, PdfInput(blank.path)],
+          [for (var i = 1; i <= n; i++) PageEdit(i), for (var j = 1; j <= spec.pages; j++) PageEdit(j, source: 1)],
+        );
+      } finally {
+        await blank.delete();
+      }
+    });
+    if (bytes == null || !mounted) return;
+    final repo = context.read<LibraryRepository>();
+    await File(widget.item.path).writeAsBytes(bytes, flush: true);
+    await repo.contentChanged(widget.item);
+    await _open();
+    if (!mounted) return;
+    c.setPage(n + 1);
+    showSnack(context, l.pageAdded);
   }
 
   Future<void> _discardAll() async {
@@ -658,9 +729,34 @@ class _EditorScreenState extends State<EditorScreen> {
             PopupMenuButton<int>(
               tooltip: l.moreActions,
               onSelected: (v) {
-                if (v == 0) _discardAll();
+                switch (v) {
+                  case 0:
+                    _discardAll();
+                  case 1:
+                    _export();
+                  case 2:
+                    _addBlankPage();
+                }
               },
               itemBuilder: (_) => [
+                PopupMenuItem(
+                  value: 1,
+                  enabled: _doc != null,
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.ios_share),
+                    title: Text(l.exportOptions),
+                  ),
+                ),
+                PopupMenuItem(
+                  value: 2,
+                  enabled: _doc != null,
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.note_add_outlined),
+                    title: Text(l.addBlankPageEnd),
+                  ),
+                ),
                 PopupMenuItem(
                   value: 0,
                   enabled: c.items.isNotEmpty || c.layers.length > 1,

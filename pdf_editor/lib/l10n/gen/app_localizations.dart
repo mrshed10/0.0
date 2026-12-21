@@ -722,7 +722,7 @@ abstract class AppLocalizations {
   /// No description provided for @resolution.
   ///
   /// In en, this message translates to:
-  /// **'Resolution (DPI)'**
+  /// **'Resolution'**
   String get resolution;
 
   /// No description provided for @sizeBeforeAfter.
@@ -2332,6 +2332,276 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'More tools'**
   String get itemsMoreTools;
+
+  /// No description provided for @adjust.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjust'**
+  String get adjust;
+
+  /// No description provided for @brightness.
+  ///
+  /// In en, this message translates to:
+  /// **'Brightness'**
+  String get brightness;
+
+  /// No description provided for @contrast.
+  ///
+  /// In en, this message translates to:
+  /// **'Contrast'**
+  String get contrast;
+
+  /// No description provided for @saturation.
+  ///
+  /// In en, this message translates to:
+  /// **'Saturation'**
+  String get saturation;
+
+  /// No description provided for @aspectCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get aspectCustom;
+
+  /// No description provided for @aspectCustomTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom ratio'**
+  String get aspectCustomTitle;
+
+  /// No description provided for @ratioWidth.
+  ///
+  /// In en, this message translates to:
+  /// **'Width'**
+  String get ratioWidth;
+
+  /// No description provided for @ratioHeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Height'**
+  String get ratioHeight;
+
+  /// No description provided for @blankCanvas.
+  ///
+  /// In en, this message translates to:
+  /// **'Blank canvas'**
+  String get blankCanvas;
+
+  /// No description provided for @blankCanvasHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a design from scratch on an empty page of any size.'**
+  String get blankCanvasHint;
+
+  /// No description provided for @canvasSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Size'**
+  String get canvasSize;
+
+  /// No description provided for @canvasSquare.
+  ///
+  /// In en, this message translates to:
+  /// **'Square'**
+  String get canvasSquare;
+
+  /// No description provided for @canvasStory.
+  ///
+  /// In en, this message translates to:
+  /// **'Story 9:16'**
+  String get canvasStory;
+
+  /// No description provided for @canvasSlide.
+  ///
+  /// In en, this message translates to:
+  /// **'Slide 16:9'**
+  String get canvasSlide;
+
+  /// No description provided for @canvasCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom size'**
+  String get canvasCustom;
+
+  /// No description provided for @canvasUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit'**
+  String get canvasUnit;
+
+  /// No description provided for @unitMm.
+  ///
+  /// In en, this message translates to:
+  /// **'mm'**
+  String get unitMm;
+
+  /// No description provided for @unitPx.
+  ///
+  /// In en, this message translates to:
+  /// **'px'**
+  String get unitPx;
+
+  /// No description provided for @unitPt.
+  ///
+  /// In en, this message translates to:
+  /// **'pt'**
+  String get unitPt;
+
+  /// No description provided for @backgroundColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Background'**
+  String get backgroundColor;
+
+  /// No description provided for @pagesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages'**
+  String get pagesCount;
+
+  /// No description provided for @createCanvas.
+  ///
+  /// In en, this message translates to:
+  /// **'Create and design'**
+  String get createCanvas;
+
+  /// No description provided for @canvasFileName.
+  ///
+  /// In en, this message translates to:
+  /// **'Canvas'**
+  String get canvasFileName;
+
+  /// No description provided for @addBlankPageEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a blank page at the end'**
+  String get addBlankPageEnd;
+
+  /// No description provided for @pageAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Page added'**
+  String get pageAdded;
+
+  /// No description provided for @perspectivePage.
+  ///
+  /// In en, this message translates to:
+  /// **'Straighten page (perspective)'**
+  String get perspectivePage;
+
+  /// No description provided for @exportOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Export…'**
+  String get exportOptions;
+
+  /// No description provided for @exportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Export options'**
+  String get exportTitle;
+
+  /// No description provided for @exportPdfPrint.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF for print'**
+  String get exportPdfPrint;
+
+  /// No description provided for @exportPdfPrintDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Full quality, text and vectors kept.'**
+  String get exportPdfPrintDesc;
+
+  /// No description provided for @exportPdfWeb.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF for web'**
+  String get exportPdfWeb;
+
+  /// No description provided for @exportPdfWebDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Smallest size: pages become compressed images.'**
+  String get exportPdfWebDesc;
+
+  /// No description provided for @exportPng.
+  ///
+  /// In en, this message translates to:
+  /// **'PNG images'**
+  String get exportPng;
+
+  /// No description provided for @exportPngDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Lossless, sharp text.'**
+  String get exportPngDesc;
+
+  /// No description provided for @exportJpg.
+  ///
+  /// In en, this message translates to:
+  /// **'JPG images'**
+  String get exportJpg;
+
+  /// No description provided for @exportJpgDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Smaller files for sharing.'**
+  String get exportJpgDesc;
+
+  /// No description provided for @webQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality'**
+  String get webQuality;
+
+  /// No description provided for @exportPages.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages'**
+  String get exportPages;
+
+  /// No description provided for @pagesAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get pagesAll;
+
+  /// No description provided for @pagesCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Current page'**
+  String get pagesCurrent;
+
+  /// No description provided for @pagesRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Range'**
+  String get pagesRange;
+
+  /// No description provided for @pagesRangeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 1-3, 5'**
+  String get pagesRangeHint;
+
+  /// No description provided for @invalidPageRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid page range'**
+  String get invalidPageRange;
+
+  /// No description provided for @exportAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get exportAction;
+
+  /// No description provided for @exportedFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Exported: {size}'**
+  String exportedFile(String size);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

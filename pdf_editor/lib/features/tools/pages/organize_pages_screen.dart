@@ -10,10 +10,12 @@ import 'package:pdfrx/pdfrx.dart' as rx;
 import '../../../core/pdf/pdf_input.dart';
 import '../../../core/pdf/pdf_page_service.dart';
 import '../../../core/pdf/pdf_render_service.dart';
+import '../../../core/pdf/pdf_stamp_service.dart';
 import '../../../core/storage/app_paths.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../../shared/dialogs.dart';
 import '../../../shared/image_edit/image_edit_screen.dart';
+import '../../editor/blank_canvas_sheet.dart';
 import '../tool_widgets.dart';
 
 /// Page manager: drag & drop reordering (several selected pages move
@@ -189,12 +191,86 @@ class _OrganizePagesScreenState extends State<OrganizePagesScreen> {
     });
   }
 
-  void _insertBlank() {
+  /// Blank pages of any size and color (defaults to the neighbour's size).
+  Future<void> _insertBlank() async {
+    final l = AppLocalizations.of(context);
     final at = _insertAt;
     final ref = at > 0 ? _displaySize(_pages[at - 1]) : _a4;
-    final page = PageEdit(0, blankSize: ref, key: _nextKey++);
+    final spec = await showBlankCanvasSheet(context, initial: ref, actionLabel: l.insertBlankPage);
+    if (spec == null || !mounted) return;
+    final added = [
+      for (var i = 0; i < spec.pages; i++)
+        PageEdit(
+          0,
+          blankSize: spec.size,
+          blankColor: spec.background.toARGB32() == 0xFFFFFFFF ? null : spec.background,
+          key: _nextKey++,
+        ),
+    ];
     _edit(() {
-      _pages.insert(at, page);
+      _pages.insertAll(at, added);
+      _selected
+        ..clear()
+        ..addAll(added.map((e) => e.key));
+    });
+  }
+
+  /// Renders page [e] (its own rotation applied, not ours) to a PNG.
+  Future<String?> _renderPage(PageEdit e, double longSide, String tag) async {
+    final page = _docs[e.source].pages[e.pageNumber - 1];
+    final k = longSide / math.max(page.width, page.height);
+    return runWithProgress<String?>(context, () async {
+      final image = await page.renderForDisplay(fullWidth: page.width * k, fullHeight: page.height * k);
+      if (image == null) return null;
+      final data = await image.toByteData(format: ui.ImageByteFormat.png);
+      image.dispose();
+      final out = p.join(AppPaths.instance.work.path, 'page-$tag-${DateTime.now().microsecondsSinceEpoch}.png');
+      await File(out).writeAsBytes(data!.buffer.asUint8List(), flush: true);
+      return out;
+    });
+  }
+
+  /// Manual perspective correction of a scanned page: drag the 4 corners
+  /// of the page, then it is replaced by the straightened image.
+  Future<void> _perspective() async {
+    final idx = _selectedIdx;
+    if (idx.length != 1) return;
+    final e = _pages[idx.first];
+    if (e.isBlank) return;
+    final shown = await _renderPage(e, 2200, 'persp');
+    if (shown == null || !mounted) return;
+    final edited = await editImage(context, shown, mode: ImageEditMode.perspective, quarterTurns: e.quarterTurns);
+    try {
+      await File(shown).delete();
+    } catch (_) {}
+    if (edited == null || edited == shown || !mounted) return;
+    final disp = _displaySize(e);
+    final path = await runWithProgress(context, () async {
+      final data = await File(edited).readAsBytes();
+      final codec = await ui.instantiateImageCodec(data);
+      final frame = await codec.getNextFrame();
+      final w = frame.image.width.toDouble(), h = frame.image.height.toDouble();
+      frame.image.dispose();
+      // Same long side as the page, aspect of the straightened image.
+      final long = math.max(disp.width, disp.height);
+      final size = w >= h ? Size(long, long * h / w) : Size(long * w / h, long);
+      final pdf = PdfStampService.imagePagePdf(data, size);
+      final out = p.join(AppPaths.instance.work.path, 'straight-${DateTime.now().microsecondsSinceEpoch}.pdf');
+      await File(out).writeAsBytes(pdf, flush: true);
+      try {
+        await File(edited).delete();
+      } catch (_) {}
+      return out;
+    });
+    if (path == null || !mounted) return;
+    final input = PdfInput(path);
+    final doc = await PdfRenderService.open(input);
+    final source = _docs.length;
+    _inputs.add(input);
+    _docs.add(doc);
+    final page = PageEdit(1, source: source, key: _nextKey++);
+    _edit(() {
+      _pages[idx.first] = page;
       _selected
         ..clear()
         ..add(page.key);
@@ -223,18 +299,8 @@ class _OrganizePagesScreenState extends State<OrganizePagesScreen> {
     if (idx.isEmpty) return;
     final first = _pages[idx.first];
     if (first.isBlank) return;
-    final page = _docs[first.source].pages[first.pageNumber - 1];
-    // Render the page (its own rotation applied); the editor adds ours.
-    final k = 1400 / math.max(page.width, page.height);
-    final path = await runWithProgress(context, () async {
-      final image = await page.renderForDisplay(fullWidth: page.width * k, fullHeight: page.height * k);
-      if (image == null) return null;
-      final data = await image.toByteData(format: ui.ImageByteFormat.png);
-      image.dispose();
-      final out = p.join(AppPaths.instance.work.path, 'page-crop-${DateTime.now().microsecondsSinceEpoch}.png');
-      await File(out).writeAsBytes(data!.buffer.asUint8List(), flush: true);
-      return out;
-    });
+    // Rendered with its own rotation; the editor adds ours.
+    final path = await _renderPage(first, 1400, 'crop');
     if (path == null || !mounted) return;
     final rect = await pickCropRect(context, path, quarterTurns: first.quarterTurns, initial: first.crop);
     try {
@@ -450,6 +516,7 @@ class _OrganizePagesScreenState extends State<OrganizePagesScreen> {
           act(Icons.rotate_right, l.rotateRight, () => _rotate(1)),
           act(Icons.copy_all_outlined, l.duplicate, hasSel ? _duplicate : null),
           act(Icons.crop, l.cropPage, canCrop ? _crop : null),
+          act(Icons.crop_free_outlined, l.perspectivePage, canCrop && _selected.length == 1 ? _perspective : null),
           if (cropped) act(Icons.crop_free, l.removeCrop, _removeCrop),
           act(Icons.note_add_outlined, l.insertBlankPage, _insertBlank),
           act(Icons.post_add, l.addPagesFromFile, _addFromFile),
@@ -479,7 +546,7 @@ class _OrganizePagesScreenState extends State<OrganizePagesScreen> {
     final s = _displaySize(e);
     Widget page;
     if (e.isBlank) {
-      page = const ColoredBox(color: Colors.white);
+      page = ColoredBox(color: e.blankColor ?? Colors.white);
     } else {
       page = RotatedBox(
         quarterTurns: e.quarterTurns,
