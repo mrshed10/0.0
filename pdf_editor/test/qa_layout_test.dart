@@ -16,6 +16,7 @@ import 'package:arabic_pdf_editor/core/storage/library_repository.dart';
 import 'package:arabic_pdf_editor/core/templates/user_templates.dart';
 import 'package:arabic_pdf_editor/features/signatures/signature_repository.dart';
 import 'package:arabic_pdf_editor/l10n/gen/app_localizations.dart';
+import 'package:flutter/rendering.dart' show RenderSliverGrid;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
@@ -144,6 +145,27 @@ void main() {
       });
     }
   }
+
+  testWidgets('tools grid: one column on phones, two+ in landscape/tablet', (tester) async {
+    for (final (size, cols) in [(const Size(360, 780), 1), (const Size(780, 360), 2), (const Size(1280, 800), 3)]) {
+      _setSize(tester, size);
+      await _pumpAndCollect(tester, _app(const HomeShell(), const Locale('ar'), 1.0));
+      final rail = find.byType(NavigationRail);
+      if (rail.evaluate().isNotEmpty) {
+        tester.widget<NavigationRail>(rail).onDestinationSelected!(1);
+      } else {
+        await tester.tap(find.byType(NavigationDestination).at(1));
+      }
+      await _pumpFrames(tester);
+      final grid = tester.renderObject<RenderSliverGrid>(find.byType(SliverGrid).first);
+      final cross = grid.constraints.crossAxisExtent;
+      final delegate =
+          (tester.widget<SliverGrid>(find.byType(SliverGrid).first).gridDelegate
+              as SliverGridDelegateWithMaxCrossAxisExtent);
+      final n = (cross / (delegate.maxCrossAxisExtent + delegate.crossAxisSpacing)).ceil();
+      expect(n, cols, reason: '$size');
+    }
+  });
 
   for (final MapEntry(key: name, value: size) in {
     'small phone portrait': _sizes['small phone portrait']!,

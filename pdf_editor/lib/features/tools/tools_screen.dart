@@ -35,8 +35,10 @@ class ToolsScreen extends StatelessWidget {
               SliverPadding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 sliver: SliverGrid(
+                  // One card per row on phones (titles stay readable), two or
+                  // more in landscape and on tablets.
                   gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                    maxCrossAxisExtent: 360,
+                    maxCrossAxisExtent: 440,
                     mainAxisExtent: 84,
                     crossAxisSpacing: 8,
                     mainAxisSpacing: 8,

@@ -46,7 +46,12 @@ void main() {
       updated: DateTime.now(),
       setup: PageSetup(pageNumbers: true),
       blocks: [
-        DocBlock(id: 'h1', type: BlockType.heading1, align: BlockAlign.center, runs: const [TextRun('تقرير الاختبار الشامل')]),
+        DocBlock(
+          id: 'h1',
+          type: BlockType.heading1,
+          align: BlockAlign.center,
+          runs: const [TextRun('تقرير الاختبار الشامل')],
+        ),
         DocBlock(
           id: 'p1',
           align: BlockAlign.justify,
@@ -71,13 +76,17 @@ void main() {
         DocBlock(id: 'q', type: BlockType.quote, runs: const [TextRun('اقتباس: العلم نور والجهل ظلام.')]),
         DocBlock(id: 'img', type: BlockType.image, imagePath: photo, imageWidth: 0.5, align: BlockAlign.center),
         DocBlock(id: 'div', type: BlockType.divider),
-        for (var i = 0; i < 10; i++) DocBlock(id: 'long$i', align: BlockAlign.justify, runs: const [TextRun(body + body)]),
+        for (var i = 0; i < 10; i++)
+          DocBlock(id: 'long$i', align: BlockAlign.justify, runs: const [TextRun(body + body)]),
         DocBlock(id: 'br', type: BlockType.pageBreak),
         DocBlock(id: 'en', type: BlockType.heading2, dir: TextDir.ltr, runs: const [TextRun('English section')]),
         DocBlock(
           id: 'en2',
           dir: TextDir.ltr,
-          runs: const [TextRun('Left-to-right paragraph with an Arabic word: '), TextRun('مرحباً', RunStyle(bold: true))],
+          runs: const [
+            TextRun('Left-to-right paragraph with an Arabic word: '),
+            TextRun('مرحباً', RunStyle(bold: true)),
+          ],
         ),
       ],
     );
