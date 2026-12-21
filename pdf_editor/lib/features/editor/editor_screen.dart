@@ -3,7 +3,7 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/gestures.dart' show DragStartBehavior, PointerDeviceKind;
 import 'package:flutter/rendering.dart' show RenderProxyBox;
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
@@ -81,6 +81,8 @@ class _EditorScreenState extends State<EditorScreen> {
   bool _stylus = false;
   double _pressure = 1;
   Offset? _lastPt;
+  Duration _eventTime = Duration.zero;
+  Duration _lastTime = Duration.zero;
   bool _fingerPan = false;
 
   // Current page scale and canvas size (set while building).
@@ -497,6 +499,7 @@ class _EditorScreenState extends State<EditorScreen> {
   }
 
   void _onPointer(PointerEvent e) {
+    _eventTime = e.timeStamp;
     _stylus = e.kind == PointerDeviceKind.stylus || e.kind == PointerDeviceKind.invertedStylus;
     if (_stylus) {
       final range = e.pressureMax - e.pressureMin;
@@ -505,16 +508,19 @@ class _EditorScreenState extends State<EditorScreen> {
   }
 
   /// Pressure for the next point: the stylus's, or for a finger/mouse a
-  /// value from the drawing speed (fast strokes are thinner).
+  /// value from the drawing speed (fast strokes are thinner, like a brush).
   double _nextPressure(Offset pt) {
     if (_stylus) return _pressure;
     final last = _lastPt;
+    final ms = (_eventTime - _lastTime).inMicroseconds / 1000;
     _lastPt = pt;
-    final prev = _drawing?.pressures?.last ?? 0.6;
-    if (last == null) return prev;
-    final d = (pt - last).distance;
-    final target = (1.1 - d / math.max(4.0, c.inkWidth * 3)).clamp(0.15, 1.0);
-    return prev * 0.7 + target * 0.3;
+    _lastTime = _eventTime;
+    final prev = _drawing?.pressures?.last ?? 0.7;
+    if (last == null || ms <= 0) return prev;
+    // Speed in points per millisecond: ~0.1 slow writing, ~2 a fast flick.
+    final speed = (pt - last).distance / ms;
+    final target = (1.1 - speed * 0.45).clamp(0.2, 1.0);
+    return prev * 0.75 + target * 0.25;
   }
 
   /// Pans the zoomed page with a finger (stylus-only mode).
@@ -535,6 +541,7 @@ class _EditorScreenState extends State<EditorScreen> {
     if (_fingerPan) return;
     if (c.tool.draws && !_ensureEditableLayer()) return;
     _lastPt = pt;
+    _lastTime = _eventTime;
     switch (c.tool) {
       case EditorTool.select:
         final hit = c.hitTest(pt);
@@ -552,7 +559,7 @@ class _EditorScreenState extends State<EditorScreen> {
           points: [pt],
           color: c.inkColor,
           width: c.inkWidth,
-          pressures: c.inkPressure ? [_stylus ? _pressure : 0.6] : null,
+          pressures: c.inkPressure ? [_stylus ? _pressure : 0.7] : null,
         )..opacity = c.inkOpacity;
         c.add(_drawing!, select: false);
       case EditorTool.marker:
@@ -984,6 +991,8 @@ class _EditorScreenState extends State<EditorScreen> {
           Positioned.fill(
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
+              // Strokes start where the finger touched, not after the slop.
+              dragStartBehavior: DragStartBehavior.down,
               onTapUp: (d) => _onTap(toPt(d.localPosition)),
               onPanStart: (d) => _onPanStart(toPt(d.localPosition)),
               onPanUpdate: (d) => _onPanUpdate(toPt(d.localPosition), d.delta / s),
@@ -1114,11 +1123,12 @@ class _EditorScreenState extends State<EditorScreen> {
 
   Widget _buildFloatingToolbar(Offset origin, double s, BoxConstraints cons) {
     final item = c.selected!;
-    final b = item.bounds;
+    final b = item.visualBounds;
     final local = Rect.fromLTWH(origin.dx + b.left * s, origin.dy + b.top * s, b.width * s, b.height * s);
     final r = MatrixUtils.transformRect(_transform.value, local);
     const barH = 52.0;
-    var top = r.top - barH - 8;
+    // Leave room for the rotation knob above the item.
+    var top = r.top - barH - 8 - (item.rotatable ? _knobGap + 12 : 0);
     if (top < 4) top = math.min(r.bottom + 8, cons.maxHeight - barH - 4);
     final alignX = ((r.center.dx / cons.maxWidth) * 2 - 1).clamp(-1.0, 1.0);
     return Positioned(
@@ -1798,10 +1808,9 @@ class _OptionsBar extends StatelessWidget {
     );
   }
 
-  Widget _scrollRow(List<Widget> children) => SingleChildScrollView(
-    scrollDirection: Axis.horizontal,
-    child: Row(mainAxisSize: MainAxisSize.min, children: children),
-  );
+  /// Options that wrap onto a second line instead of hiding off-screen.
+  Widget _scrollRow(List<Widget> children) =>
+      Wrap(crossAxisAlignment: WrapCrossAlignment.center, runSpacing: 2, children: children);
 
   /// Compact labeled slider for the options bar.
   Widget _slider(String label, double value, double min, double max, void Function(double) set, String shown) =>
@@ -1885,27 +1894,30 @@ class _PageNav extends StatelessWidget {
     final layer = c.activeLayer;
     return Row(
       children: [
+        // The layer button takes the room the page controls leave.
         Expanded(
           child: Align(
             alignment: AlignmentDirectional.centerStart,
             child: Padding(
               padding: const EdgeInsetsDirectional.only(start: 8),
-              child: ActionChip(
-                visualDensity: VisualDensity.compact,
-                avatar: Icon(
-                  layer.locked
-                      ? Icons.lock_outline
-                      : layer.visible
-                      ? Icons.layers_outlined
-                      : Icons.visibility_off_outlined,
-                  size: 18,
+              child: Tooltip(
+                message: l.activeLayer,
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                  ),
+                  icon: Icon(
+                    layer.locked
+                        ? Icons.lock_outline
+                        : layer.visible
+                        ? Icons.layers_outlined
+                        : Icons.visibility_off_outlined,
+                    size: 18,
+                  ),
+                  label: Text(layer.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  onPressed: onLayers,
                 ),
-                tooltip: l.activeLayer,
-                label: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 110),
-                  child: Text(layer.name, overflow: TextOverflow.ellipsis),
-                ),
-                onPressed: onLayers,
               ),
             ),
           ),
@@ -1916,7 +1928,6 @@ class _PageNav extends StatelessWidget {
           onPressed: c.page < c.pageCount ? () => c.setPage(c.page + 1) : null,
           icon: const Icon(Icons.navigate_next),
         ),
-        const Expanded(child: SizedBox()),
       ],
     );
   }

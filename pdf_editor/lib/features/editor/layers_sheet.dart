@@ -238,7 +238,8 @@ class _LayersPanelState extends State<LayersPanel> {
                   [
                     if (it.opacity < 1) '${(it.opacity * 100).round()}%',
                     if (it.blend != LayerBlend.normal) blendLabel(l, it.blend),
-                    if (it.rotation != 0) '\u2066${it.rotation.round()}°\u2069',
+                    if (it.rotation != 0)
+                      '\u2066${(it.rotation > 180 ? it.rotation - 360 : it.rotation).round()}°\u2069',
                   ].join(' · '),
                 )
               : null,
