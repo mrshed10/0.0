@@ -4624,6 +4624,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Downloading…'**
   String get linkDownloading;
+
+  /// No description provided for @tplMine.
+  ///
+  /// In en, this message translates to:
+  /// **'My templates'**
+  String get tplMine;
+
+  /// No description provided for @tplMineEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Import your own design (PDF, Word, image or a link) and reuse it any time in the studio.'**
+  String get tplMineEmpty;
+
+  /// No description provided for @tplImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import design template'**
+  String get tplImport;
+
+  /// No description provided for @tplImportHint.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF, Word (docx) or an image (JPG, PNG, WebP). It is saved in My templates; each use opens an editable copy.'**
+  String get tplImportHint;
+
+  /// No description provided for @tplImported.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved to My templates: {name}'**
+  String tplImported(String name);
+
+  /// No description provided for @tplImportUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported file. Use PDF, docx or an image.'**
+  String get tplImportUnsupported;
+
+  /// No description provided for @tplImportEncrypted.
+  ///
+  /// In en, this message translates to:
+  /// **'This PDF is password-protected. Unlock it first.'**
+  String get tplImportEncrypted;
+
+  /// No description provided for @tplImportEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'The file has no pages or content'**
+  String get tplImportEmpty;
+
+  /// No description provided for @tplDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this template?'**
+  String get tplDeleteConfirm;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

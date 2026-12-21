@@ -1118,5 +1118,21 @@
       }
     }
   },
-  "linkDownloading": "Downloading…"
+  "linkDownloading": "Downloading…",
+  "tplMine": "My templates",
+  "tplMineEmpty": "Import your own design (PDF, Word, image or a link) and reuse it any time in the studio.",
+  "tplImport": "Import design template",
+  "tplImportHint": "PDF, Word (docx) or an image (JPG, PNG, WebP). It is saved in My templates; each use opens an editable copy.",
+  "tplImported": "Saved to My templates: {name}",
+  "@tplImported": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tplImportUnsupported": "Unsupported file. Use PDF, docx or an image.",
+  "tplImportEncrypted": "This PDF is password-protected. Unlock it first.",
+  "tplImportEmpty": "The file has no pages or content",
+  "tplDeleteConfirm": "Delete this template?"
 }

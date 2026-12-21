@@ -6,6 +6,7 @@ import '../editor/studio_project.dart';
 import '../tools/tool_widgets.dart';
 import 'studio_templates.dart';
 import 'template_kit.dart';
+import 'user_templates_section.dart';
 
 /// Accent presets offered for templates and the CV builder.
 const kAccentPresets = [
@@ -62,6 +63,7 @@ class TemplatesScreen extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
             sliver: SliverToBoxAdapter(child: Text(l.tplIntro, style: Theme.of(context).textTheme.bodyMedium)),
           ),
+          const SliverToBoxAdapter(child: UserTemplatesSection()),
           for (final (title, group) in [
             (l.tplGroupBusiness, StudioTemplate.values.where((t) => !t.education)),
             (l.tplGroupEducation, StudioTemplate.values.where((t) => t.education)),

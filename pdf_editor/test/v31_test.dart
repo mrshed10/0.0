@@ -23,6 +23,7 @@ import 'package:arabic_pdf_editor/core/office/xlsx_import.dart';
 import 'package:arabic_pdf_editor/core/pdf/overlay_items.dart';
 import 'package:arabic_pdf_editor/core/storage/app_paths.dart';
 import 'package:arabic_pdf_editor/core/storage/library_repository.dart';
+import 'package:arabic_pdf_editor/core/templates/user_templates.dart';
 import 'package:arabic_pdf_editor/features/editor/stamp_sheet.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
@@ -401,6 +402,54 @@ void main() {
       expect(LinkDownload.fileNameOf(u, null), 'cv one.json');
       expect(LinkDownload.fileNameOf(u, 'attachment; filename="card.pdf"'), 'card.pdf');
       expect(LinkDownload.fileNameOf(u, "attachment; filename*=UTF-8''%D9%82%D8%A7%D9%84%D8%A8.docx"), 'قالب.docx');
+    });
+  });
+
+  group('design templates', () {
+    test('format detection', () {
+      final png = Uint8List.fromList(img.encodePng(img.Image(width: 4, height: 4)));
+      expect(UserTemplateRepository.detect(png, 'a.bin'), TemplateSource.image);
+      expect(UserTemplateRepository.detect(fixture('sample.docx'), 'x'), TemplateSource.docx);
+      expect(UserTemplateRepository.detect(fixture('sample.xlsx'), 'x.xlsx'), isNull);
+      expect(UserTemplateRepository.detect(Uint8List.fromList(utf8.encode('%PDF-1.7 ...')), 'x'), TemplateSource.pdf);
+      expect(UserTemplateRepository.detect(Uint8List.fromList(utf8.encode('hello')), 'x.pdf'), isNull);
+    });
+
+    test('import image, PDF and Word; saved, reloaded, renamed and deleted', () async {
+      final repo = UserTemplateRepository();
+      expect(repo.items, isEmpty);
+      final im = img.Image(width: 300, height: 600);
+      img.fill(im, color: img.ColorRgb8(10, 120, 200));
+      final a = await repo.import(Uint8List.fromList(img.encodeJpg(im)), 'poster.jpg');
+      expect(a.kind, UserTemplateKind.image);
+      expect((a.width, a.height), (300, 600));
+      expect(File(a.path).existsSync(), isTrue);
+      expect(a.thumbPath, a.path);
+
+      final pdf = await DocRenderService.render(
+        CvDocument(CvData(id: 'z', updated: DateTime(2026), fullName: 'قالب', skills: 'أ')).buildCv(),
+      );
+      final b = await repo.import(pdf, 'flyer.pdf');
+      expect(b.kind, UserTemplateKind.pdf);
+      expect(b.pages, greaterThanOrEqualTo(1));
+
+      final c = await repo.import(fixture('sample.docx'), 'letterhead.docx');
+      expect(c.kind, UserTemplateKind.pdf);
+      expect(c.name, 'letterhead');
+      expect(File(c.path).readAsBytesSync().sublist(0, 5), utf8.encode('%PDF-'));
+
+      await expectLater(
+        repo.import(Uint8List.fromList(utf8.encode('nope')), 'x.txt'),
+        throwsA(isA<TemplateImportException>()),
+      );
+
+      final again = UserTemplateRepository();
+      expect(again.items.map((t) => t.name), ['letterhead', 'flyer', 'poster']);
+      await again.rename(again.items.last, 'ملصق');
+      await again.delete(again.items.first);
+      final third = UserTemplateRepository();
+      expect(third.items.map((t) => t.name), ['flyer', 'ملصق']);
+      expect(File(c.path).existsSync(), isFalse);
     });
   });
 }

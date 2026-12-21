@@ -44,7 +44,7 @@ class BackupService {
   AppPaths get _paths => AppPaths.instance;
 
   /// Folders under the documents directory ("d/…" in the zip).
-  List<String> get _docAreas => ['library', hiveDirName];
+  List<String> get _docAreas => ['library', 'design-templates', hiveDirName];
 
   /// Folders under the support directory ("s/…" in the zip).
   List<String> get _supportAreas => [p.join('fonts', 'user'), 'signatures', 'assets', 'covers', 'ocr'];

@@ -755,5 +755,14 @@
   "linkTooLarge": "الملف كبير جداً",
   "linkNetwork": "تعذّر الاتصال، تحقّق من الإنترنت.",
   "linkFailed": "فشل التنزيل ({code})",
-  "linkDownloading": "جارٍ التنزيل…"
+  "linkDownloading": "جارٍ التنزيل…",
+  "tplMine": "قوالبي",
+  "tplMineEmpty": "استورد تصميمك الخاص (PDF أو Word أو صورة أو رابط) وأعد استخدامه في الاستوديو في أي وقت.",
+  "tplImport": "استيراد قالب تصميم",
+  "tplImportHint": "ملف PDF أو Word ‏(docx) أو صورة (JPG أو PNG أو WebP). يُحفظ في «قوالبي»، وكل استخدام يفتح نسخة قابلة للتعديل.",
+  "tplImported": "حُفظ في قوالبي: {name}",
+  "tplImportUnsupported": "ملف غير مدعوم. استخدم PDF أو docx أو صورة.",
+  "tplImportEncrypted": "ملف PDF هذا محمي بكلمة مرور، افتح قفله أولاً.",
+  "tplImportEmpty": "الملف لا يحتوي على صفحات أو محتوى",
+  "tplDeleteConfirm": "حذف هذا القالب؟"
 }

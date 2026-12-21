@@ -9,6 +9,7 @@ import 'core/cv/cv_repository.dart';
 import 'core/document/doc_repository.dart';
 import 'core/fonts/font_manager.dart';
 import 'core/storage/app_paths.dart';
+import 'core/templates/user_templates.dart';
 import 'core/storage/hive_store.dart';
 import 'core/storage/library_repository.dart';
 import 'features/signatures/signature_repository.dart';
@@ -31,6 +32,7 @@ Future<void> main() async {
         ChangeNotifierProvider(create: (_) => SignatureRepository()),
         ChangeNotifierProvider(create: (_) => DocRepository()),
         ChangeNotifierProvider(create: (_) => CvRepository()),
+        ChangeNotifierProvider(create: (_) => UserTemplateRepository()),
         ChangeNotifierProvider.value(value: FontManager.instance),
       ],
       child: const ArabicPdfApp(),

@@ -2382,4 +2382,34 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get linkDownloading => 'جارٍ التنزيل…';
+
+  @override
+  String get tplMine => 'قوالبي';
+
+  @override
+  String get tplMineEmpty => 'استورد تصميمك الخاص (PDF أو Word أو صورة أو رابط) وأعد استخدامه في الاستوديو في أي وقت.';
+
+  @override
+  String get tplImport => 'استيراد قالب تصميم';
+
+  @override
+  String get tplImportHint =>
+      'ملف PDF أو Word ‏(docx) أو صورة (JPG أو PNG أو WebP). يُحفظ في «قوالبي»، وكل استخدام يفتح نسخة قابلة للتعديل.';
+
+  @override
+  String tplImported(String name) {
+    return 'حُفظ في قوالبي: $name';
+  }
+
+  @override
+  String get tplImportUnsupported => 'ملف غير مدعوم. استخدم PDF أو docx أو صورة.';
+
+  @override
+  String get tplImportEncrypted => 'ملف PDF هذا محمي بكلمة مرور، افتح قفله أولاً.';
+
+  @override
+  String get tplImportEmpty => 'الملف لا يحتوي على صفحات أو محتوى';
+
+  @override
+  String get tplDeleteConfirm => 'حذف هذا القالب؟';
 }

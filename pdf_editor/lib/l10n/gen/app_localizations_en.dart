@@ -2385,4 +2385,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get linkDownloading => 'Downloading…';
+
+  @override
+  String get tplMine => 'My templates';
+
+  @override
+  String get tplMineEmpty => 'Import your own design (PDF, Word, image or a link) and reuse it any time in the studio.';
+
+  @override
+  String get tplImport => 'Import design template';
+
+  @override
+  String get tplImportHint =>
+      'PDF, Word (docx) or an image (JPG, PNG, WebP). It is saved in My templates; each use opens an editable copy.';
+
+  @override
+  String tplImported(String name) {
+    return 'Saved to My templates: $name';
+  }
+
+  @override
+  String get tplImportUnsupported => 'Unsupported file. Use PDF, docx or an image.';
+
+  @override
+  String get tplImportEncrypted => 'This PDF is password-protected. Unlock it first.';
+
+  @override
+  String get tplImportEmpty => 'The file has no pages or content';
+
+  @override
+  String get tplDeleteConfirm => 'Delete this template?';
 }
