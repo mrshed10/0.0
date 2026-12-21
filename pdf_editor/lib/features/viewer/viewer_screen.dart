@@ -8,6 +8,7 @@ import '../../shared/file_actions.dart';
 import '../../shared/pdf_access.dart';
 import '../editor/editor_screen.dart';
 import '../forms/form_fill_screen.dart';
+import '../office/edit_text.dart';
 import '../tools/pages/organize_pages_screen.dart';
 
 /// Smooth, zoomable viewer for large PDFs (PDFium rendering with tiling and
@@ -41,6 +42,11 @@ class _ViewerScreenState extends State<ViewerScreen> {
       appBar: AppBar(
         title: Text(item.name, maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
+          IconButton(
+            tooltip: l.editTextDirectly,
+            icon: const Icon(Icons.text_fields),
+            onPressed: () => editTextDirectly(context, item),
+          ),
           IconButton(
             tooltip: l.actionEdit,
             icon: const Icon(Icons.edit_note),

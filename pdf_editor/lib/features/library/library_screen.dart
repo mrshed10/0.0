@@ -3,9 +3,11 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
 
 import '../../core/pdf/pdf_page_service.dart';
+import '../../core/storage/hive_store.dart';
 import '../../core/storage/library_repository.dart';
 import '../../core/utils/format.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -15,6 +17,8 @@ import '../editor/blank_canvas_sheet.dart';
 import '../editor/editor_screen.dart';
 import '../document/documents_screen.dart';
 import '../forms/form_fill_screen.dart';
+import '../office/edit_text.dart';
+import '../office/office_import_screen.dart';
 
 class LibraryScreen extends StatefulWidget {
   const LibraryScreen({super.key});
@@ -27,17 +31,35 @@ class _LibraryScreenState extends State<LibraryScreen> {
   bool _searching = false;
 
   Future<void> _openPdf() async {
-    final files = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: ['pdf']);
+    final l = AppLocalizations.of(context);
+    final files = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['pdf', 'docx', 'xlsx', 'pptx', 'doc', 'xls', 'ppt'],
+    );
     if (files.isEmpty || !mounted) return;
     final repo = context.read<LibraryRepository>();
     LibraryItem? last;
+    var legacy = false;
     for (final f in files) {
       if (f.path == null) continue;
+      if (FileKind.of(f.path!) == null) {
+        legacy = legacy || FileKind.isLegacyOffice(f.path!);
+        continue;
+      }
       last = await repo.add(f.path!, displayName: f.name);
     }
-    if (last != null && mounted && files.length == 1) {
-      await FileActions.openInViewer(context, last);
+    if (!mounted) return;
+    if (legacy) {
+      await showDialog<void>(
+        context: context,
+        builder: (c) => AlertDialog(
+          icon: const Icon(Icons.info_outline),
+          content: Text(l.officeLegacy),
+          actions: [FilledButton(onPressed: () => Navigator.pop(c), child: Text(l.actionOk))],
+        ),
+      );
     }
+    if (last != null && mounted && files.length == 1) await openLibraryItem(context, last);
   }
 
   /// Blank canvas mode: a new PDF of empty pages, opened in the editor.
@@ -57,7 +79,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final repo = context.watch<LibraryRepository>();
-    final items = repo.items;
+    final items = repo.libraryItems;
+    final counts = repo.kindCounts;
 
     return Scaffold(
       appBar: AppBar(
@@ -93,25 +116,33 @@ class _LibraryScreenState extends State<LibraryScreen> {
           ),
         ],
       ),
-      floatingActionButton: items.isEmpty && repo.query.isEmpty
+      floatingActionButton: counts.isEmpty
           ? null
           : FloatingActionButton.extended(
               onPressed: _openPdf,
               icon: const Icon(Icons.file_open_outlined),
-              label: Text(l.openPdf),
+              label: Text(l.openFile),
             ),
-      body: items.isEmpty
+      body: counts.isEmpty
           ? _EmptyLibrary(onOpen: _openPdf, onCanvas: _newCanvas)
-          : GridView.builder(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
-              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                maxCrossAxisExtent: 190,
-                childAspectRatio: 0.6,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-              ),
-              itemCount: items.length,
-              itemBuilder: (_, i) => _LibraryCard(item: items[i]),
+          : CustomScrollView(
+              slivers: [
+                const SliverToBoxAdapter(child: _FormatsBanner()),
+                SliverToBoxAdapter(child: _KindFilter(counts: counts)),
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 96),
+                  sliver: SliverGrid.builder(
+                    gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                      maxCrossAxisExtent: 190,
+                      childAspectRatio: 0.6,
+                      crossAxisSpacing: 12,
+                      mainAxisSpacing: 12,
+                    ),
+                    itemCount: items.length,
+                    itemBuilder: (_, i) => _LibraryCard(item: items[i]),
+                  ),
+                ),
+              ],
             ),
     );
   }
@@ -138,7 +169,7 @@ class _EmptyLibrary extends StatelessWidget {
             const SizedBox(height: 8),
             Text(l.libraryEmptyBody, textAlign: TextAlign.center, style: t.textTheme.bodyMedium),
             const SizedBox(height: 24),
-            FilledButton.icon(onPressed: onOpen, icon: const Icon(Icons.file_open_outlined), label: Text(l.openPdf)),
+            FilledButton.icon(onPressed: onOpen, icon: const Icon(Icons.file_open_outlined), label: Text(l.openFile)),
             const SizedBox(height: 8),
             OutlinedButton.icon(
               onPressed: onCanvas,
@@ -152,7 +183,116 @@ class _EmptyLibrary extends StatelessWidget {
   }
 }
 
-enum _Action { open, edit, form, cover, resetCover, share, print, save, rename, remove, delete }
+/// Opens a library file: PDFs in the reader, Office files in the Office
+/// screen (preview, edit text, open in the studio).
+Future<void> openLibraryItem(BuildContext context, LibraryItem item) async {
+  if (item.isPdf) return FileActions.openInViewer(context, item);
+  await context.read<LibraryRepository>().touch(item);
+  if (!context.mounted) return;
+  await Navigator.of(context).push(MaterialPageRoute(builder: (_) => OfficeImportScreen(initialPath: item.path)));
+}
+
+IconData kindIcon(FileKind k) => switch (k) {
+  FileKind.pdf => Icons.picture_as_pdf_outlined,
+  FileKind.docx => Icons.description_outlined,
+  FileKind.xlsx => Icons.table_chart_outlined,
+  FileKind.pptx => Icons.slideshow_outlined,
+};
+
+Color kindColor(FileKind k) => switch (k) {
+  FileKind.pdf => const Color(0xFFD32F2F),
+  FileKind.docx => const Color(0xFF1565C0),
+  FileKind.xlsx => const Color(0xFF2E7D32),
+  FileKind.pptx => const Color(0xFFE65100),
+};
+
+/// Explains what can be opened and edited; can be hidden.
+class _FormatsBanner extends StatefulWidget {
+  const _FormatsBanner();
+
+  @override
+  State<_FormatsBanner> createState() => _FormatsBannerState();
+}
+
+class _FormatsBannerState extends State<_FormatsBanner> {
+  bool _hidden = HiveStore.settings.get('formatsBannerHidden', defaultValue: false) as bool;
+
+  @override
+  Widget build(BuildContext context) {
+    if (_hidden) return const SizedBox.shrink();
+    final l = AppLocalizations.of(context);
+    final t = Theme.of(context);
+    return Card(
+      margin: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+      color: t.colorScheme.secondaryContainer,
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 4, 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.info_outline, color: t.colorScheme.onSecondaryContainer),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l.formatsTitle, style: t.textTheme.titleSmall),
+                  const SizedBox(height: 4),
+                  Text(l.formatsBody, style: t.textTheme.bodySmall),
+                ],
+              ),
+            ),
+            IconButton(
+              tooltip: l.actionClose,
+              icon: const Icon(Icons.close, size: 20),
+              onPressed: () {
+                HiveStore.settings.put('formatsBannerHidden', true);
+                setState(() => _hidden = true);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _KindFilter extends StatelessWidget {
+  const _KindFilter({required this.counts});
+  final Map<FileKind, int> counts;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final repo = context.watch<LibraryRepository>();
+    final total = counts.values.fold(0, (a, b) => a + b);
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+      child: Row(
+        children: [
+          ChoiceChip(
+            label: Text('${l.filterAll} ($total)'),
+            selected: repo.kindFilter == null,
+            onSelected: (_) => repo.setKindFilter(null),
+          ),
+          for (final k in FileKind.values)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 8),
+              child: ChoiceChip(
+                avatar: Icon(kindIcon(k), size: 18, color: kindColor(k)),
+                label: Text('${k.name.toUpperCase()} (${counts[k] ?? 0})'),
+                selected: repo.kindFilter == k,
+                onSelected: (_) => repo.setKindFilter(repo.kindFilter == k ? null : k),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+enum _Action { open, editText, edit, form, cover, resetCover, share, print, save, rename, remove, delete }
 
 class _LibraryCard extends StatelessWidget {
   const _LibraryCard({required this.item});
@@ -163,7 +303,9 @@ class _LibraryCard extends StatelessWidget {
     final repo = context.read<LibraryRepository>();
     switch (a) {
       case _Action.open:
-        await FileActions.openInViewer(context, item);
+        await openLibraryItem(context, item);
+      case _Action.editText:
+        await editTextDirectly(context, item);
       case _Action.edit:
         await Navigator.of(context).push(MaterialPageRoute(builder: (_) => EditorScreen(item: item)));
       case _Action.form:
@@ -186,7 +328,7 @@ class _LibraryCard extends StatelessWidget {
         final name = await showTextInputDialog(
           context,
           title: l.actionRename,
-          initial: item.name.replaceAll(RegExp(r'\.pdf$', caseSensitive: false), ''),
+          initial: p.basenameWithoutExtension(item.name),
         );
         if (name != null && name.trim().isNotEmpty) await repo.rename(item, sanitizeFileName(name));
       case _Action.remove:
@@ -211,7 +353,7 @@ class _LibraryCard extends StatelessWidget {
     return Card(
       child: InkWell(
         onTap: () => _onAction(context, _Action.open),
-        onLongPress: () => _onAction(context, _Action.edit),
+        onLongPress: () => _onAction(context, item.isPdf ? _Action.edit : _Action.editText),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -220,10 +362,22 @@ class _LibraryCard extends StatelessWidget {
                 color: t.colorScheme.surfaceContainerHighest,
                 child: cover != null && File(cover).existsSync()
                     ? Image.file(File(cover), fit: BoxFit.cover, alignment: Alignment.topCenter, cacheWidth: 400)
-                    : Icon(
-                        item.encrypted ? Icons.lock_outline : Icons.picture_as_pdf_outlined,
-                        size: 48,
-                        color: t.colorScheme.primary,
+                    : Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            item.encrypted ? Icons.lock_outline : kindIcon(item.kind),
+                            size: 48,
+                            color: item.isPdf ? t.colorScheme.primary : kindColor(item.kind),
+                          ),
+                          if (!item.isPdf) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              item.kind.name.toUpperCase(),
+                              style: t.textTheme.labelLarge?.copyWith(color: kindColor(item.kind)),
+                            ),
+                          ],
+                        ],
                       ),
               ),
             ),
@@ -252,14 +406,17 @@ class _LibraryCard extends StatelessWidget {
                     onSelected: (a) => _onAction(context, a),
                     itemBuilder: (_) => [
                       _menu(_Action.open, Icons.visibility_outlined, l.actionOpen),
-                      _menu(_Action.edit, Icons.edit_note, l.actionEdit),
-                      _menu(_Action.form, Icons.list_alt, l.actionFillForm),
-                      const PopupMenuDivider(),
-                      _menu(_Action.cover, Icons.image_outlined, l.actionChangeCover),
-                      if (item.customCover) _menu(_Action.resetCover, Icons.restore, l.actionResetCover),
+                      _menu(_Action.editText, Icons.text_fields, l.editTextDirectly),
+                      if (item.isPdf) ...[
+                        _menu(_Action.edit, Icons.edit_note, l.actionEdit),
+                        _menu(_Action.form, Icons.list_alt, l.actionFillForm),
+                        const PopupMenuDivider(),
+                        _menu(_Action.cover, Icons.image_outlined, l.actionChangeCover),
+                        if (item.customCover) _menu(_Action.resetCover, Icons.restore, l.actionResetCover),
+                      ],
                       const PopupMenuDivider(),
                       _menu(_Action.share, Icons.share_outlined, l.actionShare),
-                      _menu(_Action.print, Icons.print_outlined, l.actionPrint),
+                      if (item.isPdf) _menu(_Action.print, Icons.print_outlined, l.actionPrint),
                       _menu(_Action.save, Icons.download_outlined, l.actionSaveToDevice),
                       _menu(_Action.rename, Icons.drive_file_rename_outline, l.actionRename),
                       const PopupMenuDivider(),

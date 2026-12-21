@@ -8,7 +8,30 @@ import '../pdf/pdf_render_service.dart';
 import 'app_paths.dart';
 import 'hive_store.dart';
 
-/// A PDF known to the app (opened recently or produced by a tool).
+/// File formats the library can hold.
+enum FileKind {
+  pdf('.pdf'),
+  docx('.docx'),
+  xlsx('.xlsx'),
+  pptx('.pptx');
+
+  const FileKind(this.extension);
+  final String extension;
+
+  static FileKind? of(String path) {
+    final ext = p.extension(path).toLowerCase();
+    for (final k in values) {
+      if (k.extension == ext) return k;
+    }
+    return null;
+  }
+
+  /// Old binary Office formats: the user must save them as DOCX/XLSX/PPTX.
+  static bool isLegacyOffice(String path) => const {'.doc', '.xls', '.ppt'}.contains(p.extension(path).toLowerCase());
+}
+
+/// A file known to the app (opened recently or produced by a tool): a PDF or
+/// a Word / Excel / PowerPoint document.
 class LibraryItem {
   LibraryItem({
     required this.id,
@@ -41,6 +64,9 @@ class LibraryItem {
   }
 
   bool get exists => File(path).existsSync();
+
+  FileKind get kind => FileKind.of(path) ?? FileKind.pdf;
+  bool get isPdf => kind == FileKind.pdf;
 
   Map<String, Object?> toMap() => {
     'id': id,
@@ -82,10 +108,31 @@ class LibraryRepository extends ChangeNotifier {
   LibrarySort sort = LibrarySort.recent;
   String query = '';
 
-  List<LibraryItem> get items {
-    final list = _items.values
-        .where((i) => query.isEmpty || i.name.toLowerCase().contains(query.toLowerCase()))
-        .toList();
+  /// Library screen filter; null shows every format.
+  FileKind? kindFilter;
+
+  /// PDFs only (the PDF tools pick from this list).
+  List<LibraryItem> get items => _sorted(_items.values.where((i) => i.isPdf));
+
+  /// Everything shown on the library screen, after the format filter.
+  List<LibraryItem> get libraryItems => _sorted(_items.values.where((i) => kindFilter == null || i.kind == kindFilter));
+
+  /// Number of files of each format (for the filter chips).
+  Map<FileKind, int> get kindCounts {
+    final m = <FileKind, int>{};
+    for (final i in _items.values) {
+      m[i.kind] = (m[i.kind] ?? 0) + 1;
+    }
+    return m;
+  }
+
+  void setKindFilter(FileKind? k) {
+    kindFilter = k;
+    notifyListeners();
+  }
+
+  List<LibraryItem> _sorted(Iterable<LibraryItem> source) {
+    final list = source.where((i) => query.isEmpty || i.name.toLowerCase().contains(query.toLowerCase())).toList();
     if (sort == LibrarySort.recent) {
       list.sort((a, b) => b.openedAt.compareTo(a.openedAt));
     } else {
@@ -162,7 +209,7 @@ class LibraryRepository extends ChangeNotifier {
 
   /// Re-renders the first page as the cover unless the user chose a custom one.
   Future<void> refreshCover(LibraryItem item, {String? password}) async {
-    if (item.customCover) return;
+    if (item.customCover || !item.isPdf) return;
     final result = await PdfRenderService.generateCover(item.path, item.id, password: password);
     item.pageCount = result.pageCount ?? item.pageCount;
     item.encrypted = result.encrypted;
@@ -209,7 +256,8 @@ class LibraryRepository extends ChangeNotifier {
 
   Future<void> rename(LibraryItem item, String newName) async {
     var name = newName.trim();
-    if (!name.toLowerCase().endsWith('.pdf')) name = '$name.pdf';
+    final ext = item.kind.extension;
+    if (!name.toLowerCase().endsWith(ext)) name = '$name$ext';
     final target = AppPaths.uniquePath(Directory(p.dirname(item.path)), name);
     await File(item.path).rename(target);
     item.path = target;

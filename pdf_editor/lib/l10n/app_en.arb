@@ -1021,5 +1021,10 @@
   "consentFooter": "By tapping the button you agree to the Terms of Use and the Privacy Policy. Your agreement is saved on this device only.",
   "consentAccept": "I agree and continue",
   "unlockLegalNote": "Unlock works only when you enter the file's correct password. Use it only on files you own or are authorized to open; the app does not crack or bypass passwords.",
-  "officeChoose": "Choose file"
+  "officeChoose": "Choose file",
+  "editTextDirectly": "Edit text directly",
+  "openFile": "Open file",
+  "filterAll": "All",
+  "formatsTitle": "Supported formats",
+  "formatsBody": "PDF, Word (DOCX), Excel (XLSX) and PowerPoint (PPTX) open here. “Edit text directly” opens the text of any of them in the editor; then save or export it as PDF, DOCX, TXT, HTML, XLSX or PPTX. Old formats (DOC, XLS, PPT) must first be saved as DOCX, XLSX or PPTX in Office or Google apps."
 }

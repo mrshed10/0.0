@@ -14,12 +14,13 @@ import '../../core/office/docx_import.dart';
 import '../../core/office/ooxml.dart';
 import '../../core/office/pptx_import.dart';
 import '../../core/office/xlsx_import.dart';
-import '../../core/storage/app_paths.dart';
+import '../../core/storage/library_repository.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../shared/dialogs.dart';
 import '../document/doc_editor_screen.dart';
 import '../editor/studio_project.dart';
 import '../tools/tool_widgets.dart';
+import 'edit_text.dart';
 
 /// Office kinds the importer understands (Office Open XML only).
 enum OfficeKind { docx, xlsx, pptx }
@@ -54,7 +55,10 @@ class _ParsedSlides extends _Parsed {
 /// editable content: Word → A4 document editor, Excel / PowerPoint → studio.
 /// Everything is parsed locally; nothing is uploaded.
 class OfficeImportScreen extends StatefulWidget {
-  const OfficeImportScreen({super.key});
+  const OfficeImportScreen({super.key, this.initialPath});
+
+  /// Opens this file straight away (from the library).
+  final String? initialPath;
 
   @override
   State<OfficeImportScreen> createState() => _OfficeImportScreenState();
@@ -67,10 +71,13 @@ class _OfficeImportScreenState extends State<OfficeImportScreen> {
 
   String _newId() => _uuid.v4();
 
-  Future<String> _saveImage(String name, Uint8List bytes) async {
-    final f = File(p.join(AppPaths.instance.assets.path, '${_uuid.v4()}${p.extension(name).toLowerCase()}'));
-    await f.writeAsBytes(bytes);
-    return f.path;
+  Future<String> _saveImage(String name, Uint8List bytes) => saveOfficeImage(name, bytes);
+
+  @override
+  void initState() {
+    super.initState();
+    final path = widget.initialPath;
+    if (path != null) WidgetsBinding.instance.addPostFrameCallback((_) => _load(path, p.basename(path)));
   }
 
   Future<void> _pick() async {
@@ -80,7 +87,17 @@ class _OfficeImportScreenState extends State<OfficeImportScreen> {
       allowedExtensions: const ['docx', 'xlsx', 'pptx', 'doc', 'xls', 'ppt'],
     );
     if (files.isEmpty || files.first.path == null || !mounted) return;
-    final path = files.first.path!;
+    if (officeKindOf(files.first.path!) == null) {
+      await _error(l.officeLegacy);
+      return;
+    }
+    // Keep a copy in the library, next to the PDFs.
+    final item = await context.read<LibraryRepository>().add(files.first.path!, displayName: files.first.name);
+    if (mounted) await _load(item.path, item.name);
+  }
+
+  Future<void> _load(String path, String name) async {
+    final l = AppLocalizations.of(context);
     final kind = officeKindOf(path);
     if (kind == null) {
       await _error(l.officeLegacy);
@@ -115,12 +132,23 @@ class _OfficeImportScreenState extends State<OfficeImportScreen> {
     }
     setState(() {
       _accent = accent;
-      _name = files.first.name;
+      _name = name;
       _parsed = parsed;
     });
   }
 
   Color _accent = const Color(0xFF1565C0);
+
+  /// Sheets and slides as editable text in the document editor.
+  Future<void> _editText() async {
+    final reader = officeTextFor(context);
+    final content = switch (_parsed) {
+      _ParsedSheets(:final sheets) => reader.fromSheets(sheets),
+      _ParsedSlides(:final deck) => reader.fromSlides(deck),
+      _ => null,
+    };
+    if (content != null) await openTextInEditor(context, _title, content);
+  }
 
   Future<void> _error(String message) => showDialog<void>(
     context: context,
@@ -181,7 +209,7 @@ class _OfficeImportScreenState extends State<OfficeImportScreen> {
     final parsed = _parsed;
     return ToolPage(
       title: l.toolOfficeImport,
-      actionLabel: parsed is _ParsedDoc ? l.officeOpenDoc : l.officeOpenStudio,
+      actionLabel: parsed is _ParsedDoc ? l.editTextDirectly : l.officeOpenStudio,
       onAction: parsed == null ? null : _open,
       children: [
         Card(
@@ -198,6 +226,14 @@ class _OfficeImportScreenState extends State<OfficeImportScreen> {
             onTap: _pick,
           ),
         ),
+        if (parsed != null && parsed is! _ParsedDoc) ...[
+          const SizedBox(height: 12),
+          FilledButton.tonalIcon(
+            onPressed: _editText,
+            icon: const Icon(Icons.edit_note),
+            label: Text(l.editTextDirectly),
+          ),
+        ],
         if (parsed != null) ...[SectionTitle(l.officePreview), _Preview(parsed: parsed)],
         const SizedBox(height: 12),
         Text(l.officeLocalNote, style: Theme.of(context).textTheme.bodySmall),
