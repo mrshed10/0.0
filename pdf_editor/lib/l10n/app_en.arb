@@ -8,7 +8,7 @@
   "navSettings": "Settings",
   "openPdf": "Open PDF",
   "libraryEmptyTitle": "Your library is empty",
-  "libraryEmptyBody": "Open a PDF to get started. Files you open appear here with their cover.",
+  "libraryEmptyBody": "Open a PDF, Word, Excel or PowerPoint file to get started. Files you open appear here with their cover.",
   "searchFiles": "Search files",
   "sortRecent": "Recent",
   "sortName": "Name",

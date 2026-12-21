@@ -24,7 +24,7 @@ class SignaturePadScreen extends StatefulWidget {
 }
 
 class _SignaturePadScreenState extends State<SignaturePadScreen> with SingleTickerProviderStateMixin {
-  late final TabController _tabs = TabController(length: 3, vsync: this);
+  late final TabController _tabs = TabController(length: 3, vsync: this)..addListener(() => setState(() {}));
   final List<List<Offset>> _strokes = [];
   Color _color = const Color(0xFF0D2A6B);
   double _width = 3;
@@ -178,46 +178,47 @@ class _SignaturePadScreenState extends State<SignaturePadScreen> with SingleTick
               ],
             ),
           ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              child: Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 8,
-                children: [
-                  for (final c in _colors)
-                    GestureDetector(
-                      onTap: () => setState(() => _color = c),
-                      child: CircleAvatar(
-                        radius: 16,
-                        backgroundColor: c,
-                        child: _color == c ? const Icon(Icons.check, color: Colors.white, size: 18) : null,
+          if (_tabs.index != 2)
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                child: Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  children: [
+                    for (final c in _colors)
+                      GestureDetector(
+                        onTap: () => setState(() => _color = c),
+                        child: CircleAvatar(
+                          radius: 16,
+                          backgroundColor: c,
+                          child: _color == c ? const Icon(Icons.check, color: Colors.white, size: 18) : null,
+                        ),
                       ),
+                    if (!_colors.contains(_color)) CircleAvatar(radius: 16, backgroundColor: _color),
+                    CustomColorButton(size: 32, color: _color, onSelected: (c) => setState(() => _color = c)),
+                    SizedBox(
+                      width: 160,
+                      child: Slider(value: _width, min: 1, max: 8, onChanged: (v) => setState(() => _width = v)),
                     ),
-                  if (!_colors.contains(_color)) CircleAvatar(radius: 16, backgroundColor: _color),
-                  CustomColorButton(size: 32, color: _color, onSelected: (c) => setState(() => _color = c)),
-                  SizedBox(
-                    width: 160,
-                    child: Slider(value: _width, min: 1, max: 8, onChanged: (v) => setState(() => _width = v)),
-                  ),
-                  IconButton(
-                    tooltip: l.actionUndo,
-                    icon: const Icon(Icons.undo),
-                    onPressed: _strokes.isEmpty ? null : () => setState(() => _strokes.removeLast()),
-                  ),
-                  IconButton(
-                    tooltip: l.actionClear,
-                    icon: const Icon(Icons.delete_sweep_outlined),
-                    onPressed: () => setState(() {
-                      _strokes.clear();
-                      _nameController.clear();
-                    }),
-                  ),
-                ],
+                    IconButton(
+                      tooltip: l.actionUndo,
+                      icon: const Icon(Icons.undo),
+                      onPressed: _strokes.isEmpty ? null : () => setState(() => _strokes.removeLast()),
+                    ),
+                    IconButton(
+                      tooltip: l.actionClear,
+                      icon: const Icon(Icons.delete_sweep_outlined),
+                      onPressed: () => setState(() {
+                        _strokes.clear();
+                        _nameController.clear();
+                      }),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
         ],
       ),
     );

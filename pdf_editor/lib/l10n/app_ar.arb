@@ -8,7 +8,7 @@
   "navSettings": "الإعدادات",
   "openPdf": "فتح ملف PDF",
   "libraryEmptyTitle": "مكتبتك فارغة",
-  "libraryEmptyBody": "افتح ملف PDF للبدء. ستظهر الملفات التي تفتحها هنا مع غلافها.",
+  "libraryEmptyBody": "افتح ملف PDF أو Word أو Excel أو PowerPoint للبدء. ستظهر الملفات التي تفتحها هنا مع غلافها.",
   "searchFiles": "ابحث في الملفات",
   "sortRecent": "الأحدث",
   "sortName": "الاسم",
