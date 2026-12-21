@@ -2212,4 +2212,32 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get imageDragHint =>
       'Select a picture, then drag it: sideways to change its side, up or down to move it between paragraphs.';
+
+  @override
+  String get removeWhiteBg => 'Make white background transparent';
+
+  @override
+  String get removeWhiteBgDesc => 'Removes the paper so only the ink stays';
+
+  @override
+  String get bgSensitivity => 'Sensitivity';
+
+  @override
+  String get importSignatureTab => 'Image';
+
+  @override
+  String get importSignatureImage => 'Import from gallery';
+
+  @override
+  String get importSignatureHint =>
+      'Pick a photo of your signature on white paper. The white background can be made transparent.';
+
+  @override
+  String get stampImage => 'Stamp image from gallery';
+
+  @override
+  String get stampDayName => 'Add the day name';
+
+  @override
+  String get stampTime => 'Add the time';
 }

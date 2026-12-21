@@ -2210,4 +2210,31 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get imageDragHint =>
       'حدّد الصورة ثم اسحبها: يميناً أو يساراً لتغيير جانبها، وأعلى أو أسفل لنقلها بين الفقرات.';
+
+  @override
+  String get removeWhiteBg => 'جعل الخلفية البيضاء شفافة';
+
+  @override
+  String get removeWhiteBgDesc => 'يزيل لون الورقة ويُبقي الحبر فقط';
+
+  @override
+  String get bgSensitivity => 'درجة الحساسية';
+
+  @override
+  String get importSignatureTab => 'صورة';
+
+  @override
+  String get importSignatureImage => 'استيراد من الاستوديو';
+
+  @override
+  String get importSignatureHint => 'اختر صورة توقيعك على ورقة بيضاء، ويمكنك جعل الخلفية البيضاء شفافة.';
+
+  @override
+  String get stampImage => 'صورة ختم من الاستوديو';
+
+  @override
+  String get stampDayName => 'إضافة اسم اليوم';
+
+  @override
+  String get stampTime => 'إضافة الوقت (الساعة)';
 }

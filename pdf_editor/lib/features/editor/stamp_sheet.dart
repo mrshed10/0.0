@@ -13,15 +13,45 @@ import '../../core/fonts/font_manager.dart';
 import '../../core/storage/app_paths.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../shared/color_palette.dart';
+import '../../shared/image_cutout_screen.dart';
 
 /// A stamp chosen in [showStampSheet].
 class StampChoice {
-  const StampChoice(this.text, this.color, {this.date});
+  const StampChoice(this.text, this.color, {this.date}) : imagePath = null, imageSize = null;
+
+  /// A stamp picture imported from the gallery (already a transparent PNG).
+  const StampChoice.image(String this.imagePath, Size this.imageSize)
+    : text = '',
+      color = const Color(0xFF000000),
+      date = null;
+
   final String text;
   final Color color;
 
-  /// Date line under the text, if any.
+  /// Date line under the text, if any (day name, date and/or time).
   final String? date;
+
+  final String? imagePath;
+
+  /// Natural size in points.
+  final Size? imageSize;
+}
+
+const _arDays = ['الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد'];
+const _enDays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+/// Day name of [d] in Arabic or English (no locale data needed).
+String stampDayName(DateTime d, {required bool arabic}) => (arabic ? _arDays : _enDays)[d.weekday - 1];
+
+/// The line under a stamp: any of day name, date and time, joined with a
+/// separator. Numbers are wrapped in LTR isolates so they stay readable in RTL.
+String? stampDateLine(DateTime d, {required bool day, required bool date, required bool time, required bool arabic}) {
+  final parts = <String>[
+    if (day) stampDayName(d, arabic: arabic),
+    if (date) '\u2066${intl.DateFormat('yyyy/MM/dd').format(d)}\u2069',
+    if (time) '\u2066${intl.DateFormat('HH:mm').format(d)}\u2069',
+  ];
+  return parts.isEmpty ? null : parts.join(' - ');
 }
 
 /// Ready-made stamps (text, color). Arabic and English variants.
@@ -68,6 +98,9 @@ class _StampSheetState extends State<_StampSheet> {
   final _text = TextEditingController(text: kStampPresets.first.$1);
   Color _color = kStampPresets.first.$2;
   bool _withDate = false;
+  bool _withDay = false;
+  bool _withTime = false;
+  final _now = DateTime.now();
 
   @override
   void dispose() {
@@ -75,7 +108,31 @@ class _StampSheetState extends State<_StampSheet> {
     super.dispose();
   }
 
-  String get _date => intl.DateFormat('yyyy/MM/dd').format(DateTime.now());
+  String get _date => intl.DateFormat('yyyy/MM/dd').format(_now);
+
+  String? _line(BuildContext context) => stampDateLine(
+    _now,
+    day: _withDay,
+    date: _withDate,
+    time: _withTime,
+    arabic: Localizations.localeOf(context).languageCode == 'ar',
+  );
+
+  Future<void> _pickImage() async {
+    final l = AppLocalizations.of(context);
+    final png = await pickImageCutout(context, title: l.stampImage);
+    if (png == null || !mounted) return;
+    final codec = await ui.instantiateImageCodec(png);
+    final frame = await codec.getNextFrame();
+    final size = Size(frame.image.width.toDouble(), frame.image.height.toDouble());
+    frame.image.dispose();
+    codec.dispose();
+    final path = p.join(AppPaths.instance.assets.path, 'stamp-${const Uuid().v4()}.png');
+    await File(path).writeAsBytes(png, flush: true);
+    if (!mounted) return;
+    // Show pictures at ~3 px per point so a phone photo isn't huge.
+    Navigator.pop(context, StampChoice.image(path, size / 3));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -83,6 +140,7 @@ class _StampSheetState extends State<_StampSheet> {
     final t = Theme.of(context);
     final family = stampFamily();
     final text = _text.text.trim();
+    final line = _line(context);
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SafeArea(
@@ -98,12 +156,7 @@ class _StampSheetState extends State<_StampSheet> {
               Center(
                 child: Transform.rotate(
                   angle: -8 * math.pi / 180,
-                  child: _StampPreview(
-                    text: text.isEmpty ? '…' : text,
-                    color: _color,
-                    family: family,
-                    date: _withDate ? _date : null,
-                  ),
+                  child: _StampPreview(text: text.isEmpty ? '…' : text, color: _color, family: family, date: line),
                 ),
               ),
               const SizedBox(height: 16),
@@ -159,13 +212,31 @@ class _StampSheetState extends State<_StampSheet> {
                 value: _withDate,
                 onChanged: (v) => setState(() => _withDate = v),
               ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(l.stampDayName),
+                subtitle: Text(stampDayName(_now, arabic: Localizations.localeOf(context).languageCode == 'ar')),
+                value: _withDay,
+                onChanged: (v) => setState(() => _withDay = v),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(l.stampTime),
+                subtitle: Text('\u2066${intl.DateFormat('HH:mm').format(_now)}\u2069'),
+                value: _withTime,
+                onChanged: (v) => setState(() => _withTime = v),
+              ),
               const SizedBox(height: 8),
               FilledButton.icon(
-                onPressed: text.isEmpty
-                    ? null
-                    : () => Navigator.pop(context, StampChoice(text, _color, date: _withDate ? _date : null)),
+                onPressed: text.isEmpty ? null : () => Navigator.pop(context, StampChoice(text, _color, date: line)),
                 icon: const Icon(Icons.approval_outlined),
                 label: Text(l.addStamp),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: _pickImage,
+                icon: const Icon(Icons.add_photo_alternate_outlined),
+                label: Text(l.stampImage),
               ),
             ],
           ),
@@ -214,7 +285,7 @@ class _StampPainter extends CustomPainter {
             text: date,
             style: TextStyle(fontFamily: family, fontSize: 13 * scale, fontWeight: FontWeight.w700, color: color),
           ),
-          textDirection: TextDirection.ltr,
+          textDirection: Bidi.toFlutter(TextDir.auto, date!),
         )..layout());
 
   double get _padX => 20 * scale;
@@ -261,6 +332,7 @@ class _StampPainter extends CustomPainter {
 /// Renders [choice] to a transparent PNG in the app's assets and returns its
 /// path and size in logical units (points at 100%).
 Future<(String, Size)> renderStampImage(StampChoice choice) async {
+  if (choice.imagePath != null) return (choice.imagePath!, choice.imageSize!);
   const scale = 4.0;
   final painter = _StampPainter(
     text: choice.text,

@@ -10,6 +10,7 @@ import 'package:arabic_pdf_editor/core/document/doc_model.dart';
 import 'package:arabic_pdf_editor/core/document/doc_render_service.dart';
 import 'package:arabic_pdf_editor/core/fonts/app_font.dart';
 import 'package:arabic_pdf_editor/core/fonts/font_manager.dart';
+import 'package:arabic_pdf_editor/core/image/background_remover.dart';
 import 'package:arabic_pdf_editor/core/office/docx_import.dart';
 import 'package:arabic_pdf_editor/core/office/office_text.dart';
 import 'package:arabic_pdf_editor/core/office/pptx_import.dart';
@@ -17,6 +18,7 @@ import 'package:arabic_pdf_editor/core/office/xlsx_import.dart';
 import 'package:arabic_pdf_editor/core/pdf/overlay_items.dart';
 import 'package:arabic_pdf_editor/core/storage/app_paths.dart';
 import 'package:arabic_pdf_editor/core/storage/library_repository.dart';
+import 'package:arabic_pdf_editor/features/editor/stamp_sheet.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 
@@ -202,6 +204,46 @@ void main() {
       final pdf = await DocRenderService.render(doc);
       keep('v31_wrap.pdf', pdf);
       expect(pdf.length, greaterThan(3000));
+    });
+  });
+
+  group('signature & stamp images', () {
+    test('white paper becomes transparent, ink stays, trimmed', () {
+      final im = img.Image(width: 200, height: 100, numChannels: 3);
+      img.fill(im, color: img.ColorRgb8(238, 236, 230)); // Slightly grey paper.
+      img.fillRect(im, x1: 60, y1: 40, x2: 140, y2: 50, color: img.ColorRgb8(20, 30, 140)); // Blue ink.
+      final png = BackgroundRemover.cutout(Uint8List.fromList(img.encodeJpg(im, quality: 95)))!;
+      final out = img.decodePng(png)!;
+      expect(out.numChannels, 4);
+      expect(out.width, lessThan(110)); // Trimmed to the ink plus padding.
+      expect(out.getPixel(0, 0).a, 0);
+      final c = out.getPixel(out.width ~/ 2, out.height ~/ 2);
+      expect(c.a, 255);
+      expect(c.b, greaterThan(100));
+    });
+
+    test('keeps the background when asked', () {
+      final im = img.Image(width: 40, height: 40, numChannels: 3);
+      img.fill(im, color: img.ColorRgb8(255, 255, 255));
+      final png = BackgroundRemover.cutout(
+        Uint8List.fromList(img.encodePng(im)),
+        const CutoutOptions(removeWhite: false, trim: false),
+      )!;
+      final out = img.decodePng(png)!;
+      expect(out.width, 40);
+      expect(out.getPixel(5, 5).a, 255);
+      expect(BackgroundRemover.cutout(Uint8List.fromList([1, 2, 3])), isNull);
+    });
+
+    test('stamp day name and time line', () {
+      final d = DateTime(2026, 12, 21, 9, 5); // A Monday.
+      expect(stampDayName(d, arabic: true), 'الاثنين');
+      expect(stampDayName(d, arabic: false), 'Monday');
+      final line = stampDateLine(d, day: true, date: true, time: true, arabic: true)!;
+      expect(line, startsWith('الاثنين - '));
+      expect(line, contains('2026/12/21'));
+      expect(line, contains('09:05'));
+      expect(stampDateLine(d, day: false, date: false, time: false, arabic: true), isNull);
     });
   });
 }

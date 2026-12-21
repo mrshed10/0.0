@@ -10,6 +10,7 @@ import '../../core/arabic/bidi.dart';
 import '../../core/arabic/text_spec.dart';
 import '../../core/fonts/font_manager.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../shared/image_cutout_screen.dart';
 import '../../shared/ink_path.dart';
 import 'signature_repository.dart';
 
@@ -23,7 +24,7 @@ class SignaturePadScreen extends StatefulWidget {
 }
 
 class _SignaturePadScreenState extends State<SignaturePadScreen> with SingleTickerProviderStateMixin {
-  late final TabController _tabs = TabController(length: 2, vsync: this);
+  late final TabController _tabs = TabController(length: 3, vsync: this);
   final List<List<Offset>> _strokes = [];
   Color _color = const Color(0xFF0D2A6B);
   double _width = 3;
@@ -39,7 +40,16 @@ class _SignaturePadScreenState extends State<SignaturePadScreen> with SingleTick
     super.dispose();
   }
 
+  Future<void> _importImage() async {
+    final l = AppLocalizations.of(context);
+    final png = await pickImageCutout(context, title: l.importSignatureImage);
+    if (png == null || !mounted) return;
+    final entry = await context.read<SignatureRepository>().add(png);
+    if (mounted) Navigator.pop(context, entry);
+  }
+
   Future<void> _save() async {
+    if (_tabs.index == 2) return _importImage();
     final png = _tabs.index == 0 ? await _renderDrawn() : await _renderTyped();
     if (png == null || !mounted) return;
     final entry = await context.read<SignatureRepository>().add(png);
@@ -102,6 +112,7 @@ class _SignaturePadScreenState extends State<SignaturePadScreen> with SingleTick
           tabs: [
             Tab(text: l.drawSignature),
             Tab(text: l.typeSignature),
+            Tab(text: l.importSignatureTab),
           ],
         ),
         actions: [
@@ -144,6 +155,25 @@ class _SignaturePadScreenState extends State<SignaturePadScreen> with SingleTick
                       ),
                     ),
                   ],
+                ),
+                Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.photo_library_outlined, size: 72, color: Theme.of(context).colorScheme.primary),
+                        const SizedBox(height: 12),
+                        Text(l.importSignatureHint, textAlign: TextAlign.center),
+                        const SizedBox(height: 16),
+                        FilledButton.icon(
+                          onPressed: _importImage,
+                          icon: const Icon(Icons.add_photo_alternate_outlined),
+                          label: Text(l.importSignatureImage),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ],
             ),

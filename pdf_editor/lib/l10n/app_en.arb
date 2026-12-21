@@ -1042,5 +1042,14 @@
   "textBelowImage": "Text below the picture",
   "textRightOfImage": "Text to the right of the picture",
   "textLeftOfImage": "Text to the left of the picture",
-  "imageDragHint": "Select a picture, then drag it: sideways to change its side, up or down to move it between paragraphs."
+  "imageDragHint": "Select a picture, then drag it: sideways to change its side, up or down to move it between paragraphs.",
+  "removeWhiteBg": "Make white background transparent",
+  "removeWhiteBgDesc": "Removes the paper so only the ink stays",
+  "bgSensitivity": "Sensitivity",
+  "importSignatureTab": "Image",
+  "importSignatureImage": "Import from gallery",
+  "importSignatureHint": "Pick a photo of your signature on white paper. The white background can be made transparent.",
+  "stampImage": "Stamp image from gallery",
+  "stampDayName": "Add the day name",
+  "stampTime": "Add the time"
 }

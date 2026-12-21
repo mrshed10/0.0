@@ -4294,6 +4294,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Select a picture, then drag it: sideways to change its side, up or down to move it between paragraphs.'**
   String get imageDragHint;
+
+  /// No description provided for @removeWhiteBg.
+  ///
+  /// In en, this message translates to:
+  /// **'Make white background transparent'**
+  String get removeWhiteBg;
+
+  /// No description provided for @removeWhiteBgDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Removes the paper so only the ink stays'**
+  String get removeWhiteBgDesc;
+
+  /// No description provided for @bgSensitivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Sensitivity'**
+  String get bgSensitivity;
+
+  /// No description provided for @importSignatureTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Image'**
+  String get importSignatureTab;
+
+  /// No description provided for @importSignatureImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Import from gallery'**
+  String get importSignatureImage;
+
+  /// No description provided for @importSignatureHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a photo of your signature on white paper. The white background can be made transparent.'**
+  String get importSignatureHint;
+
+  /// No description provided for @stampImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Stamp image from gallery'**
+  String get stampImage;
+
+  /// No description provided for @stampDayName.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the day name'**
+  String get stampDayName;
+
+  /// No description provided for @stampTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the time'**
+  String get stampTime;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
