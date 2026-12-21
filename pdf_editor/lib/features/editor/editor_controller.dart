@@ -21,12 +21,13 @@ enum EditorTool {
   image,
   signature,
   stamp,
+  redact,
   eraser;
 
   bool get isMarkup => this == highlight || this == underline || this == strike;
 
   /// Tools that draw with a drag (stylus-only mode lets fingers pan instead).
-  bool get draws => isMarkup || this == ink || this == marker || this == shape;
+  bool get draws => isMarkup || this == ink || this == marker || this == shape || this == redact;
 }
 
 enum EraserMode { object, partial }
@@ -81,6 +82,12 @@ class EditorController extends ChangeNotifier {
   Color? shapeFill;
   double shapeWidth = 2;
   bool shapeDashed = false;
+
+  /// Fill of new redaction boxes (black or white are the usual choices).
+  Color redactColor = const Color(0xFF000000);
+
+  /// Image tool mode: drag over a picture of the page to make it editable.
+  bool imageLift = false;
   EraserMode eraserMode = EraserMode.object;
   double eraserRadius = 8;
 
@@ -127,7 +134,9 @@ class EditorController extends ChangeNotifier {
     return l == null || (l.visible && !l.locked);
   }
 
-  bool isVisible(OverlayItem i) => layerById(i.layerId)?.visible ?? true;
+  bool isVisible(OverlayItem i) => i is RedactItem || (layerById(i.layerId)?.visible ?? true);
+
+  bool get hasRedactions => _items.any((i) => i is RedactItem);
 
   EditorLayer addLayer() {
     checkpoint();
@@ -223,6 +232,9 @@ class EditorController extends ChangeNotifier {
     final order = {for (var k = 0; k < _layers.length; k++) _layers[k].id: k};
     final pos = {for (var k = 0; k < _items.length; k++) _items[k]: k};
     list.sort((a, b) {
+      // Redactions always cover everything else on the page.
+      final ra = a is RedactItem, rb = b is RedactItem;
+      if (ra != rb) return ra ? 1 : -1;
       final la = order[a.layerId] ?? 0, lb = order[b.layerId] ?? 0;
       return la != lb ? la.compareTo(lb) : pos[a]!.compareTo(pos[b]!);
     });

@@ -16,11 +16,11 @@ import '../../core/arabic/bidi.dart';
 import '../../core/arabic/text_spec.dart';
 import '../../core/editor/edit_project_store.dart';
 import '../../core/fonts/font_manager.dart';
+import '../../core/pdf/flatten_service.dart';
 import '../../core/pdf/overlay_items.dart';
 import '../../core/pdf/pdf_input.dart';
 import '../../core/pdf/pdf_page_service.dart';
 import '../../core/pdf/pdf_render_service.dart';
-import '../../core/pdf/pdf_stamp_service.dart';
 import '../../core/storage/app_paths.dart';
 import '../../core/storage/library_repository.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -199,13 +199,15 @@ class _EditorScreenState extends State<EditorScreen> {
       ),
     );
     if (mode == null || !mounted) return;
+    if (!await _confirmRedaction()) return;
+    if (!mounted) return;
     final repo = context.read<LibraryRepository>();
     final items = c.renderOrder;
     final opacity = {for (final layer in c.layers) layer.id: layer.opacity};
     final blend = {for (final layer in c.layers) layer.id: layer.blend};
     final bytes = await runWithProgress(
       context,
-      () => PdfStampService.applyOverlays(_input!, items, opacity: opacity, blend: blend),
+      () => FlattenService.flatten(_input!, items, opacity: opacity, blend: blend),
       message: l.saving,
     );
     if (bytes == null || !mounted) return;
@@ -228,19 +230,34 @@ class _EditorScreenState extends State<EditorScreen> {
     }
   }
 
+  /// Redacted pages are rasterized on save/export; say so once per action.
+  Future<bool> _confirmRedaction() async {
+    if (!c.hasRedactions) return true;
+    final l = AppLocalizations.of(context);
+    final pages = FlattenService.redactedPages(c.items).toList()..sort();
+    return confirmDialog(
+      context,
+      title: l.redactConfirmTitle,
+      body: l.redactConfirmBody('\u2066${pages.join(', ')}\u2069'),
+      confirmLabel: l.redactApply,
+    );
+  }
+
   /// Export with format / quality / pages options. The edits are
   /// flattened into a temporary copy first; the original is untouched.
   Future<void> _export() async {
     final l = AppLocalizations.of(context);
     final o = await showExportOptionsSheet(context, pageCount: c.pageCount, currentPage: c.page);
     if (o == null || !mounted) return;
+    if (!await _confirmRedaction()) return;
+    if (!mounted) return;
     var input = _input!;
     final base = p.basenameWithoutExtension(widget.item.name);
     final items = c.renderOrder;
     if (items.isNotEmpty) {
       final bytes = await runWithProgress(
         context,
-        () => PdfStampService.applyOverlays(
+        () => FlattenService.flatten(
           _input!,
           items,
           opacity: {for (final layer in c.layers) layer.id: layer.opacity},
@@ -385,6 +402,76 @@ class _EditorScreenState extends State<EditorScreen> {
     });
   }
 
+  /// Replaces the picture of an image item, keeping its place and width.
+  Future<void> _replaceImageItem(ImageItem it) async {
+    final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 2400, imageQuality: 92);
+    if (x == null || !mounted) return;
+    final kept = await EditProjectStore.keepImage(x.path);
+    final size = await imageSize(kept);
+    if (size == null) return;
+    c.update(it, () {
+      final center = it.rect.center;
+      final w = it.rect.width, h = w * size.height / size.width;
+      it.imagePath = kept;
+      it.rect = Rect.fromCenter(center: center, width: w, height: h);
+    });
+  }
+
+  /// "Lift" a picture that is part of the PDF page: the area is rendered
+  /// into an editable image item, with a cover box (in the page's own
+  /// color) hiding the original underneath. Both stay editable.
+  Future<void> _liftImage(Rect r) async {
+    final l = AppLocalizations.of(context);
+    final page = _doc!.pages[c.page - 1];
+    final area = r.intersect(Offset.zero & Size(page.width, page.height));
+    if (area.isEmpty) return;
+    final result = await runWithProgress(context, () async {
+      const k = 3.0; // 216 DPI
+      final img = await page.render(
+        x: (area.left * k).round(),
+        y: (area.top * k).round(),
+        width: math.max(1, (area.width * k).round()),
+        height: math.max(1, (area.height * k).round()),
+        fullWidth: page.width * k,
+        fullHeight: page.height * k,
+        backgroundColor: 0xFFFFFFFF,
+      );
+      if (img == null) return null;
+      // Cover color: the area's corner pixel (BGRA).
+      final px = img.pixels;
+      final cover = px.length >= 4 ? Color.fromARGB(255, px[2], px[1], px[0]) : const Color(0xFFFFFFFF);
+      final ui.Image image = await img.createImage();
+      img.dispose();
+      final data = await image.toByteData(format: ui.ImageByteFormat.png);
+      image.dispose();
+      final path = p.join(AppPaths.instance.assets.path, 'lift-${c.newId()}.png');
+      await File(path).writeAsBytes(data!.buffer.asUint8List(), flush: true);
+      return (path, cover);
+    });
+    if (result == null || !mounted) return;
+    final (path, cover) = result;
+    c.checkpoint();
+    c.add(
+      ShapeItem(
+        id: c.newId(),
+        page: c.page,
+        shape: ShapeKind.rectangle,
+        start: area.topLeft,
+        end: area.bottomRight,
+        strokeColor: cover,
+        fillColor: cover,
+        strokeWidth: 0.5,
+      ),
+      select: false,
+    );
+    final item = ImageItem(id: c.newId(), page: c.page, rect: area, imagePath: path);
+    c.add(item);
+    c.imageLift = false;
+    c.setTool(EditorTool.select);
+    c.select(item.id);
+    showSnack(context, l.imageLifted);
+  }
+
   bool _ensureEditableLayer() {
     if (c.activeEditable) return true;
     showSnack(context, AppLocalizations.of(context).layerLocked);
@@ -432,6 +519,10 @@ class _EditorScreenState extends State<EditorScreen> {
         if (text == null || text.trim().isEmpty) return;
         c.add(NoteItem(id: c.newId(), page: c.page, position: pt - const Offset(11, 11), text: text));
       case EditorTool.image:
+        if (c.imageLift) {
+          showSnack(context, AppLocalizations.of(context).imageLiftHint);
+          return;
+        }
         final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 2400, imageQuality: 92);
         if (x != null) await _insertImage(pt, x.path, signature: false);
       case EditorTool.signature:
@@ -454,6 +545,7 @@ class _EditorScreenState extends State<EditorScreen> {
       case EditorTool.ink:
       case EditorTool.marker:
       case EditorTool.shape:
+      case EditorTool.redact:
         break;
     }
   }
@@ -585,6 +677,15 @@ class _EditorScreenState extends State<EditorScreen> {
           dashed: c.shapeDashed,
         );
         c.add(_shaping!, select: false);
+      case EditorTool.image:
+        if (c.imageLift) {
+          _dragStart = pt;
+          _dragNow = pt;
+          setState(() {});
+        }
+      case EditorTool.redact:
+        _shaping = RedactItem(id: c.newId(), page: c.page, start: pt, end: pt, color: c.redactColor);
+        c.add(_shaping!, select: false);
       case EditorTool.highlight:
       case EditorTool.underline:
       case EditorTool.strike:
@@ -626,6 +727,7 @@ class _EditorScreenState extends State<EditorScreen> {
           _live.value++;
         }
       case EditorTool.shape:
+      case EditorTool.redact:
         if (_shaping != null) {
           _shaping!.end = pt;
           _live.value++;
@@ -633,6 +735,7 @@ class _EditorScreenState extends State<EditorScreen> {
       case EditorTool.highlight:
       case EditorTool.underline:
       case EditorTool.strike:
+      case EditorTool.image:
         if (_dragStart != null) setState(() => _dragNow = pt);
       case EditorTool.eraser:
         if (c.eraserMode == EraserMode.partial) {
@@ -676,7 +779,10 @@ class _EditorScreenState extends State<EditorScreen> {
       }
       c.touch();
     }
-    if (_dragStart != null && _dragNow != null) {
+    if (_dragStart != null && _dragNow != null && c.tool == EditorTool.image) {
+      final r = Rect.fromPoints(_dragStart!, _dragNow!);
+      if (r.width > 6 && r.height > 6) _liftImage(r);
+    } else if (_dragStart != null && _dragNow != null) {
       var r = Rect.fromPoints(_dragStart!, _dragNow!);
       if (r.width > 4) {
         if (r.height < 10) r = Rect.fromCenter(center: r.center, width: r.width, height: 14);
@@ -1044,6 +1150,37 @@ class _EditorScreenState extends State<EditorScreen> {
         }, anchor: () => vis(rtlText ? item.bounds.topRight : item.bounds.topLeft)),
       );
     }
+    if (item is ImageItem) {
+      // Free (non-proportional) resize from the side and bottom edges.
+      final b = item.bounds;
+      out
+        ..add(
+          _handle(
+            vis(b.centerRight),
+            s,
+            item,
+            (delta) {
+              final w = math.max(10.0, item.rect.width + local(delta).dx);
+              item.rect = Rect.fromLTWH(item.rect.left, item.rect.top, w, item.rect.height);
+            },
+            anchor: () => vis(item.bounds.centerLeft),
+            icon: Icons.swap_horiz,
+          ),
+        )
+        ..add(
+          _handle(
+            vis(b.bottomCenter),
+            s,
+            item,
+            (delta) {
+              final h = math.max(10.0, item.rect.height + local(delta).dy);
+              item.rect = Rect.fromLTWH(item.rect.left, item.rect.top, item.rect.width, h);
+            },
+            anchor: () => vis(item.bounds.topCenter),
+            icon: Icons.swap_vert,
+          ),
+        );
+    }
     if (item.rotatable) out.add(_rotateKnob(item, s));
     return out;
   }
@@ -1144,6 +1281,7 @@ class _EditorScreenState extends State<EditorScreen> {
           onEditText: _editItemText,
           onEditNote: _editNote,
           onEditImage: _editImageItem,
+          onReplaceImage: _replaceImageItem,
           onAppearance: (it) => showAppearanceSheet(context, c, it),
           onTextStyle: (t) => showTextStyleSheet(context, c, t, eyedropper: _eyedropper),
           eyedropper: _eyedropper,
@@ -1203,7 +1341,16 @@ class _GuidesPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.save();
     canvas.scale(scale);
-    if (dragRect != null) {
+    if (dragRect != null && dragKind == EditorTool.image) {
+      canvas.drawRect(dragRect!, Paint()..color = const Color(0x221E88E5));
+      canvas.drawRect(
+        dragRect!,
+        Paint()
+          ..color = const Color(0xFF1E88E5)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.2 / scale,
+      );
+    } else if (dragRect != null) {
       final kind = switch (dragKind) {
         EditorTool.highlight => MarkupKind.highlight,
         EditorTool.underline => MarkupKind.underline,
@@ -1266,6 +1413,7 @@ class _FloatingToolbar extends StatelessWidget {
     required this.onEditText,
     required this.onEditNote,
     required this.onEditImage,
+    required this.onReplaceImage,
     required this.onAppearance,
     required this.onTextStyle,
     required this.eyedropper,
@@ -1276,6 +1424,7 @@ class _FloatingToolbar extends StatelessWidget {
   final Future<void> Function(TextItem) onEditText;
   final Future<void> Function(NoteItem) onEditNote;
   final Future<void> Function(ImageItem) onEditImage;
+  final Future<void> Function(ImageItem) onReplaceImage;
   final Future<void> Function(OverlayItem) onAppearance;
   final Future<void> Function(TextItem) onTextStyle;
 
@@ -1367,6 +1516,8 @@ class _FloatingToolbar extends StatelessWidget {
           Text(it.width.toStringAsFixed(1), style: t.textTheme.labelLarge),
           _iconBtn(Icons.add, l.strokeWidth, () => c.update(it, () => it.width = math.min(40, it.width + 0.5))),
         ]);
+      case RedactItem _:
+        children.add(_colorBtn(context, it.color, (col) => c.update(it, () => it.color = col)));
       case ShapeItem _:
         children.addAll([
           _colorBtn(context, it.strokeColor, (col) => c.update(it, () => it.strokeColor = col), allowAlpha: true),
@@ -1385,7 +1536,12 @@ class _FloatingToolbar extends StatelessWidget {
           _iconBtn(Icons.line_style, l.dashed, () => c.update(it, () => it.dashed = !it.dashed), active: it.dashed),
         ]);
       case ImageItem _:
-        children.add(_iconBtn(Icons.crop_rotate, l.editImage, () => onEditImage(it)));
+        children.addAll([
+          _iconBtn(Icons.crop_rotate, l.editImage, () => onEditImage(it)),
+          _iconBtn(Icons.find_replace, l.replaceImage, () => onReplaceImage(it)),
+          _iconBtn(Icons.rotate_left, l.rotateLeft, () => c.update(it, () => it.rotation = (it.rotation - 90) % 360)),
+          _iconBtn(Icons.rotate_right, l.rotateRight, () => c.update(it, () => it.rotation = (it.rotation + 90) % 360)),
+        ]);
       case NoteItem _:
         children.add(_iconBtn(Icons.edit_outlined, l.editText, () => onEditNote(it)));
         children.add(_colorBtn(context, it.color, (col) => c.update(it, () => it.color = col)));
@@ -1508,6 +1664,7 @@ class _ToolRail extends StatelessWidget {
       (EditorTool.image, Icons.image_outlined, l.toolImage),
       (EditorTool.signature, Icons.gesture, l.toolSignature),
       (EditorTool.stamp, Icons.approval_outlined, l.toolStamp),
+      (EditorTool.redact, Icons.hide_source_outlined, l.toolRedact),
       (EditorTool.note, Icons.sticky_note_2_outlined, l.toolNote),
       (EditorTool.eraser, Icons.cleaning_services_outlined, l.toolEraser),
     ];
@@ -1679,6 +1836,59 @@ class _OptionsBar extends StatelessWidget {
           _toggle(context, Icons.straighten, l.straightenLines, c.markerStraighten, (v) => c.markerStraighten = v),
           _toggle(context, Icons.edit_note, l.stylusOnly, c.stylusOnly, (v) => c.stylusOnly = v),
         ]);
+      case EditorTool.image:
+        content = SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              SegmentedButton<bool>(
+                showSelectedIcon: false,
+                style: const ButtonStyle(visualDensity: VisualDensity.compact),
+                segments: [
+                  ButtonSegment(
+                    value: false,
+                    icon: const Icon(Icons.add_photo_alternate_outlined),
+                    label: Text(l.imageInsert),
+                  ),
+                  ButtonSegment(value: true, icon: const Icon(Icons.highlight_alt), label: Text(l.imageLift)),
+                ],
+                selected: {c.imageLift},
+                onSelectionChanged: (v) {
+                  c.imageLift = v.first;
+                  c.refresh();
+                },
+              ),
+              const SizedBox(width: 10),
+              Text(c.imageLift ? l.imageLiftHint : l.imageInsertHint, style: Theme.of(context).textTheme.bodySmall),
+            ],
+          ),
+        );
+      case EditorTool.redact:
+        Widget preset(Color col, String label) => ChoiceChip(
+          label: Text(label),
+          avatar: SwatchDot(color: col, size: 18),
+          selected: c.redactColor.toARGB32() == col.toARGB32(),
+          onSelected: (_) {
+            c.redactColor = col;
+            c.refresh();
+          },
+        );
+        content = SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              preset(const Color(0xFF000000), l.colorBlack),
+              const SizedBox(width: 6),
+              preset(const Color(0xFFFFFFFF), l.colorWhite),
+              const SizedBox(width: 6),
+              Tooltip(message: l.color, child: _swatch(context, c.redactColor, (col) => c.redactColor = col)),
+              const SizedBox(width: 10),
+              const Icon(Icons.info_outline, size: 18),
+              const SizedBox(width: 4),
+              Text(l.redactHint, style: Theme.of(context).textTheme.bodySmall),
+            ],
+          ),
+        );
       case EditorTool.shape:
         content = SingleChildScrollView(
           scrollDirection: Axis.horizontal,

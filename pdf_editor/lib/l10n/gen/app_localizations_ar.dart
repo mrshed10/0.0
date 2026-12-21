@@ -255,10 +255,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get toolCategoryComingSoon => 'قريباً';
 
   @override
-  String get toolOcr => 'التعرف الضوئي على النصوص OCR';
+  String get toolOcr => 'استخراج النص من الصور (OCR)';
 
   @override
-  String get toolCv => 'صانع السيرة الذاتية ATS';
+  String get toolCv => 'السيرة الذاتية وخطاب التقديم';
 
   @override
   String get toolOffice => 'وورد / إكسل / باوربوينت';
@@ -702,7 +702,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get savedColorsEmpty => 'احفظ الألوان التي تستخدمها كثيراً. اضغط مطولاً على لون محفوظ لحذفه.';
 
   @override
-  String get customColor => 'لون مخصّص';
+  String get customColor => 'لون مخصص';
 
   @override
   String get toolCategoryCreate => 'إنشاء';
@@ -1311,4 +1311,501 @@ class AppLocalizationsAr extends AppLocalizations {
   String exportedFile(String size) {
     return 'تم التصدير: $size';
   }
+
+  @override
+  String get actionCopy => 'نسخ';
+
+  @override
+  String get copied => 'تم النسخ';
+
+  @override
+  String get colorBlack => 'أسود';
+
+  @override
+  String get colorWhite => 'أبيض';
+
+  @override
+  String get toolOcrDesc => 'تعرّف أوفلاين على النص العربي والإنجليزي';
+
+  @override
+  String get ocrChoosePage => 'رقم الصفحة';
+
+  @override
+  String get ocrRunning => 'جارٍ التعرّف على النص على الجهاز…';
+
+  @override
+  String get ocrNoText => 'لم يُعثر على نص. جرّب قصّ الصورة أو تقويمها.';
+
+  @override
+  String get ocrDocTitle => 'نص ممسوح';
+
+  @override
+  String get ocrLayerName => 'النص الممسوح';
+
+  @override
+  String get ocrOfflineNote => 'يعمل بالكامل على جهازك — بلا إنترنت ولا سحابة ولا كتابة بالذكاء الاصطناعي.';
+
+  @override
+  String get ocrSource => 'الصورة الممسوحة';
+
+  @override
+  String get ocrFromGallery => 'المعرض';
+
+  @override
+  String get ocrFromCamera => 'الكاميرا';
+
+  @override
+  String get ocrFromPdf => 'صفحة PDF';
+
+  @override
+  String get ocrCropImage => 'قص';
+
+  @override
+  String get ocrStraighten => 'تقويم (4 زوايا)';
+
+  @override
+  String get ocrLanguage => 'لغة النص';
+
+  @override
+  String get ocrLangArabic => 'العربية';
+
+  @override
+  String get ocrLangEnglish => 'الإنجليزية';
+
+  @override
+  String get ocrLangBoth => 'كلتاهما';
+
+  @override
+  String get ocrSingleBlock => 'كتلة نص واحدة';
+
+  @override
+  String get ocrSingleBlockDesc => 'لفقرة مقصوصة أو عمود واحد';
+
+  @override
+  String get ocrExtract => 'استخراج النص';
+
+  @override
+  String get ocrResult => 'النص الخام (قابل للتعديل)';
+
+  @override
+  String ocrConfidence(String value) {
+    return 'الدقة $value';
+  }
+
+  @override
+  String get ocrReviewHint => 'التعرّف الآلي ليس مثالياً: راجع النص وصحّحه بيدك.';
+
+  @override
+  String get ocrToDocument => 'إلى مستند A4';
+
+  @override
+  String get ocrToPdfPage => 'إلى صفحة PDF';
+
+  @override
+  String get toolRedact => 'تنقيح';
+
+  @override
+  String get redactHint => 'اسحب فوق النص أو الصور لإخفائها نهائياً';
+
+  @override
+  String get redactConfirmTitle => 'تطبيق التنقيح؟';
+
+  @override
+  String redactConfirmBody(String pages) {
+    return 'ستُدمج الصفحات $pages كصور حتى يُحذف المحتوى المخفي نهائياً ولا يمكن تحديده أو نسخه. لن يكون نص تلك الصفحات قابلاً للتحديد بعد ذلك.';
+  }
+
+  @override
+  String get redactApply => 'تطبيق';
+
+  @override
+  String get toolTemplates => 'قوالب التصميم';
+
+  @override
+  String get toolTemplatesDesc => 'فاتورة، تقرير، عقد، خطاب، بطاقة، بوستر';
+
+  @override
+  String get tplIntro =>
+      'اختر قالباً: يُفتح في استوديو الطبقات حيث يمكن نقل كل نص وشعار ولون وشكل وتعديله وتصديره PDF. النص النموذجي للإرشاد فقط — استبدله بنصك.';
+
+  @override
+  String get tplInvoice => 'فاتورة';
+
+  @override
+  String get tplInvoiceDesc => 'جدول بنود ومجاميع وبيانات الدفع';
+
+  @override
+  String get tplQuote => 'عرض سعر';
+
+  @override
+  String get tplQuoteDesc => 'عرض مسعّر بمدة صلاحية وشروط';
+
+  @override
+  String get tplReport => 'تقرير';
+
+  @override
+  String get tplReportDesc => 'صفحة غلاف وأقسام منظّمة';
+
+  @override
+  String get tplContract => 'عقد';
+
+  @override
+  String get tplContractDesc => 'الأطراف والبنود وخانات التوقيع';
+
+  @override
+  String get tplLetter => 'خطاب رسمي';
+
+  @override
+  String get tplLetterDesc => 'ترويسة وموضوع ونص وتوقيع';
+
+  @override
+  String get tplBusinessCard => 'بطاقة عمل';
+
+  @override
+  String get tplBusinessCardDesc => '85 × 55 مم، وجه وظهر';
+
+  @override
+  String get tplPoster => 'منشور / بوستر';
+
+  @override
+  String get tplPosterDesc => 'بوستر A3 لفعالية أو إعلان';
+
+  @override
+  String get tplLayerBackground => 'الخلفية والأشكال';
+
+  @override
+  String get tplLayerContent => 'النصوص والشعار';
+
+  @override
+  String get tplHeadingFont => 'خط العناوين';
+
+  @override
+  String get tplBodyFont => 'خط النص';
+
+  @override
+  String get tplOpenInStudio => 'فتح في الاستوديو';
+
+  @override
+  String get tplContentLanguage => 'لغة المحتوى';
+
+  @override
+  String get tplArabicRtl => 'عربي (RTL)';
+
+  @override
+  String get tplEnglishLtr => 'إنجليزي (LTR)';
+
+  @override
+  String get tplAccent => 'اللون الرئيسي';
+
+  @override
+  String get rename => 'إعادة تسمية';
+
+  @override
+  String get toolCvDesc => 'صانع سيرة ذاتية متوافقة مع ATS تكتبها بيدك';
+
+  @override
+  String get cvDefaultName => 'سيرة ذاتية';
+
+  @override
+  String get cvNew => 'سيرة جديدة';
+
+  @override
+  String get cvEmpty =>
+      'لا توجد سير ذاتية بعد. أنشئ واحدة: اختر التصميم والمجال ثم اكتب بياناتك بنفسك. كل شيء يبقى على جهازك.';
+
+  @override
+  String get cvDeleteConfirm => 'حذف هذه السيرة الذاتية؟';
+
+  @override
+  String get cvTemplate => 'التصميم';
+
+  @override
+  String get cvSector => 'المجال';
+
+  @override
+  String get cvStartWithSample => 'البدء بمحتوى إرشادي';
+
+  @override
+  String get cvSampleNote =>
+      'نص نموذجي بسيط يوضّح ما يُكتب في كل قسم — استبدله أو امسحه. لا توجد كتابة بالذكاء الاصطناعي.';
+
+  @override
+  String get cvCreate => 'إنشاء';
+
+  @override
+  String get cvTplChronological => 'زمني عكسي';
+
+  @override
+  String get cvTplChronologicalDesc => 'أحدث وظيفة أولاً — الأكثر شيوعاً';
+
+  @override
+  String get cvTplFunctional => 'وظيفي (مهاري)';
+
+  @override
+  String get cvTplFunctionalDesc => 'المهارات والإنجازات أولاً والوظائف باختصار';
+
+  @override
+  String get cvTplHybrid => 'مشترك (هجين)';
+
+  @override
+  String get cvTplHybridDesc => 'ملخص المهارات ثم الخبرات بالتفصيل';
+
+  @override
+  String get cvTplAcademic => 'أكاديمي / Biodata';
+
+  @override
+  String get cvTplAcademicDesc => 'البيانات الشخصية والتعليم أولاً بترويسة في المنتصف';
+
+  @override
+  String get cvSectorTech => 'تقنية';
+
+  @override
+  String get cvSectorEngineering => 'هندسة';
+
+  @override
+  String get cvSectorManagement => 'إدارة';
+
+  @override
+  String get cvSectorFinance => 'مالية';
+
+  @override
+  String get cvSectorHealth => 'صحة';
+
+  @override
+  String get cvSectorEducation => 'تعليم';
+
+  @override
+  String get cvSectorSales => 'مبيعات';
+
+  @override
+  String get cvSectorFreelance => 'عمل حر';
+
+  @override
+  String get cvSecObjective => 'الملخص / الهدف الوظيفي';
+
+  @override
+  String get cvSecPersonal => 'البيانات الشخصية';
+
+  @override
+  String get cvSecExperience => 'الخبرات';
+
+  @override
+  String get cvSecEducation => 'التعليم';
+
+  @override
+  String get cvSecProjects => 'المشاريع';
+
+  @override
+  String get cvSecSkills => 'المهارات';
+
+  @override
+  String get cvSecCertificates => 'الشهادات';
+
+  @override
+  String get cvSecLanguages => 'اللغات';
+
+  @override
+  String get cvSecAchievements => 'الإنجازات';
+
+  @override
+  String get cvSecHobbies => 'الهوايات والاهتمامات';
+
+  @override
+  String get cvTabContent => 'المحتوى';
+
+  @override
+  String get cvTabDesign => 'التصميم';
+
+  @override
+  String get cvTabLetter => 'خطاب التقديم';
+
+  @override
+  String get cvTabPreview => 'معاينة';
+
+  @override
+  String get cvTabCv => 'السيرة';
+
+  @override
+  String get cvExportCv => 'تصدير / طباعة السيرة';
+
+  @override
+  String get cvExportLetter => 'تصدير / طباعة خطاب التقديم';
+
+  @override
+  String get cvExportHint => 'PDF بمقاس A4 أو JPEG/PNG أو طباعة أو مشاركة';
+
+  @override
+  String get cvExportPrint => 'تصدير وطباعة ومشاركة';
+
+  @override
+  String get cvClearContent => 'مسح كل المحتوى';
+
+  @override
+  String get cvClearContentConfirm => 'ستُفرَّغ كل حقول السيرة وخطاب التقديم (يبقى التصميم والصورة والتوقيع).';
+
+  @override
+  String get cvClear => 'مسح';
+
+  @override
+  String get cvLoadSample => 'تحميل المحتوى الإرشادي لهذا المجال';
+
+  @override
+  String get cvLoadSampleConfirm => 'سيُستبدل نصك بالمحتوى النموذجي الإرشادي.';
+
+  @override
+  String get cvManualNote => 'أنت تكتب كل شيء. النص النموذجي للإرشاد فقط.';
+
+  @override
+  String get cvPersonalInfo => 'الاسم وبيانات التواصل';
+
+  @override
+  String get cvPhoto => 'صورة شخصية';
+
+  @override
+  String get cvRemovePhoto => 'إزالة الصورة';
+
+  @override
+  String get cvSignature => 'التوقيع';
+
+  @override
+  String get cvChangeSignature => 'تغيير التوقيع';
+
+  @override
+  String get cvFullName => 'الاسم الكامل';
+
+  @override
+  String get cvJobTitle => 'المسمى الوظيفي';
+
+  @override
+  String get cvEmail => 'البريد الإلكتروني';
+
+  @override
+  String get cvPhone => 'الهاتف';
+
+  @override
+  String get cvLocation => 'المدينة، الدولة';
+
+  @override
+  String get cvLinks => 'روابط (لينكدإن، موقع…)';
+
+  @override
+  String get cvOnePerLine => 'عنصر واحد في كل سطر';
+
+  @override
+  String get cvLabelValueHint => 'العنوان: القيمة — سطر لكل بند';
+
+  @override
+  String get cvSkillsHint => 'مهارة في كل سطر أو مجموعة: أ، ب، ج';
+
+  @override
+  String get cvLanguagesHint => 'اللغة — المستوى، سطر لكل لغة';
+
+  @override
+  String get cvHideSection => 'إخفاء القسم';
+
+  @override
+  String get cvShowSection => 'إظهار القسم';
+
+  @override
+  String get cvPeriod => 'الفترة';
+
+  @override
+  String get cvPlace => 'المكان';
+
+  @override
+  String get cvDetails => 'التفاصيل / المهام';
+
+  @override
+  String get cvAddEntry => 'إضافة';
+
+  @override
+  String get cvRole => 'المسمى الوظيفي';
+
+  @override
+  String get cvCompany => 'الشركة / جهة العمل';
+
+  @override
+  String get cvDegree => 'الدرجة / التخصص';
+
+  @override
+  String get cvInstitution => 'الجامعة / المدرسة';
+
+  @override
+  String get cvProjectName => 'اسم المشروع';
+
+  @override
+  String get cvProjectRole => 'الدور / الأدوات';
+
+  @override
+  String get cvCertificate => 'الشهادة / الدورة';
+
+  @override
+  String get cvIssuer => 'الجهة المانحة';
+
+  @override
+  String get cvMargins => 'الهوامش';
+
+  @override
+  String get cvOnePage => 'صفحة واحدة';
+
+  @override
+  String get cvOnePageDesc => 'يقلّص الأحجام والمسافات تلقائياً';
+
+  @override
+  String get cvShowPhoto => 'إظهار الصورة';
+
+  @override
+  String get cvShowSignature => 'إضافة التوقيع';
+
+  @override
+  String get cvLetterSameStyle => 'يستخدم نفس خطوط وألوان وترويسة السيرة الذاتية';
+
+  @override
+  String get cvLetterDate => 'التاريخ';
+
+  @override
+  String get cvLetterRecipient => 'المرسل إليه';
+
+  @override
+  String get cvLetterSubject => 'الموضوع';
+
+  @override
+  String get cvLetterGreeting => 'التحية';
+
+  @override
+  String get cvLetterBody => 'نص الخطاب';
+
+  @override
+  String get cvLetterBodyHint => 'اترك سطراً فارغاً بين الفقرات';
+
+  @override
+  String get cvLetterClosing => 'الختام';
+
+  @override
+  String get cvAtsNote => 'متوافق مع ATS: عمود واحد ونص حقيقي قابل للتحديد';
+
+  @override
+  String get replaceImage => 'استبدال الصورة';
+
+  @override
+  String get imageInsert => 'إدراج';
+
+  @override
+  String get imageLift => 'تحرير صورة الصفحة';
+
+  @override
+  String get imageInsertHint => 'انقر على الصفحة لإضافة صورة';
+
+  @override
+  String get imageLiftHint => 'اسحب مربعاً حول صورة في الصفحة لنقلها أو قصّها أو ضبطها أو استبدالها أو حذفها';
+
+  @override
+  String get imageLifted => 'أصبحت الصورة قابلة للتحرير. يخفي مربع تغطية الأصل تحتها.';
+
+  @override
+  String get aboutNoAi =>
+      'صُمّم لمن يبدع بيده: بلا ذكاء اصطناعي توليدي، بلا خدمات سحابية، بلا حساب. كل شيء يعمل دون إنترنت.';
+
+  @override
+  String get aboutOcrEngine => 'التعرّف على النص: محرك Tesseract OCR (رخصة Apache 2.0) يعمل على الجهاز';
 }

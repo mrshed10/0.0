@@ -566,13 +566,13 @@ abstract class AppLocalizations {
   /// No description provided for @toolOcr.
   ///
   /// In en, this message translates to:
-  /// **'OCR (text recognition)'**
+  /// **'Text from image (OCR)'**
   String get toolOcr;
 
   /// No description provided for @toolCv.
   ///
   /// In en, this message translates to:
-  /// **'CV / ATS builder'**
+  /// **'CV & cover letter'**
   String get toolCv;
 
   /// No description provided for @toolOffice.
@@ -2602,6 +2602,984 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Exported: {size}'**
   String exportedFile(String size);
+
+  /// No description provided for @actionCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get actionCopy;
+
+  /// No description provided for @copied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get copied;
+
+  /// No description provided for @colorBlack.
+  ///
+  /// In en, this message translates to:
+  /// **'Black'**
+  String get colorBlack;
+
+  /// No description provided for @colorWhite.
+  ///
+  /// In en, this message translates to:
+  /// **'White'**
+  String get colorWhite;
+
+  /// No description provided for @toolOcrDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline Arabic & English text recognition'**
+  String get toolOcrDesc;
+
+  /// No description provided for @ocrChoosePage.
+  ///
+  /// In en, this message translates to:
+  /// **'Page number'**
+  String get ocrChoosePage;
+
+  /// No description provided for @ocrRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognizing text on the device…'**
+  String get ocrRunning;
+
+  /// No description provided for @ocrNoText.
+  ///
+  /// In en, this message translates to:
+  /// **'No text was found. Try cropping or straightening the image.'**
+  String get ocrNoText;
+
+  /// No description provided for @ocrDocTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanned text'**
+  String get ocrDocTitle;
+
+  /// No description provided for @ocrLayerName.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanned text'**
+  String get ocrLayerName;
+
+  /// No description provided for @ocrOfflineNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs fully on your device — no internet, no cloud, no AI writing.'**
+  String get ocrOfflineNote;
+
+  /// No description provided for @ocrSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanned image'**
+  String get ocrSource;
+
+  /// No description provided for @ocrFromGallery.
+  ///
+  /// In en, this message translates to:
+  /// **'Gallery'**
+  String get ocrFromGallery;
+
+  /// No description provided for @ocrFromCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera'**
+  String get ocrFromCamera;
+
+  /// No description provided for @ocrFromPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF page'**
+  String get ocrFromPdf;
+
+  /// No description provided for @ocrCropImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Crop'**
+  String get ocrCropImage;
+
+  /// No description provided for @ocrStraighten.
+  ///
+  /// In en, this message translates to:
+  /// **'Straighten (4 corners)'**
+  String get ocrStraighten;
+
+  /// No description provided for @ocrLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Text language'**
+  String get ocrLanguage;
+
+  /// No description provided for @ocrLangArabic.
+  ///
+  /// In en, this message translates to:
+  /// **'Arabic'**
+  String get ocrLangArabic;
+
+  /// No description provided for @ocrLangEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get ocrLangEnglish;
+
+  /// No description provided for @ocrLangBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'Both'**
+  String get ocrLangBoth;
+
+  /// No description provided for @ocrSingleBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Single text block'**
+  String get ocrSingleBlock;
+
+  /// No description provided for @ocrSingleBlockDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'For a cropped paragraph or one column'**
+  String get ocrSingleBlockDesc;
+
+  /// No description provided for @ocrExtract.
+  ///
+  /// In en, this message translates to:
+  /// **'Extract text'**
+  String get ocrExtract;
+
+  /// No description provided for @ocrResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Raw text (editable)'**
+  String get ocrResult;
+
+  /// No description provided for @ocrConfidence.
+  ///
+  /// In en, this message translates to:
+  /// **'Confidence {value}'**
+  String ocrConfidence(String value);
+
+  /// No description provided for @ocrReviewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognition is never perfect: review and correct the text by hand.'**
+  String get ocrReviewHint;
+
+  /// No description provided for @ocrToDocument.
+  ///
+  /// In en, this message translates to:
+  /// **'To A4 document'**
+  String get ocrToDocument;
+
+  /// No description provided for @ocrToPdfPage.
+  ///
+  /// In en, this message translates to:
+  /// **'To PDF page'**
+  String get ocrToPdfPage;
+
+  /// No description provided for @toolRedact.
+  ///
+  /// In en, this message translates to:
+  /// **'Redact'**
+  String get toolRedact;
+
+  /// No description provided for @redactHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag over text or images to hide them permanently'**
+  String get redactHint;
+
+  /// No description provided for @redactConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply redaction?'**
+  String get redactConfirmTitle;
+
+  /// No description provided for @redactConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages {pages} will be flattened into images so the hidden content is permanently removed and cannot be selected or copied. Text on those pages will no longer be selectable.'**
+  String redactConfirmBody(String pages);
+
+  /// No description provided for @redactApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get redactApply;
+
+  /// No description provided for @toolTemplates.
+  ///
+  /// In en, this message translates to:
+  /// **'Design templates'**
+  String get toolTemplates;
+
+  /// No description provided for @toolTemplatesDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice, report, contract, letter, card, poster'**
+  String get toolTemplatesDesc;
+
+  /// No description provided for @tplIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a template: it opens in the layers studio where every text, logo, color and shape can be moved, edited and exported as PDF. The sample text is only a guide — replace it with your own.'**
+  String get tplIntro;
+
+  /// No description provided for @tplInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice'**
+  String get tplInvoice;
+
+  /// No description provided for @tplInvoiceDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Items table, totals and payment details'**
+  String get tplInvoiceDesc;
+
+  /// No description provided for @tplQuote.
+  ///
+  /// In en, this message translates to:
+  /// **'Quotation / proposal'**
+  String get tplQuote;
+
+  /// No description provided for @tplQuoteDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Priced offer with validity and terms'**
+  String get tplQuoteDesc;
+
+  /// No description provided for @tplReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Report'**
+  String get tplReport;
+
+  /// No description provided for @tplReportDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover page and structured sections'**
+  String get tplReportDesc;
+
+  /// No description provided for @tplContract.
+  ///
+  /// In en, this message translates to:
+  /// **'Contract'**
+  String get tplContract;
+
+  /// No description provided for @tplContractDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Parties, clauses and signature blocks'**
+  String get tplContractDesc;
+
+  /// No description provided for @tplLetter.
+  ///
+  /// In en, this message translates to:
+  /// **'Formal letter'**
+  String get tplLetter;
+
+  /// No description provided for @tplLetterDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Letterhead, subject, body and signature'**
+  String get tplLetterDesc;
+
+  /// No description provided for @tplBusinessCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Business card'**
+  String get tplBusinessCard;
+
+  /// No description provided for @tplBusinessCardDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'85 × 55 mm, front and back'**
+  String get tplBusinessCardDesc;
+
+  /// No description provided for @tplPoster.
+  ///
+  /// In en, this message translates to:
+  /// **'Poster'**
+  String get tplPoster;
+
+  /// No description provided for @tplPosterDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'A3 event or announcement poster'**
+  String get tplPosterDesc;
+
+  /// No description provided for @tplLayerBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Background & shapes'**
+  String get tplLayerBackground;
+
+  /// No description provided for @tplLayerContent.
+  ///
+  /// In en, this message translates to:
+  /// **'Text & logo'**
+  String get tplLayerContent;
+
+  /// No description provided for @tplHeadingFont.
+  ///
+  /// In en, this message translates to:
+  /// **'Headings font'**
+  String get tplHeadingFont;
+
+  /// No description provided for @tplBodyFont.
+  ///
+  /// In en, this message translates to:
+  /// **'Body font'**
+  String get tplBodyFont;
+
+  /// No description provided for @tplOpenInStudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in studio'**
+  String get tplOpenInStudio;
+
+  /// No description provided for @tplContentLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Content language'**
+  String get tplContentLanguage;
+
+  /// No description provided for @tplArabicRtl.
+  ///
+  /// In en, this message translates to:
+  /// **'Arabic (RTL)'**
+  String get tplArabicRtl;
+
+  /// No description provided for @tplEnglishLtr.
+  ///
+  /// In en, this message translates to:
+  /// **'English (LTR)'**
+  String get tplEnglishLtr;
+
+  /// No description provided for @tplAccent.
+  ///
+  /// In en, this message translates to:
+  /// **'Main color'**
+  String get tplAccent;
+
+  /// No description provided for @rename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get rename;
+
+  /// No description provided for @toolCvDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'ATS-friendly CV builder, written by hand'**
+  String get toolCvDesc;
+
+  /// No description provided for @cvDefaultName.
+  ///
+  /// In en, this message translates to:
+  /// **'CV'**
+  String get cvDefaultName;
+
+  /// No description provided for @cvNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New CV'**
+  String get cvNew;
+
+  /// No description provided for @cvEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No CVs yet. Create one: pick a layout and a field, then write your own details. Everything stays on your device.'**
+  String get cvEmpty;
+
+  /// No description provided for @cvDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this CV?'**
+  String get cvDeleteConfirm;
+
+  /// No description provided for @cvTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'Layout'**
+  String get cvTemplate;
+
+  /// No description provided for @cvSector.
+  ///
+  /// In en, this message translates to:
+  /// **'Field'**
+  String get cvSector;
+
+  /// No description provided for @cvStartWithSample.
+  ///
+  /// In en, this message translates to:
+  /// **'Start with guide content'**
+  String get cvStartWithSample;
+
+  /// No description provided for @cvSampleNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Simple sample text that shows what goes where — replace or clear it. No AI writing.'**
+  String get cvSampleNote;
+
+  /// No description provided for @cvCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get cvCreate;
+
+  /// No description provided for @cvTplChronological.
+  ///
+  /// In en, this message translates to:
+  /// **'Reverse-chronological'**
+  String get cvTplChronological;
+
+  /// No description provided for @cvTplChronologicalDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest job first — the most common layout'**
+  String get cvTplChronologicalDesc;
+
+  /// No description provided for @cvTplFunctional.
+  ///
+  /// In en, this message translates to:
+  /// **'Functional'**
+  String get cvTplFunctional;
+
+  /// No description provided for @cvTplFunctionalDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Skills and achievements first; roles listed briefly'**
+  String get cvTplFunctionalDesc;
+
+  /// No description provided for @cvTplHybrid.
+  ///
+  /// In en, this message translates to:
+  /// **'Hybrid'**
+  String get cvTplHybrid;
+
+  /// No description provided for @cvTplHybridDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Core skills summary, then detailed experience'**
+  String get cvTplHybridDesc;
+
+  /// No description provided for @cvTplAcademic.
+  ///
+  /// In en, this message translates to:
+  /// **'Academic / Biodata'**
+  String get cvTplAcademic;
+
+  /// No description provided for @cvTplAcademicDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal details and education first, centered header'**
+  String get cvTplAcademicDesc;
+
+  /// No description provided for @cvSectorTech.
+  ///
+  /// In en, this message translates to:
+  /// **'Technology'**
+  String get cvSectorTech;
+
+  /// No description provided for @cvSectorEngineering.
+  ///
+  /// In en, this message translates to:
+  /// **'Engineering'**
+  String get cvSectorEngineering;
+
+  /// No description provided for @cvSectorManagement.
+  ///
+  /// In en, this message translates to:
+  /// **'Management'**
+  String get cvSectorManagement;
+
+  /// No description provided for @cvSectorFinance.
+  ///
+  /// In en, this message translates to:
+  /// **'Finance'**
+  String get cvSectorFinance;
+
+  /// No description provided for @cvSectorHealth.
+  ///
+  /// In en, this message translates to:
+  /// **'Healthcare'**
+  String get cvSectorHealth;
+
+  /// No description provided for @cvSectorEducation.
+  ///
+  /// In en, this message translates to:
+  /// **'Education'**
+  String get cvSectorEducation;
+
+  /// No description provided for @cvSectorSales.
+  ///
+  /// In en, this message translates to:
+  /// **'Sales'**
+  String get cvSectorSales;
+
+  /// No description provided for @cvSectorFreelance.
+  ///
+  /// In en, this message translates to:
+  /// **'Freelance'**
+  String get cvSectorFreelance;
+
+  /// No description provided for @cvSecObjective.
+  ///
+  /// In en, this message translates to:
+  /// **'Summary / objective'**
+  String get cvSecObjective;
+
+  /// No description provided for @cvSecPersonal.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal details'**
+  String get cvSecPersonal;
+
+  /// No description provided for @cvSecExperience.
+  ///
+  /// In en, this message translates to:
+  /// **'Experience'**
+  String get cvSecExperience;
+
+  /// No description provided for @cvSecEducation.
+  ///
+  /// In en, this message translates to:
+  /// **'Education'**
+  String get cvSecEducation;
+
+  /// No description provided for @cvSecProjects.
+  ///
+  /// In en, this message translates to:
+  /// **'Projects'**
+  String get cvSecProjects;
+
+  /// No description provided for @cvSecSkills.
+  ///
+  /// In en, this message translates to:
+  /// **'Skills'**
+  String get cvSecSkills;
+
+  /// No description provided for @cvSecCertificates.
+  ///
+  /// In en, this message translates to:
+  /// **'Certificates'**
+  String get cvSecCertificates;
+
+  /// No description provided for @cvSecLanguages.
+  ///
+  /// In en, this message translates to:
+  /// **'Languages'**
+  String get cvSecLanguages;
+
+  /// No description provided for @cvSecAchievements.
+  ///
+  /// In en, this message translates to:
+  /// **'Achievements'**
+  String get cvSecAchievements;
+
+  /// No description provided for @cvSecHobbies.
+  ///
+  /// In en, this message translates to:
+  /// **'Hobbies & interests'**
+  String get cvSecHobbies;
+
+  /// No description provided for @cvTabContent.
+  ///
+  /// In en, this message translates to:
+  /// **'Content'**
+  String get cvTabContent;
+
+  /// No description provided for @cvTabDesign.
+  ///
+  /// In en, this message translates to:
+  /// **'Design'**
+  String get cvTabDesign;
+
+  /// No description provided for @cvTabLetter.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover letter'**
+  String get cvTabLetter;
+
+  /// No description provided for @cvTabPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get cvTabPreview;
+
+  /// No description provided for @cvTabCv.
+  ///
+  /// In en, this message translates to:
+  /// **'CV'**
+  String get cvTabCv;
+
+  /// No description provided for @cvExportCv.
+  ///
+  /// In en, this message translates to:
+  /// **'Export / print CV'**
+  String get cvExportCv;
+
+  /// No description provided for @cvExportLetter.
+  ///
+  /// In en, this message translates to:
+  /// **'Export / print cover letter'**
+  String get cvExportLetter;
+
+  /// No description provided for @cvExportHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A4 PDF, JPEG/PNG, print or share'**
+  String get cvExportHint;
+
+  /// No description provided for @cvExportPrint.
+  ///
+  /// In en, this message translates to:
+  /// **'Export, print, share'**
+  String get cvExportPrint;
+
+  /// No description provided for @cvClearContent.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all content'**
+  String get cvClearContent;
+
+  /// No description provided for @cvClearContentConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Every text field of the CV and cover letter will be emptied (design, photo and signature are kept).'**
+  String get cvClearContentConfirm;
+
+  /// No description provided for @cvClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get cvClear;
+
+  /// No description provided for @cvLoadSample.
+  ///
+  /// In en, this message translates to:
+  /// **'Load guide content for this field'**
+  String get cvLoadSample;
+
+  /// No description provided for @cvLoadSampleConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Your text will be replaced by the sample guide content.'**
+  String get cvLoadSampleConfirm;
+
+  /// No description provided for @cvManualNote.
+  ///
+  /// In en, this message translates to:
+  /// **'You write everything. Sample text is only a guide.'**
+  String get cvManualNote;
+
+  /// No description provided for @cvPersonalInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Name & contact'**
+  String get cvPersonalInfo;
+
+  /// No description provided for @cvPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo'**
+  String get cvPhoto;
+
+  /// No description provided for @cvRemovePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove photo'**
+  String get cvRemovePhoto;
+
+  /// No description provided for @cvSignature.
+  ///
+  /// In en, this message translates to:
+  /// **'Signature'**
+  String get cvSignature;
+
+  /// No description provided for @cvChangeSignature.
+  ///
+  /// In en, this message translates to:
+  /// **'Change signature'**
+  String get cvChangeSignature;
+
+  /// No description provided for @cvFullName.
+  ///
+  /// In en, this message translates to:
+  /// **'Full name'**
+  String get cvFullName;
+
+  /// No description provided for @cvJobTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Job title'**
+  String get cvJobTitle;
+
+  /// No description provided for @cvEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get cvEmail;
+
+  /// No description provided for @cvPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get cvPhone;
+
+  /// No description provided for @cvLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'City, country'**
+  String get cvLocation;
+
+  /// No description provided for @cvLinks.
+  ///
+  /// In en, this message translates to:
+  /// **'Links (LinkedIn, website…)'**
+  String get cvLinks;
+
+  /// No description provided for @cvOnePerLine.
+  ///
+  /// In en, this message translates to:
+  /// **'One item per line'**
+  String get cvOnePerLine;
+
+  /// No description provided for @cvLabelValueHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Label: value — one per line'**
+  String get cvLabelValueHint;
+
+  /// No description provided for @cvSkillsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One skill per line, or Group: a, b, c'**
+  String get cvSkillsHint;
+
+  /// No description provided for @cvLanguagesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Language — level, one per line'**
+  String get cvLanguagesHint;
+
+  /// No description provided for @cvHideSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide section'**
+  String get cvHideSection;
+
+  /// No description provided for @cvShowSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Show section'**
+  String get cvShowSection;
+
+  /// No description provided for @cvPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Period'**
+  String get cvPeriod;
+
+  /// No description provided for @cvPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Place'**
+  String get cvPlace;
+
+  /// No description provided for @cvDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Details / tasks'**
+  String get cvDetails;
+
+  /// No description provided for @cvAddEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get cvAddEntry;
+
+  /// No description provided for @cvRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Job title'**
+  String get cvRole;
+
+  /// No description provided for @cvCompany.
+  ///
+  /// In en, this message translates to:
+  /// **'Company / employer'**
+  String get cvCompany;
+
+  /// No description provided for @cvDegree.
+  ///
+  /// In en, this message translates to:
+  /// **'Degree / major'**
+  String get cvDegree;
+
+  /// No description provided for @cvInstitution.
+  ///
+  /// In en, this message translates to:
+  /// **'University / school'**
+  String get cvInstitution;
+
+  /// No description provided for @cvProjectName.
+  ///
+  /// In en, this message translates to:
+  /// **'Project name'**
+  String get cvProjectName;
+
+  /// No description provided for @cvProjectRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Role / tools'**
+  String get cvProjectRole;
+
+  /// No description provided for @cvCertificate.
+  ///
+  /// In en, this message translates to:
+  /// **'Certificate / course'**
+  String get cvCertificate;
+
+  /// No description provided for @cvIssuer.
+  ///
+  /// In en, this message translates to:
+  /// **'Issuer'**
+  String get cvIssuer;
+
+  /// No description provided for @cvMargins.
+  ///
+  /// In en, this message translates to:
+  /// **'Margins'**
+  String get cvMargins;
+
+  /// No description provided for @cvOnePage.
+  ///
+  /// In en, this message translates to:
+  /// **'Fit on one page'**
+  String get cvOnePage;
+
+  /// No description provided for @cvOnePageDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Tightens sizes and spacing automatically'**
+  String get cvOnePageDesc;
+
+  /// No description provided for @cvShowPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Show photo'**
+  String get cvShowPhoto;
+
+  /// No description provided for @cvShowSignature.
+  ///
+  /// In en, this message translates to:
+  /// **'Add signature'**
+  String get cvShowSignature;
+
+  /// No description provided for @cvLetterSameStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses the same fonts, colors and header as your CV'**
+  String get cvLetterSameStyle;
+
+  /// No description provided for @cvLetterDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get cvLetterDate;
+
+  /// No description provided for @cvLetterRecipient.
+  ///
+  /// In en, this message translates to:
+  /// **'Recipient'**
+  String get cvLetterRecipient;
+
+  /// No description provided for @cvLetterSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'Subject'**
+  String get cvLetterSubject;
+
+  /// No description provided for @cvLetterGreeting.
+  ///
+  /// In en, this message translates to:
+  /// **'Greeting'**
+  String get cvLetterGreeting;
+
+  /// No description provided for @cvLetterBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Letter text'**
+  String get cvLetterBody;
+
+  /// No description provided for @cvLetterBodyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave an empty line between paragraphs'**
+  String get cvLetterBodyHint;
+
+  /// No description provided for @cvLetterClosing.
+  ///
+  /// In en, this message translates to:
+  /// **'Closing'**
+  String get cvLetterClosing;
+
+  /// No description provided for @cvAtsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'ATS-friendly: one column, real selectable text'**
+  String get cvAtsNote;
+
+  /// No description provided for @replaceImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace image'**
+  String get replaceImage;
+
+  /// No description provided for @imageInsert.
+  ///
+  /// In en, this message translates to:
+  /// **'Insert'**
+  String get imageInsert;
+
+  /// No description provided for @imageLift.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit page image'**
+  String get imageLift;
+
+  /// No description provided for @imageInsertHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the page to add a picture'**
+  String get imageInsertHint;
+
+  /// No description provided for @imageLiftHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag a box around a picture in the page to move, crop, adjust, replace or delete it'**
+  String get imageLiftHint;
+
+  /// No description provided for @imageLifted.
+  ///
+  /// In en, this message translates to:
+  /// **'The picture is now editable. A cover box hides the original underneath.'**
+  String get imageLifted;
+
+  /// No description provided for @aboutNoAi.
+  ///
+  /// In en, this message translates to:
+  /// **'Made for people who create by hand: no generative AI, no cloud services, no account. Everything works offline.'**
+  String get aboutNoAi;
+
+  /// No description provided for @aboutOcrEngine.
+  ///
+  /// In en, this message translates to:
+  /// **'Text recognition: Tesseract OCR (Apache 2.0), running on the device'**
+  String get aboutOcrEngine;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

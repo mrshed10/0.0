@@ -6,7 +6,7 @@ import '../../l10n/gen/app_localizations.dart';
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
 
-  static const version = '1.0.0';
+  static const version = '2.0.0';
 
   @override
   Widget build(BuildContext context) {
@@ -36,6 +36,12 @@ class AboutScreen extends StatelessWidget {
               ),
               Card(
                 child: ListTile(leading: const Icon(Icons.shield_outlined), title: Text(l.aboutPrivacy)),
+              ),
+              Card(
+                child: ListTile(leading: const Icon(Icons.back_hand_outlined), title: Text(l.aboutNoAi)),
+              ),
+              Card(
+                child: ListTile(leading: const Icon(Icons.document_scanner_outlined), title: Text(l.aboutOcrEngine)),
               ),
               Card(
                 child: ListTile(

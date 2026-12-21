@@ -11,6 +11,7 @@ class HiveStore {
   static const settingsBox = 'settings';
   static const documentsBox = 'documents';
   static const editProjectsBox = 'edit_projects';
+  static const cvBox = 'cvs';
 
   static Future<void> init() async {
     await Hive.initFlutter('arabic_pdf_db');
@@ -21,6 +22,7 @@ class HiveStore {
       Hive.openBox(settingsBox),
       Hive.openBox<Map>(documentsBox),
       Hive.openBox<Map>(editProjectsBox),
+      Hive.openBox<Map>(cvBox),
     ]);
   }
 
@@ -30,4 +32,5 @@ class HiveStore {
   static Box get settings => Hive.box(settingsBox);
   static Box<Map> get documents => Hive.box<Map>(documentsBox);
   static Box<Map> get editProjects => Hive.box<Map>(editProjectsBox);
+  static Box<Map> get cvs => Hive.box<Map>(cvBox);
 }

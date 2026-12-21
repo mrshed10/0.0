@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import 'app/app.dart';
 import 'app/settings_controller.dart';
+import 'core/cv/cv_repository.dart';
 import 'core/document/doc_repository.dart';
 import 'core/fonts/font_manager.dart';
 import 'core/storage/app_paths.dart';
@@ -25,6 +26,7 @@ Future<void> main() async {
         ChangeNotifierProvider(create: (_) => LibraryRepository()),
         ChangeNotifierProvider(create: (_) => SignatureRepository()),
         ChangeNotifierProvider(create: (_) => DocRepository()),
+        ChangeNotifierProvider(create: (_) => CvRepository()),
         ChangeNotifierProvider.value(value: FontManager.instance),
       ],
       child: const ArabicPdfApp(),

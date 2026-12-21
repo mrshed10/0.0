@@ -2,6 +2,8 @@ allprojects {
     repositories {
         google()
         mavenCentral()
+        // Tesseract4Android (offline OCR engine) is published on JitPack.
+        maven { url = uri("https://jitpack.io") }
     }
 }
 

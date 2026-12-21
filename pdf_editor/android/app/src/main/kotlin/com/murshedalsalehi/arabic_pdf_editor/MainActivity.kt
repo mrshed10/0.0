@@ -12,6 +12,7 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         val messenger = flutterEngine.dartExecutor.binaryMessenger
         MethodChannel(messenger, "arabic_pdf/text_engine").setMethodCallHandler(ArabicTextEngine())
+        MethodChannel(messenger, "arabic_pdf/ocr").setMethodCallHandler(OcrEngine())
         val intentChannel = MethodChannel(messenger, "arabic_pdf/intent")
         incoming = IncomingFileHandler(applicationContext, intentChannel).also {
             intentChannel.setMethodCallHandler(it)

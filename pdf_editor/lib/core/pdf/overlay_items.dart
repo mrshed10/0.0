@@ -276,6 +276,15 @@ sealed class OverlayItem {
           text: m['text'] as String? ?? '',
           color: _toCol(m['color'], const Color(0xFFFFC107)),
         );
+      case 'redact':
+        return RedactItem(
+          id: id,
+          page: page,
+          layerId: layer,
+          start: _toOff(m['a']),
+          end: _toOff(m['b']),
+          color: _toCol(m['color'], const Color(0xFF000000)),
+        );
       case 'shape':
         final fill = m['fill'];
         return ShapeItem(
@@ -784,6 +793,52 @@ class ShapeItem extends OverlayItem {
     'w': strokeWidth,
     'dash': dashed,
   };
+}
+
+/// Manual redaction box: an opaque rectangle (black, white or any color).
+/// When the document is exported, every page that has one is rasterized,
+/// so the covered text can no longer be selected, searched or copied.
+class RedactItem extends ShapeItem {
+  RedactItem({
+    required super.id,
+    required super.page,
+    super.layerId,
+    required super.start,
+    required super.end,
+    Color color = const Color(0xFF000000),
+  }) : super(shape: ShapeKind.rectangle, strokeColor: color, fillColor: color, strokeWidth: 0.5);
+
+  Color get color => fillColor ?? strokeColor;
+  set color(Color c) {
+    final solid = c.withValues(alpha: 1);
+    fillColor = solid;
+    strokeColor = solid;
+  }
+
+  // Always fully opaque and normal: a see-through redaction hides nothing.
+  @override
+  double get opacity => 1;
+  @override
+  set opacity(double v) {}
+  @override
+  LayerBlend get blend => LayerBlend.normal;
+  @override
+  set blend(LayerBlend v) {}
+
+  @override
+  bool get rotatable => false;
+
+  @override
+  bool hit(Offset point, double tolerance) => rect.inflate(tolerance).contains(point);
+
+  @override
+  RedactItem copy() => RedactItem(id: id, page: page, layerId: layerId, start: start, end: end, color: color);
+
+  @override
+  String get typeKey => 'redact';
+
+  @override
+  Map<String, dynamic> fields() => {'a': _off(start), 'b': _off(end), 'color': _col(color)};
 }
 
 extension _Let<T> on T {

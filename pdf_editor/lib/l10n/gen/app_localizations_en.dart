@@ -255,10 +255,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get toolCategoryComingSoon => 'Coming soon';
 
   @override
-  String get toolOcr => 'OCR (text recognition)';
+  String get toolOcr => 'Text from image (OCR)';
 
   @override
-  String get toolCv => 'CV / ATS builder';
+  String get toolCv => 'CV & cover letter';
 
   @override
   String get toolOffice => 'Word / Excel / PowerPoint';
@@ -1309,4 +1309,501 @@ class AppLocalizationsEn extends AppLocalizations {
   String exportedFile(String size) {
     return 'Exported: $size';
   }
+
+  @override
+  String get actionCopy => 'Copy';
+
+  @override
+  String get copied => 'Copied';
+
+  @override
+  String get colorBlack => 'Black';
+
+  @override
+  String get colorWhite => 'White';
+
+  @override
+  String get toolOcrDesc => 'Offline Arabic & English text recognition';
+
+  @override
+  String get ocrChoosePage => 'Page number';
+
+  @override
+  String get ocrRunning => 'Recognizing text on the device…';
+
+  @override
+  String get ocrNoText => 'No text was found. Try cropping or straightening the image.';
+
+  @override
+  String get ocrDocTitle => 'Scanned text';
+
+  @override
+  String get ocrLayerName => 'Scanned text';
+
+  @override
+  String get ocrOfflineNote => 'Runs fully on your device — no internet, no cloud, no AI writing.';
+
+  @override
+  String get ocrSource => 'Scanned image';
+
+  @override
+  String get ocrFromGallery => 'Gallery';
+
+  @override
+  String get ocrFromCamera => 'Camera';
+
+  @override
+  String get ocrFromPdf => 'PDF page';
+
+  @override
+  String get ocrCropImage => 'Crop';
+
+  @override
+  String get ocrStraighten => 'Straighten (4 corners)';
+
+  @override
+  String get ocrLanguage => 'Text language';
+
+  @override
+  String get ocrLangArabic => 'Arabic';
+
+  @override
+  String get ocrLangEnglish => 'English';
+
+  @override
+  String get ocrLangBoth => 'Both';
+
+  @override
+  String get ocrSingleBlock => 'Single text block';
+
+  @override
+  String get ocrSingleBlockDesc => 'For a cropped paragraph or one column';
+
+  @override
+  String get ocrExtract => 'Extract text';
+
+  @override
+  String get ocrResult => 'Raw text (editable)';
+
+  @override
+  String ocrConfidence(String value) {
+    return 'Confidence $value';
+  }
+
+  @override
+  String get ocrReviewHint => 'Recognition is never perfect: review and correct the text by hand.';
+
+  @override
+  String get ocrToDocument => 'To A4 document';
+
+  @override
+  String get ocrToPdfPage => 'To PDF page';
+
+  @override
+  String get toolRedact => 'Redact';
+
+  @override
+  String get redactHint => 'Drag over text or images to hide them permanently';
+
+  @override
+  String get redactConfirmTitle => 'Apply redaction?';
+
+  @override
+  String redactConfirmBody(String pages) {
+    return 'Pages $pages will be flattened into images so the hidden content is permanently removed and cannot be selected or copied. Text on those pages will no longer be selectable.';
+  }
+
+  @override
+  String get redactApply => 'Apply';
+
+  @override
+  String get toolTemplates => 'Design templates';
+
+  @override
+  String get toolTemplatesDesc => 'Invoice, report, contract, letter, card, poster';
+
+  @override
+  String get tplIntro =>
+      'Pick a template: it opens in the layers studio where every text, logo, color and shape can be moved, edited and exported as PDF. The sample text is only a guide — replace it with your own.';
+
+  @override
+  String get tplInvoice => 'Invoice';
+
+  @override
+  String get tplInvoiceDesc => 'Items table, totals and payment details';
+
+  @override
+  String get tplQuote => 'Quotation / proposal';
+
+  @override
+  String get tplQuoteDesc => 'Priced offer with validity and terms';
+
+  @override
+  String get tplReport => 'Report';
+
+  @override
+  String get tplReportDesc => 'Cover page and structured sections';
+
+  @override
+  String get tplContract => 'Contract';
+
+  @override
+  String get tplContractDesc => 'Parties, clauses and signature blocks';
+
+  @override
+  String get tplLetter => 'Formal letter';
+
+  @override
+  String get tplLetterDesc => 'Letterhead, subject, body and signature';
+
+  @override
+  String get tplBusinessCard => 'Business card';
+
+  @override
+  String get tplBusinessCardDesc => '85 × 55 mm, front and back';
+
+  @override
+  String get tplPoster => 'Poster';
+
+  @override
+  String get tplPosterDesc => 'A3 event or announcement poster';
+
+  @override
+  String get tplLayerBackground => 'Background & shapes';
+
+  @override
+  String get tplLayerContent => 'Text & logo';
+
+  @override
+  String get tplHeadingFont => 'Headings font';
+
+  @override
+  String get tplBodyFont => 'Body font';
+
+  @override
+  String get tplOpenInStudio => 'Open in studio';
+
+  @override
+  String get tplContentLanguage => 'Content language';
+
+  @override
+  String get tplArabicRtl => 'Arabic (RTL)';
+
+  @override
+  String get tplEnglishLtr => 'English (LTR)';
+
+  @override
+  String get tplAccent => 'Main color';
+
+  @override
+  String get rename => 'Rename';
+
+  @override
+  String get toolCvDesc => 'ATS-friendly CV builder, written by hand';
+
+  @override
+  String get cvDefaultName => 'CV';
+
+  @override
+  String get cvNew => 'New CV';
+
+  @override
+  String get cvEmpty =>
+      'No CVs yet. Create one: pick a layout and a field, then write your own details. Everything stays on your device.';
+
+  @override
+  String get cvDeleteConfirm => 'Delete this CV?';
+
+  @override
+  String get cvTemplate => 'Layout';
+
+  @override
+  String get cvSector => 'Field';
+
+  @override
+  String get cvStartWithSample => 'Start with guide content';
+
+  @override
+  String get cvSampleNote => 'Simple sample text that shows what goes where — replace or clear it. No AI writing.';
+
+  @override
+  String get cvCreate => 'Create';
+
+  @override
+  String get cvTplChronological => 'Reverse-chronological';
+
+  @override
+  String get cvTplChronologicalDesc => 'Latest job first — the most common layout';
+
+  @override
+  String get cvTplFunctional => 'Functional';
+
+  @override
+  String get cvTplFunctionalDesc => 'Skills and achievements first; roles listed briefly';
+
+  @override
+  String get cvTplHybrid => 'Hybrid';
+
+  @override
+  String get cvTplHybridDesc => 'Core skills summary, then detailed experience';
+
+  @override
+  String get cvTplAcademic => 'Academic / Biodata';
+
+  @override
+  String get cvTplAcademicDesc => 'Personal details and education first, centered header';
+
+  @override
+  String get cvSectorTech => 'Technology';
+
+  @override
+  String get cvSectorEngineering => 'Engineering';
+
+  @override
+  String get cvSectorManagement => 'Management';
+
+  @override
+  String get cvSectorFinance => 'Finance';
+
+  @override
+  String get cvSectorHealth => 'Healthcare';
+
+  @override
+  String get cvSectorEducation => 'Education';
+
+  @override
+  String get cvSectorSales => 'Sales';
+
+  @override
+  String get cvSectorFreelance => 'Freelance';
+
+  @override
+  String get cvSecObjective => 'Summary / objective';
+
+  @override
+  String get cvSecPersonal => 'Personal details';
+
+  @override
+  String get cvSecExperience => 'Experience';
+
+  @override
+  String get cvSecEducation => 'Education';
+
+  @override
+  String get cvSecProjects => 'Projects';
+
+  @override
+  String get cvSecSkills => 'Skills';
+
+  @override
+  String get cvSecCertificates => 'Certificates';
+
+  @override
+  String get cvSecLanguages => 'Languages';
+
+  @override
+  String get cvSecAchievements => 'Achievements';
+
+  @override
+  String get cvSecHobbies => 'Hobbies & interests';
+
+  @override
+  String get cvTabContent => 'Content';
+
+  @override
+  String get cvTabDesign => 'Design';
+
+  @override
+  String get cvTabLetter => 'Cover letter';
+
+  @override
+  String get cvTabPreview => 'Preview';
+
+  @override
+  String get cvTabCv => 'CV';
+
+  @override
+  String get cvExportCv => 'Export / print CV';
+
+  @override
+  String get cvExportLetter => 'Export / print cover letter';
+
+  @override
+  String get cvExportHint => 'A4 PDF, JPEG/PNG, print or share';
+
+  @override
+  String get cvExportPrint => 'Export, print, share';
+
+  @override
+  String get cvClearContent => 'Clear all content';
+
+  @override
+  String get cvClearContentConfirm =>
+      'Every text field of the CV and cover letter will be emptied (design, photo and signature are kept).';
+
+  @override
+  String get cvClear => 'Clear';
+
+  @override
+  String get cvLoadSample => 'Load guide content for this field';
+
+  @override
+  String get cvLoadSampleConfirm => 'Your text will be replaced by the sample guide content.';
+
+  @override
+  String get cvManualNote => 'You write everything. Sample text is only a guide.';
+
+  @override
+  String get cvPersonalInfo => 'Name & contact';
+
+  @override
+  String get cvPhoto => 'Photo';
+
+  @override
+  String get cvRemovePhoto => 'Remove photo';
+
+  @override
+  String get cvSignature => 'Signature';
+
+  @override
+  String get cvChangeSignature => 'Change signature';
+
+  @override
+  String get cvFullName => 'Full name';
+
+  @override
+  String get cvJobTitle => 'Job title';
+
+  @override
+  String get cvEmail => 'Email';
+
+  @override
+  String get cvPhone => 'Phone';
+
+  @override
+  String get cvLocation => 'City, country';
+
+  @override
+  String get cvLinks => 'Links (LinkedIn, website…)';
+
+  @override
+  String get cvOnePerLine => 'One item per line';
+
+  @override
+  String get cvLabelValueHint => 'Label: value — one per line';
+
+  @override
+  String get cvSkillsHint => 'One skill per line, or Group: a, b, c';
+
+  @override
+  String get cvLanguagesHint => 'Language — level, one per line';
+
+  @override
+  String get cvHideSection => 'Hide section';
+
+  @override
+  String get cvShowSection => 'Show section';
+
+  @override
+  String get cvPeriod => 'Period';
+
+  @override
+  String get cvPlace => 'Place';
+
+  @override
+  String get cvDetails => 'Details / tasks';
+
+  @override
+  String get cvAddEntry => 'Add';
+
+  @override
+  String get cvRole => 'Job title';
+
+  @override
+  String get cvCompany => 'Company / employer';
+
+  @override
+  String get cvDegree => 'Degree / major';
+
+  @override
+  String get cvInstitution => 'University / school';
+
+  @override
+  String get cvProjectName => 'Project name';
+
+  @override
+  String get cvProjectRole => 'Role / tools';
+
+  @override
+  String get cvCertificate => 'Certificate / course';
+
+  @override
+  String get cvIssuer => 'Issuer';
+
+  @override
+  String get cvMargins => 'Margins';
+
+  @override
+  String get cvOnePage => 'Fit on one page';
+
+  @override
+  String get cvOnePageDesc => 'Tightens sizes and spacing automatically';
+
+  @override
+  String get cvShowPhoto => 'Show photo';
+
+  @override
+  String get cvShowSignature => 'Add signature';
+
+  @override
+  String get cvLetterSameStyle => 'Uses the same fonts, colors and header as your CV';
+
+  @override
+  String get cvLetterDate => 'Date';
+
+  @override
+  String get cvLetterRecipient => 'Recipient';
+
+  @override
+  String get cvLetterSubject => 'Subject';
+
+  @override
+  String get cvLetterGreeting => 'Greeting';
+
+  @override
+  String get cvLetterBody => 'Letter text';
+
+  @override
+  String get cvLetterBodyHint => 'Leave an empty line between paragraphs';
+
+  @override
+  String get cvLetterClosing => 'Closing';
+
+  @override
+  String get cvAtsNote => 'ATS-friendly: one column, real selectable text';
+
+  @override
+  String get replaceImage => 'Replace image';
+
+  @override
+  String get imageInsert => 'Insert';
+
+  @override
+  String get imageLift => 'Edit page image';
+
+  @override
+  String get imageInsertHint => 'Tap the page to add a picture';
+
+  @override
+  String get imageLiftHint => 'Drag a box around a picture in the page to move, crop, adjust, replace or delete it';
+
+  @override
+  String get imageLifted => 'The picture is now editable. A cover box hides the original underneath.';
+
+  @override
+  String get aboutNoAi =>
+      'Made for people who create by hand: no generative AI, no cloud services, no account. Everything works offline.';
+
+  @override
+  String get aboutOcrEngine => 'Text recognition: Tesseract OCR (Apache 2.0), running on the device';
 }

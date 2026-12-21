@@ -11,13 +11,6 @@ class RoadmapModule implements AppModule {
   @override
   List<ToolDescriptor> get tools => [
     ToolDescriptor(
-      id: 'ocr',
-      icon: Icons.document_scanner_outlined,
-      title: (l) => l.toolOcr,
-      category: ToolCategory.comingSoon,
-    ),
-    ToolDescriptor(id: 'cv', icon: Icons.badge_outlined, title: (l) => l.toolCv, category: ToolCategory.comingSoon),
-    ToolDescriptor(
       id: 'office',
       icon: Icons.description_outlined,
       title: (l) => l.toolOffice,
