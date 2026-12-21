@@ -17,7 +17,10 @@ class CompressScreen extends StatefulWidget {
 
 class _CompressScreenState extends State<CompressScreen> {
   SelectedPdf? _pdf;
-  bool _strong = false;
+
+  /// 0 = lossless, 1 = strong (manual), 2 = assignment upload preset.
+  int _mode = 0;
+  int _targetMb = 5;
   double _quality = 60;
   double _dpi = 110;
 
@@ -25,17 +28,39 @@ class _CompressScreenState extends State<CompressScreen> {
     final l = AppLocalizations.of(context);
     final pdf = _pdf!;
     final before = fileSize(pdf.input.path);
-    final bytes = await runWithProgress<Uint8List>(
-      context,
-      () async => _strong
-          ? await PdfStampService.compressStrong(pdf.input, dpi: _dpi, quality: _quality.round())
-          : PdfStampService.compressLossless(pdf.input),
-    );
+    double? usedDpi;
+    final bytes = await runWithProgress<Uint8List>(context, () async {
+      switch (_mode) {
+        case 1:
+          return PdfStampService.compressStrong(pdf.input, dpi: _dpi, quality: _quality.round());
+        case 2:
+          final r = await PdfStampService.compressForUpload(pdf.input, targetBytes: _targetMb * 1024 * 1024);
+          usedDpi = r.dpi;
+          return r.bytes;
+        default:
+          return PdfStampService.compressLossless(pdf.input);
+      }
+    });
     if (bytes == null || !mounted) return;
-    await saveToolOutput(context, bytes, '${pdf.baseName} (compressed).pdf');
-    if (mounted) {
-      showSnack(context, '${l.toolCompress}: ${l.sizeBeforeAfter(formatBytes(before), formatBytes(bytes.length))}');
+    final suffix = _mode == 2 ? l.compressUploadSuffix : 'compressed';
+    await saveToolOutput(context, bytes, '${pdf.baseName} ($suffix).pdf');
+    if (!mounted) return;
+    final sizes = l.sizeBeforeAfter(formatBytes(before), formatBytes(bytes.length));
+    if (_mode != 2) {
+      showSnack(context, '${l.toolCompress}: $sizes');
+      return;
     }
+    final fits = bytes.length <= _targetMb * 1024 * 1024;
+    final how = usedDpi == null ? l.compressUploadKeptText : l.compressUploadRaster(usedDpi!.round());
+    await showDialog<void>(
+      context: context,
+      builder: (c) => AlertDialog(
+        icon: Icon(fits ? Icons.task_alt : Icons.warning_amber_rounded),
+        title: Text(fits ? l.compressUploadFits('$_targetMb') : l.compressUploadTooBig('$_targetMb')),
+        content: Text('$sizes\n\n$how'),
+        actions: [FilledButton(onPressed: () => Navigator.pop(c), child: Text(l.actionOk))],
+      ),
+    );
   }
 
   @override
@@ -54,17 +79,37 @@ class _CompressScreenState extends State<CompressScreen> {
           },
         ),
         SectionTitle(l.compressLevel),
-        RadioGroup<bool>(
-          groupValue: _strong,
-          onChanged: (v) => setState(() => _strong = v!),
+        RadioGroup<int>(
+          groupValue: _mode,
+          onChanged: (v) => setState(() => _mode = v!),
           child: Column(
             children: [
-              RadioListTile(value: false, title: Text(l.compressLossless)),
-              RadioListTile(value: true, title: Text(l.compressStrong)),
+              RadioListTile(
+                value: 2,
+                secondary: const Icon(Icons.school_outlined),
+                title: Text(l.compressUpload),
+                subtitle: Text(l.compressUploadDesc),
+              ),
+              RadioListTile(value: 0, title: Text(l.compressLossless)),
+              RadioListTile(value: 1, title: Text(l.compressStrong)),
             ],
           ),
         ),
-        if (_strong) ...[
+        if (_mode == 2) ...[
+          SectionTitle(l.compressUploadTarget),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final mb in const [2, 5, 10, 20])
+                ChoiceChip(
+                  label: Text('$mb MB'),
+                  selected: _targetMb == mb,
+                  onSelected: (_) => setState(() => _targetMb = mb),
+                ),
+            ],
+          ),
+        ],
+        if (_mode == 1) ...[
           SectionTitle('${l.imageQuality}: ${_quality.round()}'),
           Slider(value: _quality, min: 20, max: 95, divisions: 15, onChanged: (v) => setState(() => _quality = v)),
           SectionTitle('${l.resolution}: ${_dpi.round()}'),

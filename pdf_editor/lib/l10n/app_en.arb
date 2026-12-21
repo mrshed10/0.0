@@ -740,5 +740,93 @@
   "cvTabLetterShort": "Letter",
   "@cvTabLetterShort": {
     "placeholders": {}
+  },
+  "tplResearchCover": "Research cover",
+  "@tplResearchCover": {
+    "placeholders": {}
+  },
+  "tplResearchCoverDesc": "University, title, student and supervisor",
+  "@tplResearchCoverDesc": {
+    "placeholders": {}
+  },
+  "tplWorksheet": "Worksheet / quiz",
+  "@tplWorksheet": {
+    "placeholders": {}
+  },
+  "tplWorksheetDesc": "Header, score box, MCQ, true/false, answers",
+  "@tplWorksheetDesc": {
+    "placeholders": {}
+  },
+  "tplTimetable": "Weekly timetable",
+  "@tplTimetable": {
+    "placeholders": {}
+  },
+  "tplTimetableDesc": "5 days × 7 periods with a break, landscape",
+  "@tplTimetableDesc": {
+    "placeholders": {}
+  },
+  "tplCertificate": "Certificate of appreciation",
+  "@tplCertificate": {
+    "placeholders": {}
+  },
+  "tplCertificateDesc": "Editable name, signature line and seal",
+  "@tplCertificateDesc": {
+    "placeholders": {}
+  },
+  "tplGroupBusiness": "Business & personal",
+  "@tplGroupBusiness": {
+    "placeholders": {}
+  },
+  "tplGroupEducation": "Teachers & students",
+  "@tplGroupEducation": {
+    "placeholders": {}
+  },
+  "tplCertificateHint": "Tip: add your saved signature and stamp with the Signature and Stamp tools, then drag them onto the line and the seal circle.",
+  "@tplCertificateHint": {
+    "placeholders": {}
+  },
+  "compressUpload": "Assignment upload (Blackboard, Moodle…)",
+  "@compressUpload": {
+    "placeholders": {}
+  },
+  "compressUploadDesc": "Fits the size limit while staying readable; keeps text selectable whenever possible",
+  "@compressUploadDesc": {
+    "placeholders": {}
+  },
+  "compressUploadTarget": "Maximum file size",
+  "@compressUploadTarget": {
+    "placeholders": {}
+  },
+  "compressUploadSuffix": "for upload",
+  "@compressUploadSuffix": {
+    "placeholders": {}
+  },
+  "compressUploadKeptText": "Text and quality were kept (lossless).",
+  "@compressUploadKeptText": {
+    "placeholders": {}
+  },
+  "compressUploadRaster": "Pages were converted to images at {dpi} DPI to fit the limit; text is readable but no longer selectable.",
+  "@compressUploadRaster": {
+    "placeholders": {
+      "dpi": {
+        "type": "int"
+      }
+    }
+  },
+  "compressUploadFits": "Ready to upload (under {mb} MB)",
+  "@compressUploadFits": {
+    "placeholders": {
+      "mb": {
+        "type": "String"
+      }
+    }
+  },
+  "compressUploadTooBig": "Still above {mb} MB — split the file or choose a larger limit",
+  "@compressUploadTooBig": {
+    "placeholders": {
+      "mb": {
+        "type": "String"
+      }
+    }
   }
 }

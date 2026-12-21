@@ -4,6 +4,7 @@ import '../../core/arabic/text_spec.dart';
 import '../../core/pdf/overlay_items.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../editor/studio_project.dart';
+import 'education_templates.dart';
 import 'template_kit.dart';
 
 /// Hand-editable design templates. Every element is a separate item in the
@@ -15,10 +16,17 @@ enum StudioTemplate {
   contract(Icons.handshake_outlined),
   letter(Icons.mail_outline),
   businessCard(Icons.contact_mail_outlined),
-  poster(Icons.campaign_outlined);
+  poster(Icons.campaign_outlined),
+  researchCover(Icons.school_outlined, education: true),
+  worksheet(Icons.quiz_outlined, education: true),
+  timetable(Icons.calendar_view_week_outlined, education: true),
+  certificate(Icons.workspace_premium_outlined, education: true);
 
-  const StudioTemplate(this.icon);
+  const StudioTemplate(this.icon, {this.education = false});
   final IconData icon;
+
+  /// Shown in the "Teachers & students" group.
+  final bool education;
 
   String title(AppLocalizations l) => switch (this) {
     invoice => l.tplInvoice,
@@ -28,6 +36,10 @@ enum StudioTemplate {
     letter => l.tplLetter,
     businessCard => l.tplBusinessCard,
     poster => l.tplPoster,
+    researchCover => l.tplResearchCover,
+    worksheet => l.tplWorksheet,
+    timetable => l.tplTimetable,
+    certificate => l.tplCertificate,
   };
 
   String subtitle(AppLocalizations l) => switch (this) {
@@ -38,6 +50,10 @@ enum StudioTemplate {
     letter => l.tplLetterDesc,
     businessCard => l.tplBusinessCardDesc,
     poster => l.tplPosterDesc,
+    researchCover => l.tplResearchCoverDesc,
+    worksheet => l.tplWorksheetDesc,
+    timetable => l.tplTimetableDesc,
+    certificate => l.tplCertificateDesc,
   };
 }
 
@@ -63,6 +79,10 @@ TemplateDoc buildTemplate(StudioTemplate t, TemplateStyle s, {required String ba
     StudioTemplate.letter => (_a4, 1, _letter),
     StudioTemplate.businessCard => (_card, 2, _businessCard),
     StudioTemplate.poster => (_a3, 1, _poster),
+    StudioTemplate.researchCover => (_a4, 1, researchCover),
+    StudioTemplate.worksheet => (_a4, 1, worksheet),
+    StudioTemplate.timetable => (kA4Landscape, 1, timetable),
+    StudioTemplate.certificate => (kA4Landscape, 1, certificate),
   };
   final c = TemplateCanvas(s, size);
   draw(c);

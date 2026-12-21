@@ -1811,4 +1811,68 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get cvTabLetterShort => 'الخطاب';
+
+  @override
+  String get tplResearchCover => 'غلاف بحث جامعي';
+
+  @override
+  String get tplResearchCoverDesc => 'الجامعة والعنوان والطالب والمشرف';
+
+  @override
+  String get tplWorksheet => 'ورقة عمل / اختبار';
+
+  @override
+  String get tplWorksheetDesc => 'ترويسة ودرجة واختيار من متعدد وصح وخطأ';
+
+  @override
+  String get tplTimetable => 'جدول حصص أسبوعي';
+
+  @override
+  String get tplTimetableDesc => '5 أيام × 7 حصص مع استراحة، أفقي';
+
+  @override
+  String get tplCertificate => 'شهادة شكر وتقدير';
+
+  @override
+  String get tplCertificateDesc => 'اسم قابل للتعديل وخانة توقيع وختم';
+
+  @override
+  String get tplGroupBusiness => 'الأعمال والاستخدام الشخصي';
+
+  @override
+  String get tplGroupEducation => 'للمعلمين والمعلمات والطلاب';
+
+  @override
+  String get tplCertificateHint =>
+      'تلميح: أضف توقيعك وختمك المحفوظين من أداتي التوقيع والختم ثم اسحبهما إلى الخط ودائرة الختم.';
+
+  @override
+  String get compressUpload => 'رفع الواجبات (بلاك بورد، مودل…)';
+
+  @override
+  String get compressUploadDesc => 'يناسب حدّ الحجم مع وضوح القراءة، ويُبقي النص قابلاً للتحديد متى أمكن';
+
+  @override
+  String get compressUploadTarget => 'الحد الأقصى لحجم الملف';
+
+  @override
+  String get compressUploadSuffix => 'للرفع';
+
+  @override
+  String get compressUploadKeptText => 'تم الحفاظ على النص والجودة (بدون فقد).';
+
+  @override
+  String compressUploadRaster(int dpi) {
+    return 'حُوّلت الصفحات إلى صور بدقة $dpi نقطة/بوصة لتناسب الحد؛ النص واضح للقراءة لكنه لم يعد قابلاً للتحديد.';
+  }
+
+  @override
+  String compressUploadFits(String mb) {
+    return 'جاهز للرفع (أقل من $mb ميغابايت)';
+  }
+
+  @override
+  String compressUploadTooBig(String mb) {
+    return 'ما زال أكبر من $mb ميغابايت — قسّم الملف أو اختر حداً أكبر';
+  }
 }

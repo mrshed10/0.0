@@ -509,6 +509,31 @@ class PdfStampService {
     }
   }
 
+  /// Readable steps tried by [compressForUpload], best quality first. Even
+  /// the last one keeps body text legible on screen and in print.
+  static const uploadSteps = <(double, int)>[(150, 75), (130, 70), (110, 65), (96, 60)];
+
+  /// "Assignment upload" preset for LMS portals (Blackboard, Moodle, ...):
+  /// lossless first so text stays selectable (plagiarism checkers need it);
+  /// only if that is still above [targetBytes] are pages rasterized, stepping
+  /// down through [uploadSteps] until the file fits. Returns the smallest
+  /// result and the DPI used (null = text kept).
+  static Future<({Uint8List bytes, double? dpi})> compressForUpload(
+    PdfInput input, {
+    required int targetBytes,
+    void Function(int, int)? onProgress,
+  }) async {
+    final lossless = compressLossless(input);
+    if (lossless.length <= targetBytes) return (bytes: lossless, dpi: null);
+    ({Uint8List bytes, double? dpi}) best = (bytes: lossless, dpi: null);
+    for (final (dpi, quality) in uploadSteps) {
+      final bytes = await compressStrong(input, dpi: dpi, quality: quality, onProgress: onProgress);
+      if (bytes.length < best.bytes.length) best = (bytes: bytes, dpi: dpi);
+      if (bytes.length <= targetBytes) break;
+    }
+    return best;
+  }
+
   /// Rasterizes every page to JPEG at [dpi]/[quality]: much smaller for
   /// scans and photos, but text is no longer selectable.
   static Future<Uint8List> compressStrong(

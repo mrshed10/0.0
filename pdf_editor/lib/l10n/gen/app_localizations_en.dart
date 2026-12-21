@@ -1809,4 +1809,69 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cvTabLetterShort => 'Letter';
+
+  @override
+  String get tplResearchCover => 'Research cover';
+
+  @override
+  String get tplResearchCoverDesc => 'University, title, student and supervisor';
+
+  @override
+  String get tplWorksheet => 'Worksheet / quiz';
+
+  @override
+  String get tplWorksheetDesc => 'Header, score box, MCQ, true/false, answers';
+
+  @override
+  String get tplTimetable => 'Weekly timetable';
+
+  @override
+  String get tplTimetableDesc => '5 days × 7 periods with a break, landscape';
+
+  @override
+  String get tplCertificate => 'Certificate of appreciation';
+
+  @override
+  String get tplCertificateDesc => 'Editable name, signature line and seal';
+
+  @override
+  String get tplGroupBusiness => 'Business & personal';
+
+  @override
+  String get tplGroupEducation => 'Teachers & students';
+
+  @override
+  String get tplCertificateHint =>
+      'Tip: add your saved signature and stamp with the Signature and Stamp tools, then drag them onto the line and the seal circle.';
+
+  @override
+  String get compressUpload => 'Assignment upload (Blackboard, Moodle…)';
+
+  @override
+  String get compressUploadDesc =>
+      'Fits the size limit while staying readable; keeps text selectable whenever possible';
+
+  @override
+  String get compressUploadTarget => 'Maximum file size';
+
+  @override
+  String get compressUploadSuffix => 'for upload';
+
+  @override
+  String get compressUploadKeptText => 'Text and quality were kept (lossless).';
+
+  @override
+  String compressUploadRaster(int dpi) {
+    return 'Pages were converted to images at $dpi DPI to fit the limit; text is readable but no longer selectable.';
+  }
+
+  @override
+  String compressUploadFits(String mb) {
+    return 'Ready to upload (under $mb MB)';
+  }
+
+  @override
+  String compressUploadTooBig(String mb) {
+    return 'Still above $mb MB — split the file or choose a larger limit';
+  }
 }

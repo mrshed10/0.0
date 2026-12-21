@@ -62,53 +62,62 @@ class TemplatesScreen extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
             sliver: SliverToBoxAdapter(child: Text(l.tplIntro, style: Theme.of(context).textTheme.bodyMedium)),
           ),
-          SliverPadding(
-            padding: const EdgeInsets.all(12),
-            sliver: SliverGrid(
-              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                maxCrossAxisExtent: 360,
-                mainAxisExtent: 92,
-                crossAxisSpacing: 8,
-                mainAxisSpacing: 8,
-              ),
-              delegate: SliverChildListDelegate([
-                for (final t in StudioTemplate.values)
-                  Card(
-                    child: InkWell(
-                      onTap: () => _create(context, t),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        child: Row(
-                          children: [
-                            CircleAvatar(
-                              radius: 24,
-                              backgroundColor: cs.tertiaryContainer,
-                              child: Icon(t.icon, color: cs.onTertiaryContainer),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(t.title(l), style: Theme.of(context).textTheme.titleSmall),
-                                  Text(
-                                    t.subtitle(l),
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: Theme.of(context).textTheme.bodySmall,
-                                  ),
-                                ],
+          for (final (title, group) in [
+            (l.tplGroupBusiness, StudioTemplate.values.where((t) => !t.education)),
+            (l.tplGroupEducation, StudioTemplate.values.where((t) => t.education)),
+          ]) ...[
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              sliver: SliverToBoxAdapter(child: Text(title, style: Theme.of(context).textTheme.titleMedium)),
+            ),
+            SliverPadding(
+              padding: const EdgeInsets.all(12),
+              sliver: SliverGrid(
+                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                  maxCrossAxisExtent: 360,
+                  mainAxisExtent: 92,
+                  crossAxisSpacing: 8,
+                  mainAxisSpacing: 8,
+                ),
+                delegate: SliverChildListDelegate([
+                  for (final t in group)
+                    Card(
+                      child: InkWell(
+                        onTap: () => _create(context, t),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          child: Row(
+                            children: [
+                              CircleAvatar(
+                                radius: 24,
+                                backgroundColor: cs.tertiaryContainer,
+                                child: Icon(t.icon, color: cs.onTertiaryContainer),
                               ),
-                            ),
-                          ],
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(t.title(l), style: Theme.of(context).textTheme.titleSmall),
+                                    Text(
+                                      t.subtitle(l),
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: Theme.of(context).textTheme.bodySmall,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
-              ]),
+                ]),
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );
@@ -151,6 +160,10 @@ class _TemplateOptionsState extends State<_TemplateOptions> {
             FontDropdown(value: _heading, label: l.tplHeadingFont, onChanged: (v) => setState(() => _heading = v)),
             const SizedBox(height: 16),
             FontDropdown(value: _body, label: l.tplBodyFont, onChanged: (v) => setState(() => _body = v)),
+            if (widget.template == StudioTemplate.certificate) ...[
+              const SizedBox(height: 12),
+              Text(l.tplCertificateHint, style: Theme.of(context).textTheme.bodySmall),
+            ],
             const SizedBox(height: 16),
             FilledButton.icon(
               onPressed: () => Navigator.pop(

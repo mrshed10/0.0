@@ -3586,6 +3586,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Letter'**
   String get cvTabLetterShort;
+
+  /// No description provided for @tplResearchCover.
+  ///
+  /// In en, this message translates to:
+  /// **'Research cover'**
+  String get tplResearchCover;
+
+  /// No description provided for @tplResearchCoverDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'University, title, student and supervisor'**
+  String get tplResearchCoverDesc;
+
+  /// No description provided for @tplWorksheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Worksheet / quiz'**
+  String get tplWorksheet;
+
+  /// No description provided for @tplWorksheetDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Header, score box, MCQ, true/false, answers'**
+  String get tplWorksheetDesc;
+
+  /// No description provided for @tplTimetable.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly timetable'**
+  String get tplTimetable;
+
+  /// No description provided for @tplTimetableDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'5 days × 7 periods with a break, landscape'**
+  String get tplTimetableDesc;
+
+  /// No description provided for @tplCertificate.
+  ///
+  /// In en, this message translates to:
+  /// **'Certificate of appreciation'**
+  String get tplCertificate;
+
+  /// No description provided for @tplCertificateDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Editable name, signature line and seal'**
+  String get tplCertificateDesc;
+
+  /// No description provided for @tplGroupBusiness.
+  ///
+  /// In en, this message translates to:
+  /// **'Business & personal'**
+  String get tplGroupBusiness;
+
+  /// No description provided for @tplGroupEducation.
+  ///
+  /// In en, this message translates to:
+  /// **'Teachers & students'**
+  String get tplGroupEducation;
+
+  /// No description provided for @tplCertificateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tip: add your saved signature and stamp with the Signature and Stamp tools, then drag them onto the line and the seal circle.'**
+  String get tplCertificateHint;
+
+  /// No description provided for @compressUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'Assignment upload (Blackboard, Moodle…)'**
+  String get compressUpload;
+
+  /// No description provided for @compressUploadDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Fits the size limit while staying readable; keeps text selectable whenever possible'**
+  String get compressUploadDesc;
+
+  /// No description provided for @compressUploadTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum file size'**
+  String get compressUploadTarget;
+
+  /// No description provided for @compressUploadSuffix.
+  ///
+  /// In en, this message translates to:
+  /// **'for upload'**
+  String get compressUploadSuffix;
+
+  /// No description provided for @compressUploadKeptText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text and quality were kept (lossless).'**
+  String get compressUploadKeptText;
+
+  /// No description provided for @compressUploadRaster.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages were converted to images at {dpi} DPI to fit the limit; text is readable but no longer selectable.'**
+  String compressUploadRaster(int dpi);
+
+  /// No description provided for @compressUploadFits.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to upload (under {mb} MB)'**
+  String compressUploadFits(String mb);
+
+  /// No description provided for @compressUploadTooBig.
+  ///
+  /// In en, this message translates to:
+  /// **'Still above {mb} MB — split the file or choose a larger limit'**
+  String compressUploadTooBig(String mb);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
