@@ -12,6 +12,11 @@ enum BlockType { paragraph, heading1, heading2, heading3, bullet, numbered, quot
 
 enum BlockAlign { start, center, end, justify }
 
+/// How text flows around a picture: above and below it (none), or beside
+/// it — on its right (picture on the left) or on its left (picture on the
+/// right). Physical sides, so they read the same in Arabic and English.
+enum ImageWrap { none, textRight, textLeft }
+
 extension BlockTypeX on BlockType {
   bool get isText => switch (this) {
     BlockType.image || BlockType.divider || BlockType.pageBreak => false,
@@ -126,6 +131,7 @@ class DocBlock {
     List<TextRun>? runs,
     this.imagePath,
     this.imageWidth = 0.6,
+    this.wrap = ImageWrap.none,
   }) : runs = runs ?? [];
 
   final String id;
@@ -140,6 +146,9 @@ class DocBlock {
   /// Image width as a fraction of the content width.
   double imageWidth;
 
+  /// Text wrapping around an image block.
+  ImageWrap wrap;
+
   String get plainText => runs.map((r) => r.text).join();
 
   DocBlock copyWith({required String id}) => DocBlock(
@@ -150,6 +159,7 @@ class DocBlock {
     runs: List.of(runs),
     imagePath: imagePath,
     imageWidth: imageWidth,
+    wrap: wrap,
   );
 
   Map<String, Object?> toMap() => {
@@ -160,6 +170,7 @@ class DocBlock {
     'runs': [for (final r in runs) r.toMap()],
     if (imagePath != null) 'image': imagePath,
     'imageWidth': imageWidth,
+    if (wrap != ImageWrap.none) 'wrap': wrap.name,
   };
 
   factory DocBlock.fromMap(Map m) => DocBlock(
@@ -170,6 +181,7 @@ class DocBlock {
     runs: [for (final r in (m['runs'] as List? ?? const [])) TextRun.fromMap(r as Map)],
     imagePath: m['image'] as String?,
     imageWidth: (m['imageWidth'] as num?)?.toDouble() ?? 0.6,
+    wrap: ImageWrap.values.asNameMap()[m['wrap']] ?? ImageWrap.none,
   );
 }
 

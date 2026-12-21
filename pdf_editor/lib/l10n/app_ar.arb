@@ -684,5 +684,21 @@
   "openFile": "فتح ملف",
   "filterAll": "الكل",
   "formatsTitle": "الصيغ المدعومة",
-  "formatsBody": "تُفتح هنا ملفات PDF ووورد (DOCX) وإكسل (XLSX) وباوربوينت (PPTX). زر «تحرير النص مباشرة» يفتح نص أي منها في المحرر، ثم احفظه أو صدّره بصيغة PDF أو DOCX أو TXT أو HTML أو XLSX أو PPTX. الصيغ القديمة (DOC وXLS وPPT) يجب حفظها أولاً بصيغة DOCX أو XLSX أو PPTX من تطبيقات أوفيس أو جوجل."
+  "formatsBody": "تُفتح هنا ملفات PDF ووورد (DOCX) وإكسل (XLSX) وباوربوينت (PPTX). زر «تحرير النص مباشرة» يفتح نص أي منها في المحرر، ثم احفظه أو صدّره بصيغة PDF أو DOCX أو TXT أو HTML أو XLSX أو PPTX. الصيغ القديمة (DOC وXLS وPPT) يجب حفظها أولاً بصيغة DOCX أو XLSX أو PPTX من تطبيقات أوفيس أو جوجل.",
+  "exportAs": "تصدير",
+  "exportFmtPdf": "PDF (معاينة وطباعة وحفظ في المكتبة)",
+  "exportFmtPdfDesc": "تخطيط A4 مطابق مع الخطوط والصور",
+  "exportFmtDocxDesc": "قابل للتحرير في وورد ومستندات جوجل: العناوين والتنسيق والقوائم والصور",
+  "exportFmtTxtDesc": "نص فقط بدون تنسيق",
+  "exportFmtHtmlDesc": "صفحة ويب بالتنسيق والصور",
+  "exportFmtXlsx": "جدول إكسل",
+  "exportFmtXlsxDesc": "كل فقرة صف، وافصل الخلايا بعلامة | أو Tab. فاصل الصفحة يبدأ ورقة جديدة.",
+  "exportFmtPptx": "شرائح باوربوينت",
+  "exportFmtPptxDesc": "كل عنوان يبدأ شريحة، والنص تحته يصبح نقاطها مع أول صورة",
+  "textWrap": "موضع النص",
+  "textAboveImage": "النص فوق الصورة",
+  "textBelowImage": "النص تحت الصورة",
+  "textRightOfImage": "النص يمين الصورة",
+  "textLeftOfImage": "النص يسار الصورة",
+  "imageDragHint": "حدّد الصورة ثم اسحبها: يميناً أو يساراً لتغيير جانبها، وأعلى أو أسفل لنقلها بين الفقرات."
 }

@@ -1,0 +1,207 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+import 'dart:ui';
+
+import 'package:archive/archive.dart';
+import 'package:arabic_pdf_editor/core/arabic/arabic_text_service.dart';
+import 'package:arabic_pdf_editor/core/document/doc_export.dart';
+import 'package:arabic_pdf_editor/core/document/doc_model.dart';
+import 'package:arabic_pdf_editor/core/document/doc_render_service.dart';
+import 'package:arabic_pdf_editor/core/fonts/app_font.dart';
+import 'package:arabic_pdf_editor/core/fonts/font_manager.dart';
+import 'package:arabic_pdf_editor/core/office/docx_import.dart';
+import 'package:arabic_pdf_editor/core/office/office_text.dart';
+import 'package:arabic_pdf_editor/core/office/pptx_import.dart';
+import 'package:arabic_pdf_editor/core/office/xlsx_import.dart';
+import 'package:arabic_pdf_editor/core/pdf/overlay_items.dart';
+import 'package:arabic_pdf_editor/core/storage/app_paths.dart';
+import 'package:arabic_pdf_editor/core/storage/library_repository.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
+
+/// V3.1: unified library, edit-text-directly, document export formats,
+/// picture wrapping, signatures / stamps, image compression, CV and
+/// template imports. Set `PDF_TEST_OUT=<dir>` to keep the generated files.
+void main() {
+  late Directory tmp;
+  var n = 0;
+  String id() => 'id${n++}';
+  Future<String> save(String name, Uint8List bytes) async {
+    final f = File('${tmp.path}/${id()}_$name')..writeAsBytesSync(bytes);
+    return f.path;
+  }
+
+  void keep(String name, List<int> bytes) {
+    final dir = Platform.environment['PDF_TEST_OUT'];
+    if (dir != null) File('$dir/$name').writeAsBytesSync(bytes);
+  }
+
+  Uint8List fixture(String name) => File('test/assets/office/$name').readAsBytesSync();
+
+  setUpAll(() {
+    FontManager.instance.debugSetFonts([
+      AppFont(
+        id: FontManager.defaultFontId,
+        displayName: 'naskh',
+        family: 'NotoNaskhArabic',
+        path: File('assets/fonts/NotoNaskhArabic-Regular.ttf').absolute.path,
+        boldPath: File('assets/fonts/NotoNaskhArabic-Bold.ttf').absolute.path,
+        builtin: true,
+      ),
+      AppFont(
+        id: 'amiri',
+        displayName: 'amiri',
+        family: 'Amiri',
+        path: File('assets/fonts/Amiri-Regular.ttf').absolute.path,
+        boldPath: File('assets/fonts/Amiri-Bold.ttf').absolute.path,
+        builtin: true,
+      ),
+    ]);
+    ArabicTextService.instance.preferred = 'compat';
+    DocRenderService.forceFallback = true;
+    tmp = Directory.systemTemp.createTempSync('v31');
+    AppPaths.initForTesting(tmp);
+  });
+
+  tearDownAll(() => tmp.deleteSync(recursive: true));
+
+  group('library formats', () {
+    test('file kinds and legacy formats', () {
+      expect(FileKind.of('/a/b.PDF'), FileKind.pdf);
+      expect(FileKind.of('x.docx'), FileKind.docx);
+      expect(FileKind.of('x.xlsx'), FileKind.xlsx);
+      expect(FileKind.of('x.pptx'), FileKind.pptx);
+      expect(FileKind.of('x.doc'), isNull);
+      expect(FileKind.isLegacyOffice('x.PPT'), isTrue);
+      expect(FileKind.isLegacyOffice('x.txt'), isFalse);
+    });
+
+    test('edit text directly: sheets and slides become editable blocks', () async {
+      final reader = OfficeText(newId: id, saveImage: save);
+      final sheets = await reader.fromBytes(FileKind.xlsx, fixture('sample.xlsx'));
+      expect(sheets.rtl, isTrue);
+      final rows = sheets.blocks.where((b) => b.type == BlockType.paragraph).toList();
+      expect(rows.first.runs.first.style.bold, isTrue);
+      expect(rows.first.plainText, contains(kCellSeparator));
+      final slides = await reader.fromBytes(FileKind.pptx, fixture('sample.pptx'));
+      expect(slides.blocks.where((b) => b.type == BlockType.heading2), isNotEmpty);
+      expect(slides.blocks.where((b) => b.type == BlockType.bullet), isNotEmpty);
+      expect(slides.blocks.where((b) => b.type == BlockType.pageBreak).length, greaterThanOrEqualTo(1));
+      final words = await reader.fromBytes(FileKind.docx, fixture('sample.docx'));
+      expect(words.blocks.first.plainText, 'تقرير المشروع');
+      final pdf = reader.fromPdfPages(['سطر أول\nتكملة\n\nفقرة ثانية', 'Page two']);
+      expect(pdf.rtl, isTrue);
+      expect(pdf.blocks.map((b) => b.plainText), ['سطر أول تكملة', 'فقرة ثانية', '', 'Page two']);
+    });
+  });
+
+  group('document export', () {
+    late RichDoc doc;
+    setUp(() {
+      final photo = img.Image(width: 200, height: 120);
+      img.fill(photo, color: img.ColorRgb8(30, 120, 200));
+      final photoPath = '${tmp.path}/photo.png';
+      File(photoPath).writeAsBytesSync(img.encodePng(photo));
+      DocBlock t(BlockType type, String text, {RunStyle style = RunStyle.plain}) =>
+          DocBlock(id: id(), type: type, runs: [TextRun(text, style)]);
+      doc = RichDoc(
+        id: 'd',
+        title: 'تقرير <تجريبي>',
+        updated: DateTime(2026),
+        setup: PageSetup(rtl: true, fontId: FontManager.defaultFontId),
+        blocks: [
+          t(BlockType.heading1, 'العنوان الرئيسي'),
+          DocBlock(
+            id: id(),
+            runs: [
+              const TextRun('نص '),
+              const TextRun('عريض', RunStyle(bold: true)),
+              const TextRun(' و'),
+              const TextRun('ملوّن', RunStyle(color: Color(0xFFC62828))),
+            ],
+          ),
+          DocBlock(id: id(), type: BlockType.image, imagePath: photoPath, imageWidth: 0.4, wrap: ImageWrap.textRight),
+          t(BlockType.paragraph, 'هذه الفقرة بجانب الصورة ' * 6),
+          t(BlockType.bullet, 'بند أول'),
+          t(BlockType.bullet, 'بند ثانٍ'),
+          t(BlockType.numbered, 'خطوة 1'),
+          DocBlock(id: id(), type: BlockType.pageBreak),
+          t(BlockType.heading2, 'Products'),
+          t(BlockType.paragraph, 'الاسم  |  الكمية  |  السعر', style: const RunStyle(bold: true)),
+          t(BlockType.paragraph, 'قلم  |  3  |  2.5'),
+          DocBlock(id: id(), type: BlockType.image, imagePath: photoPath, imageWidth: 0.5),
+        ],
+      );
+    });
+
+    test('model keeps the wrap setting', () {
+      final b = doc.blocks[2];
+      expect(DocBlock.fromMap(b.toMap()).wrap, ImageWrap.textRight);
+      expect(DocBlock.fromMap(doc.blocks[1].toMap()).wrap, ImageWrap.none);
+    });
+
+    test('DOCX opens again with styles, lists and pictures', () async {
+      final bytes = DocExport.build(DocExportFormat.docx, doc);
+      keep('v31_doc.docx', bytes);
+      final xml = utf8.decode(ZipDecoder().decodeBytes(bytes).findFile('word/document.xml')!.content);
+      expect(xml, contains('<wp:anchor'));
+      expect(xml, contains('<wp:wrapSquare'));
+      expect(xml, contains('<w:bidi/>'));
+      final back = await DocxImporter(newId: id, saveImage: save).parse(bytes);
+      expect(back.rtl, isTrue);
+      final b = back.blocks;
+      expect(b.first.type, BlockType.heading1);
+      expect(b.first.plainText, 'العنوان الرئيسي');
+      expect(b.any((x) => x.runs.any((r) => r.style.bold && r.text == 'عريض')), isTrue);
+      expect(b.any((x) => x.runs.any((r) => r.style.color == const Color(0xFFC62828))), isTrue);
+      expect(b.where((x) => x.type == BlockType.bullet).length, 2);
+      expect(b.where((x) => x.type == BlockType.numbered).length, 1);
+      expect(b.where((x) => x.type == BlockType.image).length, 2);
+      expect(b.where((x) => x.type == BlockType.pageBreak).length, 1);
+    });
+
+    test('XLSX: rows and cells, bold header, RTL sheet, page break = new sheet', () {
+      final bytes = DocExport.build(DocExportFormat.xlsx, doc);
+      keep('v31_doc.xlsx', bytes);
+      final sheets = XlsxImporter().parse(bytes);
+      expect(sheets.length, 2);
+      expect(sheets[1].rtl, isTrue);
+      expect(sheets[1].rows[1], ['الاسم', 'الكمية', 'السعر']);
+      expect(sheets[1].rows[2], ['قلم', '3', '2.5']);
+    });
+
+    test('PPTX: a slide per heading with points and a picture', () async {
+      final bytes = DocExport.build(DocExportFormat.pptx, doc);
+      keep('v31_doc.pptx', bytes);
+      final deck = await PptxImporter(newId: id, saveImage: save, fontId: 'naskh').parse(bytes);
+      expect(deck.pages.length, 2);
+      final texts = deck.content.whereType<TextItem>().map((t) => t.text).join('\n');
+      expect(texts, contains('العنوان الرئيسي'));
+      expect(texts, contains('• بند أول'));
+      expect(texts, contains('Products'));
+      expect(deck.background.whereType<ImageItem>().length, 2);
+    });
+
+    test('HTML and TXT', () {
+      final html = utf8.decode(DocExport.build(DocExportFormat.html, doc));
+      keep('v31_doc.html', utf8.encode(html));
+      expect(html, contains('<html lang="ar" dir="rtl">'));
+      expect(html, contains('<title>تقرير &lt;تجريبي&gt;</title>'));
+      expect(html, contains('<h1 dir="rtl">العنوان الرئيسي</h1>'));
+      expect(html, contains('<b>عريض</b>'));
+      expect(html, contains('float:left'));
+      expect(html, contains('<ul dir="rtl">'));
+      expect(html, contains('data:image/png;base64,'));
+      final txt = utf8.decode(DocExport.build(DocExportFormat.txt, doc));
+      expect(txt, contains('• بند أول'));
+      expect(txt, contains('١. خطوة 1'));
+    });
+
+    test('PDF with a picture wrapped by text renders', () async {
+      final pdf = await DocRenderService.render(doc);
+      keep('v31_wrap.pdf', pdf);
+      expect(pdf.length, greaterThan(3000));
+    });
+  });
+}

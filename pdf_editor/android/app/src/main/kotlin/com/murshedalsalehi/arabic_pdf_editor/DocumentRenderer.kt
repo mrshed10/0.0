@@ -61,6 +61,18 @@ class DocumentRenderer(private val typeface: (String?, Boolean) -> Typeface) {
     private var side = 0f
     private var y = 0f
     private val images = ArrayList<Map<String, Any>>()
+
+    // A picture with text wrapped beside it: text blocks are narrowed until
+    // y passes floatBottom (on the same page).
+    private var floatBottom = 0f
+    private var floatWidth = 0f
+    private var floatOnLeft = false
+    private val floating get() = floatWidth > 0f && y < floatBottom
+
+    private fun clearFloat() {
+        if (floatWidth > 0f && y < floatBottom) y = floatBottom
+        floatWidth = 0f
+    }
     private var numbers: Map<*, *>? = null
 
     private val canvas: Canvas get() = page!!.canvas
@@ -97,6 +109,7 @@ class DocumentRenderer(private val typeface: (String?, Boolean) -> Typeface) {
     }
 
     private fun newPage() {
+        floatWidth = 0f
         finishPage()
         pageNo++
         page = doc.startPage(
@@ -130,7 +143,9 @@ class DocumentRenderer(private val typeface: (String?, Boolean) -> Typeface) {
         try {
             newPage()
             blocks.forEachIndexed { index, b ->
-                when (b["type"] as String) {
+                val type = b["type"] as String
+                if (type != "text") clearFloat()
+                when (type) {
                     "pageBreak" -> if (!atPageTop) newPage()
                     "divider" -> divider(b)
                     "image" -> image(b, index)
@@ -178,6 +193,25 @@ class DocumentRenderer(private val typeface: (String?, Boolean) -> Typeface) {
         if (y + h > bottom && !atPageTop) newPage()
         val contentW = pageW - 2 * side
         val rtl = b["dir"] == "rtl"
+        val wrap = b["wrap"] as? String
+        if (wrap == "textRight" || wrap == "textLeft") {
+            // Picture on one side; the next text blocks flow beside it.
+            floatOnLeft = wrap == "textRight"
+            val fx = if (floatOnLeft) side else pageW - side - w
+            images.add(
+                mapOf(
+                    "block" to index,
+                    "page" to pageNo,
+                    "x" to fx.toDouble(),
+                    "y" to y.toDouble(),
+                    "w" to w.toDouble(),
+                    "h" to h.toDouble(),
+                ),
+            )
+            floatWidth = w + 10f
+            floatBottom = y + h + ((b["spaceAfter"] as? Number)?.toFloat() ?: 0f)
+            return
+        }
         val x = when (b["align"] as? String ?: "center") {
             "start", "justify" -> if (rtl) pageW - side - w else side
             "end" -> if (rtl) side else pageW - side - w
@@ -252,7 +286,11 @@ class DocumentRenderer(private val typeface: (String?, Boolean) -> Typeface) {
         val base = b["base"] as Map<*, *>
         val rtl = b["dir"] == "rtl"
         val indent = (b["indent"] as? Number)?.toFloat() ?: 0f
-        val widthPt = pageW - 2 * side - indent
+        spaceBefore(b)
+        if (floatWidth > 0f && y >= floatBottom) floatWidth = 0f
+        val narrow = if (floating) floatWidth else 0f
+        val shift = if (floating && floatOnLeft) floatWidth else 0f
+        val widthPt = pageW - 2 * side - indent - narrow
         val paint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
             textSize = (base["size"] as Number).toFloat() * k
             typeface = typeface(base["fontPath"] as? String, false)
@@ -261,9 +299,8 @@ class DocumentRenderer(private val typeface: (String?, Boolean) -> Typeface) {
         val text = buildText(runs, base)
         val layout = layout(text, paint, (widthPt * k).toInt(), b["align"] as? String ?: "start", rtl, lineHeight)
         // Text box x (left edge): the indent is on the start side.
-        val x = if (rtl) side else side + indent
+        val x = (if (rtl) side else side + indent) + shift
 
-        spaceBefore(b)
         val firstLineH = (layout.getLineBottom(0) - layout.getLineTop(0)) / k
         // Keep headings with the next lines; never start a block with too little room.
         val needed = if (b["keepWithNext"] == true) firstLineH + 40f else firstLineH
@@ -325,7 +362,7 @@ class DocumentRenderer(private val typeface: (String?, Boolean) -> Typeface) {
 
         if (quote) {
             val bar = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFB0BEC5.toInt() }
-            val bx = if (rtl) pageW - side - 3f else side
+            val bx = if (rtl) x + layout.width / k + indent - 3f else x - indent
             c.drawRect(bx, y, bx + 3f, y + (bottomPx - topPx) / k, bar)
         }
         if (prefix != null && first == 0) {
@@ -333,7 +370,7 @@ class DocumentRenderer(private val typeface: (String?, Boolean) -> Typeface) {
             val pl = layout(prefix, p, ceil(indent * k).toInt(), "end", rtl, lineHeight)
             // Align the prefix baseline with the first line's baseline.
             val dy = (layout.getLineBaseline(0) - pl.getLineBaseline(0)) / k
-            val px = if (rtl) pageW - side - indent else side
+            val px = if (rtl) x + layout.width / k else x - indent
             c.save()
             c.translate(px, y + dy)
             c.scale(1 / k, 1 / k)

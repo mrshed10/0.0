@@ -2161,4 +2161,53 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get formatsBody =>
       'تُفتح هنا ملفات PDF ووورد (DOCX) وإكسل (XLSX) وباوربوينت (PPTX). زر «تحرير النص مباشرة» يفتح نص أي منها في المحرر، ثم احفظه أو صدّره بصيغة PDF أو DOCX أو TXT أو HTML أو XLSX أو PPTX. الصيغ القديمة (DOC وXLS وPPT) يجب حفظها أولاً بصيغة DOCX أو XLSX أو PPTX من تطبيقات أوفيس أو جوجل.';
+
+  @override
+  String get exportAs => 'تصدير';
+
+  @override
+  String get exportFmtPdf => 'PDF (معاينة وطباعة وحفظ في المكتبة)';
+
+  @override
+  String get exportFmtPdfDesc => 'تخطيط A4 مطابق مع الخطوط والصور';
+
+  @override
+  String get exportFmtDocxDesc => 'قابل للتحرير في وورد ومستندات جوجل: العناوين والتنسيق والقوائم والصور';
+
+  @override
+  String get exportFmtTxtDesc => 'نص فقط بدون تنسيق';
+
+  @override
+  String get exportFmtHtmlDesc => 'صفحة ويب بالتنسيق والصور';
+
+  @override
+  String get exportFmtXlsx => 'جدول إكسل';
+
+  @override
+  String get exportFmtXlsxDesc => 'كل فقرة صف، وافصل الخلايا بعلامة | أو Tab. فاصل الصفحة يبدأ ورقة جديدة.';
+
+  @override
+  String get exportFmtPptx => 'شرائح باوربوينت';
+
+  @override
+  String get exportFmtPptxDesc => 'كل عنوان يبدأ شريحة، والنص تحته يصبح نقاطها مع أول صورة';
+
+  @override
+  String get textWrap => 'موضع النص';
+
+  @override
+  String get textAboveImage => 'النص فوق الصورة';
+
+  @override
+  String get textBelowImage => 'النص تحت الصورة';
+
+  @override
+  String get textRightOfImage => 'النص يمين الصورة';
+
+  @override
+  String get textLeftOfImage => 'النص يسار الصورة';
+
+  @override
+  String get imageDragHint =>
+      'حدّد الصورة ثم اسحبها: يميناً أو يساراً لتغيير جانبها، وأعلى أو أسفل لنقلها بين الفقرات.';
 }

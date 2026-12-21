@@ -139,7 +139,13 @@ class DocRenderService {
         final im = images[i];
         if (im == null) continue;
         final box = _imageBox(b, im, s);
-        blocks.add({...common, 'width': box.width, 'height': box.height, 'spaceAfter': s.fontSize * 0.6});
+        blocks.add({
+          ...common,
+          'width': box.width,
+          'height': box.height,
+          'spaceAfter': s.fontSize * 0.6,
+          if (b.wrap != ImageWrap.none) 'wrap': b.wrap.name,
+        });
       } else if (b.type.isText) {
         blocks.add({
           ...common,
@@ -248,17 +254,26 @@ class DocRenderService {
     final contentBottom = s.pageSize.height - s.marginBottom;
     var page = pdf.pages.add();
     var y = s.marginTop;
+    // Picture with text beside it (see ImageWrap).
+    var floatW = 0.0, floatBottom = 0.0;
+    var floatLeft = false;
     bool atTop() => y <= s.marginTop + 0.01;
     void newPage() {
       page = pdf.pages.add();
       y = s.marginTop;
+      floatW = 0;
     }
 
     for (var i = 0; i < doc.blocks.length; i++) {
       final b = doc.blocks[i];
       final bs = BlockStyle.of(b.type, s);
       final rtl = resolvedDir(b, s) == TextDir.rtl;
+      if (!b.type.isText && floatW > 0) {
+        y = math.max(y, floatBottom);
+        floatW = 0;
+      }
       if (!atTop()) y += bs.spaceBefore;
+      if (floatW > 0 && y >= floatBottom) floatW = 0;
       switch (b.type) {
         case BlockType.pageBreak:
           if (!atTop()) newPage();
@@ -279,7 +294,19 @@ class DocRenderService {
           final maxH = contentBottom - s.marginTop;
           if (box.height > maxH) box = Size(box.width * maxH / box.height, maxH);
           if (y + box.height > contentBottom && !atTop()) newPage();
-          final x = s.marginSide + (s.contentWidth - box.width) / 2;
+          if (b.wrap != ImageWrap.none) {
+            floatLeft = b.wrap == ImageWrap.textRight;
+            final fx = floatLeft ? s.marginSide : s.pageSize.width - s.marginSide - box.width;
+            page.graphics.drawImage(sf.PdfBitmap(im.bytes), Rect.fromLTWH(fx, y, box.width, box.height));
+            floatW = box.width + 10;
+            floatBottom = y + box.height + s.fontSize * 0.6;
+            continue;
+          }
+          final x = switch (b.align) {
+            BlockAlign.center => s.marginSide + (s.contentWidth - box.width) / 2,
+            BlockAlign.end => rtl ? s.marginSide : s.pageSize.width - s.marginSide - box.width,
+            _ => rtl ? s.pageSize.width - s.marginSide - box.width : s.marginSide,
+          };
           page.graphics.drawImage(sf.PdfBitmap(im.bytes), Rect.fromLTWH(x, y, box.width, box.height));
           y += box.height + s.fontSize * 0.6;
           continue;
@@ -305,8 +332,8 @@ class DocRenderService {
         },
         lineSpacing: size * (s.lineHeight - 1),
       );
-      final width = s.contentWidth - bs.indent;
-      final x = rtl ? s.marginSide : s.marginSide + bs.indent;
+      final width = s.contentWidth - bs.indent - floatW;
+      final x = (rtl ? s.marginSide : s.marginSide + bs.indent) + (floatLeft ? floatW : 0);
       final lineH = pdfFont.height * s.lineHeight;
       if (y + lineH * (b.type.isHeading ? 3 : 1) > contentBottom && !atTop()) newPage();
       final prefix = prefixes[i];
@@ -315,7 +342,7 @@ class DocRenderService {
           prefix,
           pdfFont,
           brush: sf.PdfSolidBrush(sf.PdfColor(0, 0, 0)),
-          bounds: Rect.fromLTWH(rtl ? x + width + 4 : s.marginSide, y, bs.indent - 4, lineH),
+          bounds: Rect.fromLTWH(rtl ? x + width + 4 : x - bs.indent, y, bs.indent - 4, lineH),
           format: sf.PdfStringFormat(
             textDirection: rtl ? sf.PdfTextDirection.rightToLeft : sf.PdfTextDirection.leftToRight,
             alignment: sf.PdfTextAlignment.center,

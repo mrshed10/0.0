@@ -1026,5 +1026,21 @@
   "openFile": "Open file",
   "filterAll": "All",
   "formatsTitle": "Supported formats",
-  "formatsBody": "PDF, Word (DOCX), Excel (XLSX) and PowerPoint (PPTX) open here. “Edit text directly” opens the text of any of them in the editor; then save or export it as PDF, DOCX, TXT, HTML, XLSX or PPTX. Old formats (DOC, XLS, PPT) must first be saved as DOCX, XLSX or PPTX in Office or Google apps."
+  "formatsBody": "PDF, Word (DOCX), Excel (XLSX) and PowerPoint (PPTX) open here. “Edit text directly” opens the text of any of them in the editor; then save or export it as PDF, DOCX, TXT, HTML, XLSX or PPTX. Old formats (DOC, XLS, PPT) must first be saved as DOCX, XLSX or PPTX in Office or Google apps.",
+  "exportAs": "Export",
+  "exportFmtPdf": "PDF (preview, print, library)",
+  "exportFmtPdfDesc": "Exact A4 layout with fonts and pictures",
+  "exportFmtDocxDesc": "Editable in Word / Google Docs: headings, styles, lists, pictures",
+  "exportFmtTxtDesc": "Plain text only",
+  "exportFmtHtmlDesc": "A web page with styles and pictures",
+  "exportFmtXlsx": "Excel table",
+  "exportFmtXlsxDesc": "Each paragraph is a row; separate cells with | or tab. A page break starts a new sheet.",
+  "exportFmtPptx": "PowerPoint slides",
+  "exportFmtPptxDesc": "Each heading starts a slide; the text below becomes its points, with the first picture",
+  "textWrap": "Text position",
+  "textAboveImage": "Text above the picture",
+  "textBelowImage": "Text below the picture",
+  "textRightOfImage": "Text to the right of the picture",
+  "textLeftOfImage": "Text to the left of the picture",
+  "imageDragHint": "Select a picture, then drag it: sideways to change its side, up or down to move it between paragraphs."
 }

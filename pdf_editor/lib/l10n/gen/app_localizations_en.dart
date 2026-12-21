@@ -2161,4 +2161,55 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get formatsBody =>
       'PDF, Word (DOCX), Excel (XLSX) and PowerPoint (PPTX) open here. “Edit text directly” opens the text of any of them in the editor; then save or export it as PDF, DOCX, TXT, HTML, XLSX or PPTX. Old formats (DOC, XLS, PPT) must first be saved as DOCX, XLSX or PPTX in Office or Google apps.';
+
+  @override
+  String get exportAs => 'Export';
+
+  @override
+  String get exportFmtPdf => 'PDF (preview, print, library)';
+
+  @override
+  String get exportFmtPdfDesc => 'Exact A4 layout with fonts and pictures';
+
+  @override
+  String get exportFmtDocxDesc => 'Editable in Word / Google Docs: headings, styles, lists, pictures';
+
+  @override
+  String get exportFmtTxtDesc => 'Plain text only';
+
+  @override
+  String get exportFmtHtmlDesc => 'A web page with styles and pictures';
+
+  @override
+  String get exportFmtXlsx => 'Excel table';
+
+  @override
+  String get exportFmtXlsxDesc =>
+      'Each paragraph is a row; separate cells with | or tab. A page break starts a new sheet.';
+
+  @override
+  String get exportFmtPptx => 'PowerPoint slides';
+
+  @override
+  String get exportFmtPptxDesc =>
+      'Each heading starts a slide; the text below becomes its points, with the first picture';
+
+  @override
+  String get textWrap => 'Text position';
+
+  @override
+  String get textAboveImage => 'Text above the picture';
+
+  @override
+  String get textBelowImage => 'Text below the picture';
+
+  @override
+  String get textRightOfImage => 'Text to the right of the picture';
+
+  @override
+  String get textLeftOfImage => 'Text to the left of the picture';
+
+  @override
+  String get imageDragHint =>
+      'Select a picture, then drag it: sideways to change its side, up or down to move it between paragraphs.';
 }

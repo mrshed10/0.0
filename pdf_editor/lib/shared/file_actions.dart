@@ -35,6 +35,9 @@ class FileActions {
     '.html' => 'text/html',
     '.docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     '.zip' => 'application/zip',
+    '.xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    '.pptx' => 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    '.webp' => 'image/webp',
     _ => 'application/octet-stream',
   };
 

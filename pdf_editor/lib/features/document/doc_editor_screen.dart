@@ -4,16 +4,21 @@ import 'dart:math' as math;
 
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
 
 import '../../core/arabic/text_spec.dart';
+import '../../core/document/doc_export.dart';
 import '../../core/document/doc_model.dart';
 import '../../core/document/doc_render_service.dart';
 import '../../core/document/doc_repository.dart';
 import '../../core/fonts/font_manager.dart';
+import '../../core/storage/app_paths.dart';
+import '../../core/utils/format.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../shared/color_palette.dart';
 import '../../shared/dialogs.dart';
+import '../../shared/file_result_sheet.dart';
 import '../../shared/image_edit/image_edit_screen.dart';
 import '../fonts/fonts_screen.dart';
 import '../signatures/signatures_screen.dart';
@@ -251,7 +256,11 @@ class _DocEditorScreenState extends State<DocEditorScreen> {
     final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 3000);
     if (x == null) return;
     final path = await _repo.copyAsset(x.path);
-    _insertAfterActive(DocBlock(id: _repo.newId(), type: BlockType.image, imagePath: path, align: BlockAlign.center));
+    final block = DocBlock(id: _repo.newId(), type: BlockType.image, imagePath: path, align: BlockAlign.center);
+    _insertAfterActive(block);
+    if (!mounted) return;
+    setState(() => _activeId = block.id);
+    showSnack(context, AppLocalizations.of(context).imageDragHint);
   }
 
   /// Inserts a saved (or newly drawn) handwritten signature as a
@@ -340,12 +349,68 @@ class _DocEditorScreenState extends State<DocEditorScreen> {
     );
   }
 
-  Future<void> _preview() async {
+  /// Save / export as PDF (preview), DOCX, TXT, HTML, XLSX or PPTX.
+  Future<void> _export() async {
+    final l = AppLocalizations.of(context);
     _syncAll();
     await _repo.save(_doc);
     if (!mounted) return;
     FocusScope.of(context).unfocus();
-    await Navigator.push(context, MaterialPageRoute(builder: (_) => DocPreviewScreen(doc: _doc)));
+    final format = await showModalBottomSheet<Object>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (c) => SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Text(l.exportAs, style: Theme.of(c).textTheme.titleMedium),
+              ),
+              ListTile(
+                leading: const Icon(Icons.picture_as_pdf_outlined),
+                title: Text(l.exportFmtPdf),
+                subtitle: Text(l.exportFmtPdfDesc),
+                onTap: () => Navigator.pop(c, 'pdf'),
+              ),
+              for (final (f, icon, title, desc) in [
+                (DocExportFormat.docx, Icons.description_outlined, l.exportFormatDocx, l.exportFmtDocxDesc),
+                (DocExportFormat.txt, Icons.notes, l.exportFormatTxt, l.exportFmtTxtDesc),
+                (DocExportFormat.html, Icons.html, l.exportFormatHtml, l.exportFmtHtmlDesc),
+                (DocExportFormat.xlsx, Icons.table_chart_outlined, l.exportFmtXlsx, l.exportFmtXlsxDesc),
+                (DocExportFormat.pptx, Icons.slideshow_outlined, l.exportFmtPptx, l.exportFmtPptxDesc),
+              ])
+                ListTile(
+                  leading: Icon(icon),
+                  title: Text('$title (${f.extension.substring(1).toUpperCase()})'),
+                  subtitle: Text(desc),
+                  onTap: () => Navigator.pop(c, f),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!mounted || format == null) return;
+    if (format == 'pdf') {
+      await Navigator.push(context, MaterialPageRoute(builder: (_) => DocPreviewScreen(doc: _doc)));
+      return;
+    }
+    final f = format as DocExportFormat;
+    final name = '${sanitizeFileName(_doc.title.isEmpty ? 'document' : _doc.title)}${f.extension}';
+    final file = await runWithProgress<File>(context, () async {
+      final out = File(p.join(AppPaths.instance.work.path, name));
+      await out.writeAsBytes(DocExport.build(f, _doc));
+      return out;
+    });
+    if (file == null || !mounted) return;
+    await showFileResultSheet(
+      context,
+      file,
+      onSaveToLibrary: f == DocExportFormat.docx || f == DocExportFormat.xlsx || f == DocExportFormat.pptx,
+    );
   }
 
   // ----------------------------------------------------------------- build
@@ -372,11 +437,7 @@ class _DocEditorScreenState extends State<DocEditorScreen> {
           IconButton(tooltip: l.pageSetup, icon: const Icon(Icons.tune), onPressed: _pageSetup),
           Padding(
             padding: const EdgeInsetsDirectional.only(end: 8),
-            child: FilledButton.icon(
-              onPressed: _preview,
-              icon: const Icon(Icons.picture_as_pdf_outlined),
-              label: Text(l.exportPdf),
-            ),
+            child: FilledButton.icon(onPressed: _export, icon: const Icon(Icons.ios_share), label: Text(l.exportAs)),
           ),
         ],
       ),
@@ -419,7 +480,7 @@ class _DocEditorScreenState extends State<DocEditorScreen> {
                           data: ThemeData.light(useMaterial3: true),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [for (final (i, b) in _doc.blocks.indexed) _buildBlock(b, i, prefixes[i])],
+                            children: _buildBlocks(prefixes),
                           ),
                         ),
                       ),
@@ -433,6 +494,149 @@ class _DocEditorScreenState extends State<DocEditorScreen> {
         ],
       ),
     );
+  }
+
+  /// Image aspect ratios (height / width), loaded lazily for the layout.
+  final _aspect = <String, double>{};
+
+  double _aspectOf(String? path) {
+    if (path == null) return 0.75;
+    final known = _aspect[path];
+    if (known != null) return known;
+    _aspect[path] = 0.75;
+    final stream = FileImage(File(path)).resolve(ImageConfiguration.empty);
+    late final ImageStreamListener listener;
+    listener = ImageStreamListener((info, _) {
+      _aspect[path] = info.image.height / info.image.width;
+      stream.removeListener(listener);
+      if (mounted) setState(() {});
+    }, onError: (_, _) => stream.removeListener(listener));
+    stream.addListener(listener);
+    return 0.75;
+  }
+
+  /// Blocks in order; a picture with text beside it takes the following
+  /// text blocks into a row, as many as fit next to it (like the PDF).
+  List<Widget> _buildBlocks(List<String?> prefixes) {
+    final out = <Widget>[];
+    final blocks = _doc.blocks;
+    var i = 0;
+    while (i < blocks.length) {
+      final b = blocks[i];
+      if (b.type != BlockType.image || b.wrap == ImageWrap.none) {
+        out.add(_buildBlock(b, i, prefixes[i]));
+        i++;
+        continue;
+      }
+      final imgW = math.min(_doc.setup.contentWidth * b.imageWidth * _scale, _contentWidth * 0.7);
+      final imgH = imgW * _aspectOf(b.imagePath);
+      final textW = math.max(40.0, _contentWidth - imgW - 10 * _scale);
+      final beside = <Widget>[];
+      var used = 0.0;
+      var j = i + 1;
+      while (j < blocks.length && blocks[j].type.isText && used < imgH) {
+        final t = blocks[j];
+        final size = (BlockStyle.of(t.type, _doc.setup).size) * _scale;
+        final lines = (t.plainText.length * size * 0.5 / textW).ceil().clamp(1, 1000);
+        used += lines * size * _doc.setup.lineHeight + size * 0.5;
+        beside.add(_buildBlock(t, j, prefixes[j]));
+        j++;
+      }
+      final image = SizedBox(width: imgW, child: _buildBlock(b, i, null));
+      final text = Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: beside),
+      );
+      out.add(
+        Directionality(
+          // Physical sides: the picture stays left or right in both languages.
+          textDirection: TextDirection.ltr,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: b.wrap == ImageWrap.textRight
+                ? [image, SizedBox(width: 10 * _scale), _ltrChild(text)]
+                : [_ltrChild(text), SizedBox(width: 10 * _scale), image],
+          ),
+        ),
+      );
+      i = j;
+    }
+    return out;
+  }
+
+  /// Restores the document direction inside the physical-direction row.
+  Widget _ltrChild(Widget w) => w is Expanded
+      ? Expanded(
+          child: Directionality(textDirection: _doc.setup.rtl ? TextDirection.rtl : TextDirection.ltr, child: w.child),
+        )
+      : w;
+
+  // Drag of the selected picture: horizontal = side / alignment,
+  // vertical = position among the blocks.
+  Offset _drag = Offset.zero;
+
+  void _endImageDrag(DocBlock b) {
+    final d = _drag;
+    setState(() => _drag = Offset.zero);
+    final steps = (d.dy / (40 * _scale)).truncate();
+    if (steps != 0) {
+      final i = _doc.blocks.indexOf(b);
+      final j = (i + steps).clamp(0, _doc.blocks.length - 1);
+      _doc.blocks
+        ..removeAt(i)
+        ..insert(j, b);
+    }
+    final threshold = 36.0;
+    if (d.dx.abs() > threshold) {
+      final right = d.dx > 0;
+      final rtl = _doc.setup.rtl;
+      if (b.wrap != ImageWrap.none) {
+        // Floating picture: dragging across moves it to the other side.
+        b.wrap = right ? ImageWrap.textLeft : ImageWrap.textRight;
+      } else {
+        final current = switch (b.align) {
+          BlockAlign.center => 0,
+          BlockAlign.end => rtl ? -1 : 1,
+          _ => rtl ? 1 : -1,
+        };
+        final next = (current + (right ? 1 : -1)).clamp(-1, 1);
+        b.align = switch (next) {
+          0 => BlockAlign.center,
+          1 => rtl ? BlockAlign.start : BlockAlign.end,
+          _ => rtl ? BlockAlign.end : BlockAlign.start,
+        };
+      }
+    }
+    setState(() {});
+    _changed();
+  }
+
+  /// Text above / below / right / left of the active picture.
+  void _setTextPosition(DocBlock b, String where) {
+    final i = _doc.blocks.indexOf(b);
+    setState(() {
+      switch (where) {
+        case 'right':
+          b.wrap = ImageWrap.textRight;
+        case 'left':
+          b.wrap = ImageWrap.textLeft;
+        case 'above':
+          b.wrap = ImageWrap.none;
+          // Put the picture after the next text block.
+          if (i + 1 < _doc.blocks.length && _doc.blocks[i + 1].type.isText) {
+            _doc.blocks
+              ..removeAt(i)
+              ..insert(i + 1, b);
+          }
+        default:
+          b.wrap = ImageWrap.none;
+          if (i > 0 && _doc.blocks[i - 1].type.isText) {
+            _doc.blocks
+              ..removeAt(i)
+              ..insert(i - 1, b);
+          }
+      }
+    });
+    _changed();
   }
 
   Widget _buildBlock(DocBlock b, int index, String? prefix) {
@@ -479,22 +683,35 @@ class _DocEditorScreenState extends State<DocEditorScreen> {
           ),
         );
       case BlockType.image:
-        final w = math.min(_doc.setup.contentWidth * b.imageWidth * _scale, _contentWidth);
+        final floating = b.wrap != ImageWrap.none;
+        final w = floating ? double.infinity : math.min(_doc.setup.contentWidth * b.imageWidth * _scale, _contentWidth);
         final file = b.imagePath == null ? null : File(b.imagePath!);
-        return selectable(
-          Padding(
-            padding: EdgeInsets.only(bottom: _doc.setup.fontSize * 0.6 * _scale),
-            child: Align(
-              alignment: switch (b.align) {
-                BlockAlign.center => Alignment.center,
-                BlockAlign.end => AlignmentDirectional.centerEnd.resolve(dir),
-                _ => AlignmentDirectional.centerStart.resolve(dir),
-              },
-              child: SizedBox(
-                width: w,
-                child: file != null && file.existsSync()
-                    ? Image.file(file, fit: BoxFit.fitWidth)
-                    : const AspectRatio(aspectRatio: 4 / 3, child: Placeholder()),
+        final picture = SizedBox(
+          width: w,
+          child: file != null && file.existsSync()
+              ? Image.file(file, fit: BoxFit.fitWidth)
+              : const AspectRatio(aspectRatio: 4 / 3, child: Placeholder()),
+        );
+        return GestureDetector(
+          // Drag the selected picture to move it.
+          onPanStart: selected ? (_) => setState(() => _drag = Offset.zero) : null,
+          onPanUpdate: selected ? (d) => setState(() => _drag += d.delta) : null,
+          onPanEnd: selected ? (_) => _endImageDrag(b) : null,
+          child: Transform.translate(
+            offset: selected ? _drag : Offset.zero,
+            child: selectable(
+              Padding(
+                padding: EdgeInsets.only(bottom: _doc.setup.fontSize * 0.6 * _scale),
+                child: floating
+                    ? picture
+                    : Align(
+                        alignment: switch (b.align) {
+                          BlockAlign.center => Alignment.center,
+                          BlockAlign.end => AlignmentDirectional.centerEnd.resolve(dir),
+                          _ => AlignmentDirectional.centerStart.resolve(dir),
+                        },
+                        child: picture,
+                      ),
               ),
             ),
           ),
@@ -841,6 +1058,27 @@ class _FormatBar extends StatelessWidget {
       if (b.type == BlockType.image) {
         children.addAll([
           btn(Icons.crop_rotate, l.editImage, () => s._editImageBlock(b)),
+          PopupMenuButton<String>(
+            tooltip: l.textWrap,
+            icon: Icon(switch (b.wrap) {
+              ImageWrap.textRight => Icons.format_textdirection_l_to_r,
+              ImageWrap.textLeft => Icons.format_textdirection_r_to_l,
+              ImageWrap.none => Icons.wrap_text,
+            }),
+            onSelected: (v) => s._setTextPosition(b, v),
+            itemBuilder: (_) => [
+              for (final (v, icon, label) in [
+                ('above', Icons.vertical_align_top, l.textAboveImage),
+                ('below', Icons.vertical_align_bottom, l.textBelowImage),
+                ('right', Icons.format_textdirection_l_to_r, l.textRightOfImage),
+                ('left', Icons.format_textdirection_r_to_l, l.textLeftOfImage),
+              ])
+                PopupMenuItem(
+                  value: v,
+                  child: ListTile(leading: Icon(icon), title: Text(label)),
+                ),
+            ],
+          ),
           btn(Icons.photo_size_select_small, l.smaller, () {
             b.imageWidth = math.max(0.15, b.imageWidth - 0.1);
             s._changed();

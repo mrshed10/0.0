@@ -97,7 +97,7 @@ class OfficeText {
           }
         }
       }
-      for (final img in deck.content.whereType<ImageItem>().where((t) => t.page == page)) {
+      for (final img in [...deck.background, ...deck.content].whereType<ImageItem>().where((t) => t.page == page)) {
         final share = (img.rect.width / deck.pages[page - 1].width).clamp(0.2, 1.0);
         blocks.add(
           DocBlock(

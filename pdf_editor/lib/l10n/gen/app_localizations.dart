@@ -4198,6 +4198,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'PDF, Word (DOCX), Excel (XLSX) and PowerPoint (PPTX) open here. “Edit text directly” opens the text of any of them in the editor; then save or export it as PDF, DOCX, TXT, HTML, XLSX or PPTX. Old formats (DOC, XLS, PPT) must first be saved as DOCX, XLSX or PPTX in Office or Google apps.'**
   String get formatsBody;
+
+  /// No description provided for @exportAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get exportAs;
+
+  /// No description provided for @exportFmtPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF (preview, print, library)'**
+  String get exportFmtPdf;
+
+  /// No description provided for @exportFmtPdfDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Exact A4 layout with fonts and pictures'**
+  String get exportFmtPdfDesc;
+
+  /// No description provided for @exportFmtDocxDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Editable in Word / Google Docs: headings, styles, lists, pictures'**
+  String get exportFmtDocxDesc;
+
+  /// No description provided for @exportFmtTxtDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Plain text only'**
+  String get exportFmtTxtDesc;
+
+  /// No description provided for @exportFmtHtmlDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'A web page with styles and pictures'**
+  String get exportFmtHtmlDesc;
+
+  /// No description provided for @exportFmtXlsx.
+  ///
+  /// In en, this message translates to:
+  /// **'Excel table'**
+  String get exportFmtXlsx;
+
+  /// No description provided for @exportFmtXlsxDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Each paragraph is a row; separate cells with | or tab. A page break starts a new sheet.'**
+  String get exportFmtXlsxDesc;
+
+  /// No description provided for @exportFmtPptx.
+  ///
+  /// In en, this message translates to:
+  /// **'PowerPoint slides'**
+  String get exportFmtPptx;
+
+  /// No description provided for @exportFmtPptxDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Each heading starts a slide; the text below becomes its points, with the first picture'**
+  String get exportFmtPptxDesc;
+
+  /// No description provided for @textWrap.
+  ///
+  /// In en, this message translates to:
+  /// **'Text position'**
+  String get textWrap;
+
+  /// No description provided for @textAboveImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Text above the picture'**
+  String get textAboveImage;
+
+  /// No description provided for @textBelowImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Text below the picture'**
+  String get textBelowImage;
+
+  /// No description provided for @textRightOfImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Text to the right of the picture'**
+  String get textRightOfImage;
+
+  /// No description provided for @textLeftOfImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Text to the left of the picture'**
+  String get textLeftOfImage;
+
+  /// No description provided for @imageDragHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a picture, then drag it: sideways to change its side, up or down to move it between paragraphs.'**
+  String get imageDragHint;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
