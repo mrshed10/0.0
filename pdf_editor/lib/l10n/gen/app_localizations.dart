@@ -3800,7 +3800,7 @@ abstract class AppLocalizations {
   /// No description provided for @officeFormats.
   ///
   /// In en, this message translates to:
-  /// **'.docx • .xlsx • .pptx'**
+  /// **'DOCX • XLSX • PPTX'**
   String get officeFormats;
 
   /// No description provided for @officeReading.
@@ -4168,6 +4168,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unlock works only when you enter the file\'s correct password. Use it only on files you own or are authorized to open; the app does not crack or bypass passwords.'**
   String get unlockLegalNote;
+
+  /// No description provided for @officeChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose file'**
+  String get officeChoose;
 }
 
 class _AppLocalizationsDelegate

@@ -194,7 +194,7 @@ class _OfficeImportScreenState extends State<OfficeImportScreen> {
             }, size: 36),
             title: Text(_name ?? l.officePick, maxLines: 2, overflow: TextOverflow.ellipsis),
             subtitle: Text(l.officeFormats),
-            trailing: FilledButton.tonal(onPressed: _pick, child: Text(l.actionPickFile)),
+            trailing: FilledButton.tonal(onPressed: _pick, child: Text(l.officeChoose)),
             onTap: _pick,
           ),
         ),

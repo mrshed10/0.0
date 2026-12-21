@@ -1941,7 +1941,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get toolOfficeImportDesc =>
-      'تحويل ‎.docx و‎.xlsx و‎.pptx إلى PDF قابل للتحرير على جهازك';
+      'تحويل ملفات DOCX وXLSX وPPTX إلى PDF قابل للتحرير على جهازك';
 
   @override
   String get toolTextExport => 'نص PDF إلى وورد / TXT / HTML';
@@ -1953,14 +1953,14 @@ class AppLocalizationsAr extends AppLocalizations {
   String get officePick => 'اختر ملف وورد أو إكسل أو باوربوينت';
 
   @override
-  String get officeFormats => '.docx • .xlsx • .pptx';
+  String get officeFormats => 'DOCX • XLSX • PPTX';
 
   @override
   String get officeReading => 'جارٍ قراءة الملف…';
 
   @override
   String get officeLegacy =>
-      'صيغ أوفيس القديمة (‎.doc و‎.xls و‎.ppt) غير مدعومة. افتح الملف في تطبيق أوفيس أو تطبيقات جوجل واحفظه بصيغة ‎.docx أو ‎.xlsx أو ‎.pptx ثم أعد المحاولة.';
+      'صيغ أوفيس القديمة (DOC وXLS وPPT) غير مدعومة. افتح الملف في تطبيق أوفيس أو تطبيقات جوجل واحفظه بصيغة DOCX أو XLSX أو PPTX ثم أعد المحاولة.';
 
   @override
   String get officeInvalid =>
@@ -2084,7 +2084,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get cloudBackupDesc =>
-      'المكتبة والمستندات والسير الذاتية ومشاريع التحرير والتواقيع والخطوط والإعدادات في ملف ‎.zip واحد';
+      'المكتبة والمستندات والسير الذاتية ومشاريع التحرير والتواقيع والخطوط والإعدادات في ملف ZIP واحد';
 
   @override
   String get cloudBackupWorking => 'جارٍ إنشاء النسخة الاحتياطية…';
@@ -2175,4 +2175,7 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get unlockLegalNote =>
       'يعمل فك القفل فقط عند إدخال كلمة المرور الصحيحة للملف. استخدمه فقط مع الملفات التي تملكها أو المصرّح لك بفتحها؛ لا يكسر التطبيق كلمات المرور ولا يتجاوزها.';
+
+  @override
+  String get officeChoose => 'اختر ملفاً';
 }

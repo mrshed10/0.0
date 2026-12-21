@@ -193,11 +193,12 @@ const privacyAr = <LegalSection>[
   ),
   (
     '3. الاتصال بالإنترنت',
-    'يستخدم التطبيق الإنترنت في حالة واحدة فقط وبطلب منك: تنزيل حزم لغات التعرّف الضوئي على النص (العربية والإنجليزية) '
-        'من مستودع مشروع Tesseract العام على GitHub عند أول استخدام لأداة OCR. لا يُرسل في هذا الطلب أي ملف أو بيانات خاصة بك؛ '
-        'وكما في أي اتصال بالإنترنت، قد يرى خادم GitHub عنوان IP الخاص بجهازك وفق سياسة خصوصيته. '
-        'يمكنك بدلاً من ذلك استيراد ملفات اللغة يدوياً دون أي اتصال. '
-        'وإذا فتحت رابطاً خارجياً من داخل التطبيق فسيُفتح في متصفحك.',
+    'لا يتصل التطبيق بالإنترنت إلا في حالتين، وكلتاهما بطلب صريح منك:\n'
+        '• تنزيل حزم لغات التعرّف الضوئي على النص (العربية والإنجليزية) من مستودع مشروع Tesseract العام على GitHub عند أول استخدام لأداة OCR. '
+        'يمكنك بدلاً من ذلك استيراد ملفات اللغة يدوياً دون أي اتصال.\n'
+        '• تنزيل خط من رابط https تُدخله أنت بنفسك في شاشة الخطوط.\n'
+        'لا يُرسل في هذه الطلبات أي ملف أو بيانات خاصة بك؛ وكما في أي اتصال بالإنترنت، قد يرى الخادم المعني عنوان IP الخاص بجهازك وفق سياسته. '
+        'وإذا فتحت رابطاً خارجياً من داخل التطبيق (مثل مواقع الخطوط المجانية) فسيُفتح في متصفحك.',
   ),
   (
     '4. التخزين السحابي الاختياري',
@@ -211,7 +212,7 @@ const privacyAr = <LegalSection>[
   ),
   (
     '6. الأذونات',
-    '• الإنترنت: لتنزيل حزم لغات OCR فقط عند طلبك.\n'
+    '• الإنترنت: لتنزيل حزم لغات OCR أو خط من رابط تُدخله، وفقط عند طلبك.\n'
         '• الوصول إلى الملفات والصور والكاميرا: يتم عبر منتقيات النظام في أندرويد، وفقط للملف أو الصورة التي تختارها في كل مرة.',
   ),
   (
@@ -256,11 +257,13 @@ const privacyEn = <LegalSection>[
   ),
   (
     '3. Internet use',
-    'The app uses the internet in one case only, and only when you ask: downloading the OCR language packs (Arabic and '
-        'English) from the public Tesseract project repository on GitHub the first time you use text recognition. No file '
-        'or personal data of yours is sent in that request; as with any internet connection, GitHub’s server can see your '
-        'device’s IP address under its own privacy policy. You can instead import the language files manually without any '
-        'connection. If you open an external link from the app, it opens in your browser.',
+    'The app connects to the internet in two cases only, both at your explicit request:\n'
+        '• downloading the OCR language packs (Arabic and English) from the public Tesseract project repository on GitHub the '
+        'first time you use text recognition. You can instead import the language files manually without any connection;\n'
+        '• downloading a font from an https link that you enter yourself on the Fonts screen.\n'
+        'No file or personal data of yours is sent in these requests; as with any internet connection, the server involved can '
+        'see your device’s IP address under its own policy. If you open an external link from the app (such as free font '
+        'websites), it opens in your browser.',
   ),
   (
     '4. Optional cloud storage',
@@ -275,7 +278,7 @@ const privacyEn = <LegalSection>[
   ),
   (
     '6. Permissions',
-    '• Internet: only to download the OCR language packs when you ask.\n'
+    '• Internet: only to download the OCR language packs or a font from a link you enter, when you ask.\n'
         '• Files, photos and camera: accessed through Android’s system pickers, and only for the file or picture you choose each time.',
   ),
   (

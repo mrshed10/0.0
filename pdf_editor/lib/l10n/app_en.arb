@@ -878,7 +878,7 @@
   "toolTextExport": "PDF text to Word / TXT / HTML",
   "toolTextExportDesc": "Export the text of a PDF as an editable file",
   "officePick": "Choose a Word, Excel or PowerPoint file",
-  "officeFormats": ".docx • .xlsx • .pptx",
+  "officeFormats": "DOCX • XLSX • PPTX",
   "officeReading": "Reading the file…",
   "officeLegacy": "Old Office formats (.doc, .xls, .ppt) are not supported. Open the file in Office or Google apps and save it as .docx, .xlsx or .pptx, then try again.",
   "officeInvalid": "This file could not be read. It may be damaged or password-protected.",
@@ -1020,5 +1020,6 @@
   "consentPasswords": "The unlock tool only works with the file's correct password; the app does not crack passwords.",
   "consentFooter": "By tapping the button you agree to the Terms of Use and the Privacy Policy. Your agreement is saved on this device only.",
   "consentAccept": "I agree and continue",
-  "unlockLegalNote": "Unlock works only when you enter the file's correct password. Use it only on files you own or are authorized to open; the app does not crack or bypass passwords."
+  "unlockLegalNote": "Unlock works only when you enter the file's correct password. Use it only on files you own or are authorized to open; the app does not crack or bypass passwords.",
+  "officeChoose": "Choose file"
 }

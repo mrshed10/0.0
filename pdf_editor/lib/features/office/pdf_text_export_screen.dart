@@ -109,7 +109,11 @@ class _PdfTextExportScreenState extends State<PdfTextExportScreen> {
           child: Column(
             children: [
               for (final f in TextExportFormat.values)
-                RadioListTile(value: f, title: Text(_label(l, f)), subtitle: Text(f.extension)),
+                RadioListTile(
+                  value: f,
+                  title: Text(_label(l, f)),
+                  subtitle: Text(f.extension.substring(1).toUpperCase()),
+                ),
             ],
           ),
         ),

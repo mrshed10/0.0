@@ -1958,7 +1958,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get officePick => 'Choose a Word, Excel or PowerPoint file';
 
   @override
-  String get officeFormats => '.docx • .xlsx • .pptx';
+  String get officeFormats => 'DOCX • XLSX • PPTX';
 
   @override
   String get officeReading => 'Reading the file…';
@@ -2180,4 +2180,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get unlockLegalNote =>
       'Unlock works only when you enter the file\'s correct password. Use it only on files you own or are authorized to open; the app does not crack or bypass passwords.';
+
+  @override
+  String get officeChoose => 'Choose file';
 }
