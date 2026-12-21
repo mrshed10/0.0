@@ -20,11 +20,22 @@ enum ExportImageFormat { jpg, png }
 
 /// Rendering with PDFium (via pdfrx): covers and page → image export.
 class PdfRenderService {
-  static Future<rx.PdfDocument> open(PdfInput input) => rx.PdfDocument.openFile(
-    input.path,
-    passwordProvider: input.password == null ? null : () => input.password,
-    useProgressiveLoading: false,
-  );
+  /// Opens [input] with its password. The password is offered once: a wrong
+  /// one fails with [rx.PdfPasswordException] (there is no guessing).
+  static Future<rx.PdfDocument> open(PdfInput input) {
+    var offered = false;
+    return rx.PdfDocument.openFile(
+      input.path,
+      passwordProvider: input.password == null
+          ? null
+          : () {
+              if (offered) return null;
+              offered = true;
+              return input.password;
+            },
+      useProgressiveLoading: false,
+    );
+  }
 
   /// Renders page 1 into a PNG used as the file's cover.
   static Future<CoverResult> generateCover(String path, String id, {String? password, int width = 480}) async {

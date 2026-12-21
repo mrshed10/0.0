@@ -21,6 +21,7 @@ import 'package:arabic_pdf_editor/core/pdf/pdf_input.dart';
 import 'package:arabic_pdf_editor/core/pdf/pdf_page_service.dart';
 import 'package:arabic_pdf_editor/core/pdf/pdf_stamp_service.dart';
 import 'package:arabic_pdf_editor/core/storage/app_paths.dart';
+import 'package:arabic_pdf_editor/features/legal/legal_texts.dart';
 import 'package:arabic_pdf_editor/features/templates/studio_templates.dart';
 import 'package:arabic_pdf_editor/features/templates/template_kit.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -374,6 +375,45 @@ void main() {
       expect(File('${tmp.path}/escaped.txt').existsSync(), isFalse);
       expect(File('${c.parent.path}/escaped.txt').existsSync(), isFalse);
       AppPaths.initForTesting(tmp);
+    });
+  });
+
+  group('legal', () {
+    test('terms and privacy exist in both languages and say the key things', () {
+      for (final doc in LegalDoc.values) {
+        final ar = legalSections(doc, arabic: true);
+        final en = legalSections(doc, arabic: false);
+        expect(ar.length, en.length, reason: '$doc sections differ');
+        expect(ar.every((s) => s.$1.isNotEmpty && s.$2.length > 40), isTrue);
+      }
+      final privacyEn = legalSections(LegalDoc.privacy, arabic: false).map((s) => s.$2).join(' ');
+      final privacyAr = legalSections(LegalDoc.privacy, arabic: true).map((s) => s.$2).join(' ');
+      expect(privacyEn, contains('does not upload your files'));
+      expect(privacyAr, contains('لا يرفع ملفاتك'));
+      final termsAr = legalSections(LegalDoc.terms, arabic: true).map((s) => s.$2).join(' ');
+      expect(termsAr, contains('التزوير'));
+      expect(termsAr, contains('مرشد الصالحي'));
+      for (final doc in LegalDoc.values) {
+        for (final ar in [true, false]) {
+          expect(legalSections(doc, arabic: ar).map((s) => s.$2).join(), isNot(contains('@')));
+        }
+      }
+    });
+
+    test('unlock works only with the correct password', () async {
+      if (!pdfiumReady) return;
+      final plain = File('${tmp.path}/plain.pdf')
+        ..writeAsBytesSync(PdfPageService.blankDocument([const Size(200, 200)]));
+      final locked = File('${tmp.path}/locked.pdf')
+        ..writeAsBytesSync(PdfStampService.protect(PdfInput(plain.path), 'Secret-123'));
+      await expectLater(PdfPageService.unlock(PdfInput(locked.path)), throwsA(isA<rx.PdfPasswordException>()));
+      await expectLater(
+        PdfPageService.unlock(PdfInput(locked.path, password: 'wrong')),
+        throwsA(isA<rx.PdfPasswordException>()),
+      );
+      final open = File('${tmp.path}/open.pdf')
+        ..writeAsBytesSync(await PdfPageService.unlock(PdfInput(locked.path, password: 'Secret-123')));
+      expect(await PdfPageService.pageCount(PdfInput(open.path)), 1);
     });
   });
 }

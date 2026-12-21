@@ -1352,7 +1352,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutPrivacy.
   ///
   /// In en, this message translates to:
-  /// **'Privacy: your files never leave your device. No accounts, no tracking.'**
+  /// **'Privacy: no file is uploaded to any server. No accounts, no ads, no tracking.'**
   String get aboutPrivacy;
 
   /// No description provided for @aboutLicenses.
@@ -4108,6 +4108,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Import, save and back up with Drive or Dropbox'**
   String get toolCloudDesc;
+
+  /// No description provided for @legalTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms of Use & Disclaimer'**
+  String get legalTerms;
+
+  /// No description provided for @legalPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy Policy'**
+  String get legalPrivacy;
+
+  /// No description provided for @consentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Before you start'**
+  String get consentTitle;
+
+  /// No description provided for @consentLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'This app is a local tool: your files are processed and stay on your device. No account, no ads, no tracking, and nothing is uploaded to any server.'**
+  String get consentLocal;
+
+  /// No description provided for @consentResponsibility.
+  ///
+  /// In en, this message translates to:
+  /// **'You alone are fully responsible for the content of the files you edit, create, sign or share, and for having the right to use them.'**
+  String get consentResponsibility;
+
+  /// No description provided for @consentProhibited.
+  ///
+  /// In en, this message translates to:
+  /// **'Using the app for forgery (documents, certificates, seals or signatures), infringing the rights of others, or any unlawful purpose is strictly prohibited.'**
+  String get consentProhibited;
+
+  /// No description provided for @consentPasswords.
+  ///
+  /// In en, this message translates to:
+  /// **'The unlock tool only works with the file\'s correct password; the app does not crack passwords.'**
+  String get consentPasswords;
+
+  /// No description provided for @consentFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'By tapping the button you agree to the Terms of Use and the Privacy Policy. Your agreement is saved on this device only.'**
+  String get consentFooter;
+
+  /// No description provided for @consentAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'I agree and continue'**
+  String get consentAccept;
+
+  /// No description provided for @unlockLegalNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock works only when you enter the file\'s correct password. Use it only on files you own or are authorized to open; the app does not crack or bypass passwords.'**
+  String get unlockLegalNote;
 }
 
 class _AppLocalizationsDelegate

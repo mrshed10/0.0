@@ -6,6 +6,8 @@ import 'package:provider/provider.dart';
 import '../core/platform/incoming_files.dart';
 import '../core/storage/library_repository.dart';
 import '../features/fonts/fonts_screen.dart';
+import '../features/legal/consent_screen.dart';
+import '../features/legal/legal_texts.dart';
 import '../features/library/library_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/signatures/signatures_screen.dart';
@@ -40,7 +42,8 @@ class ArabicPdfApp extends StatelessWidget {
         // Arabic-first product: unknown system languages get English.
         return const Locale('en');
       },
-      home: const HomeShell(),
+      // One-time agreement before first use; stored locally.
+      home: settings.consentVersion >= kConsentVersion ? const HomeShell() : const ConsentScreen(),
     );
   }
 }

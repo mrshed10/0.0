@@ -60,6 +60,13 @@ class _SecurityScreenState extends State<SecurityScreen> {
             if (s != null) setState(() => _pdf = s);
           },
         ),
+        if (!widget.protect) ...[
+          const SizedBox(height: 12),
+          Card(
+            color: Theme.of(context).colorScheme.secondaryContainer,
+            child: ListTile(leading: const Icon(Icons.key_outlined), title: Text(l.unlockLegalNote)),
+          ),
+        ],
         if (widget.protect) ...[
           const SizedBox(height: 16),
           TextField(

@@ -664,7 +664,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aboutPrivacy =>
-      'Privacy: your files never leave your device. No accounts, no tracking.';
+      'Privacy: no file is uploaded to any server. No accounts, no ads, no tracking.';
 
   @override
   String get aboutLicenses => 'Open-source licenses';
@@ -2144,4 +2144,40 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get toolCloudDesc => 'Import, save and back up with Drive or Dropbox';
+
+  @override
+  String get legalTerms => 'Terms of Use & Disclaimer';
+
+  @override
+  String get legalPrivacy => 'Privacy Policy';
+
+  @override
+  String get consentTitle => 'Before you start';
+
+  @override
+  String get consentLocal =>
+      'This app is a local tool: your files are processed and stay on your device. No account, no ads, no tracking, and nothing is uploaded to any server.';
+
+  @override
+  String get consentResponsibility =>
+      'You alone are fully responsible for the content of the files you edit, create, sign or share, and for having the right to use them.';
+
+  @override
+  String get consentProhibited =>
+      'Using the app for forgery (documents, certificates, seals or signatures), infringing the rights of others, or any unlawful purpose is strictly prohibited.';
+
+  @override
+  String get consentPasswords =>
+      'The unlock tool only works with the file\'s correct password; the app does not crack passwords.';
+
+  @override
+  String get consentFooter =>
+      'By tapping the button you agree to the Terms of Use and the Privacy Policy. Your agreement is saved on this device only.';
+
+  @override
+  String get consentAccept => 'I agree and continue';
+
+  @override
+  String get unlockLegalNote =>
+      'Unlock works only when you enter the file\'s correct password. Use it only on files you own or are authorized to open; the app does not crack or bypass passwords.';
 }

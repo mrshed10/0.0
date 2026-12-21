@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/gen/app_localizations.dart';
+import '../legal/legal_screen.dart';
+import '../legal/legal_texts.dart';
 
 /// App information, including the developer's name.
 class AboutScreen extends StatelessWidget {
@@ -36,6 +38,22 @@ class AboutScreen extends StatelessWidget {
               ),
               Card(
                 child: ListTile(leading: const Icon(Icons.shield_outlined), title: Text(l.aboutPrivacy)),
+              ),
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.description_outlined),
+                  title: Text(l.legalTerms),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => openLegal(context, LegalDoc.terms),
+                ),
+              ),
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.privacy_tip_outlined),
+                  title: Text(l.legalPrivacy),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => openLegal(context, LegalDoc.privacy),
+                ),
               ),
               Card(
                 child: ListTile(leading: const Icon(Icons.back_hand_outlined), title: Text(l.aboutNoAi)),

@@ -665,7 +665,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get aboutPrivacy =>
-      'الخصوصية: ملفاتك لا تغادر جهازك. لا حسابات ولا تتبّع.';
+      'الخصوصية: لا يُرفع أي ملف إلى أي خادم. لا حسابات ولا إعلانات ولا تتبّع.';
 
   @override
   String get aboutLicenses => 'تراخيص المكونات مفتوحة المصدر';
@@ -2139,4 +2139,40 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get toolCloudDesc => 'استيراد وحفظ ونسخ احتياطي عبر Drive أو Dropbox';
+
+  @override
+  String get legalTerms => 'شروط الاستخدام وإخلاء المسؤولية';
+
+  @override
+  String get legalPrivacy => 'سياسة الخصوصية';
+
+  @override
+  String get consentTitle => 'قبل أن تبدأ';
+
+  @override
+  String get consentLocal =>
+      'هذا التطبيق أداة محلية: تتم معالجة ملفاتك وتبقى جميعها على جهازك. لا حساب ولا إعلانات ولا تتبّع، ولا يُرفع أي شيء إلى أي خادم.';
+
+  @override
+  String get consentResponsibility =>
+      'تتحمّل وحدك كامل المسؤولية عن محتوى الملفات التي تعدّلها أو تنشئها أو توقّعها أو تشاركها، وعن امتلاكك الحق في استخدامها.';
+
+  @override
+  String get consentProhibited =>
+      'يُحظر استخدام التطبيق في التزوير (المستندات أو الشهادات أو الأختام أو التواقيع) أو انتهاك حقوق الغير أو أي غرض غير مشروع.';
+
+  @override
+  String get consentPasswords =>
+      'أداة فك القفل تعمل فقط بكلمة المرور الصحيحة للملف، ولا يكسر التطبيق كلمات المرور.';
+
+  @override
+  String get consentFooter =>
+      'بالضغط على الزر فإنك توافق على شروط الاستخدام وسياسة الخصوصية. تُحفظ موافقتك على هذا الجهاز فقط.';
+
+  @override
+  String get consentAccept => 'أوافق والمتابعة';
+
+  @override
+  String get unlockLegalNote =>
+      'يعمل فك القفل فقط عند إدخال كلمة المرور الصحيحة للملف. استخدمه فقط مع الملفات التي تملكها أو المصرّح لك بفتحها؛ لا يكسر التطبيق كلمات المرور ولا يتجاوزها.';
 }

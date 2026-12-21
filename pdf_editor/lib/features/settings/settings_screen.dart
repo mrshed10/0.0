@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../legal/legal_screen.dart';
+import '../legal/legal_texts.dart';
 import '../cloud/cloud_backup_screen.dart';
 import '../../app/settings_controller.dart';
 import '../../core/fonts/font_manager.dart';
@@ -97,6 +99,18 @@ class SettingsScreen extends StatelessWidget {
                 subtitle: Text(l.cloudSettingsDesc),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CloudBackupScreen())),
+              ),
+              ListTile(
+                leading: const Icon(Icons.description_outlined),
+                title: Text(l.legalTerms),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => openLegal(context, LegalDoc.terms),
+              ),
+              ListTile(
+                leading: const Icon(Icons.privacy_tip_outlined),
+                title: Text(l.legalPrivacy),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => openLegal(context, LegalDoc.privacy),
               ),
               ListTile(
                 leading: const Icon(Icons.info_outline),

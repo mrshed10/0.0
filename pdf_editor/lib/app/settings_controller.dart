@@ -12,6 +12,7 @@ class SettingsController extends ChangeNotifier {
     _themeMode = ThemeMode.values.byName(s.get('theme', defaultValue: 'system') as String);
     _defaultFontId = s.get('defaultFont', defaultValue: FontManager.defaultFontId) as String;
     _engine = s.get('engine', defaultValue: 'native') as String;
+    _consent = (s.get('consentVersion', defaultValue: 0) as num).toInt();
     ArabicTextService.instance.preferred = _engine;
   }
 
@@ -19,6 +20,17 @@ class SettingsController extends ChangeNotifier {
   late ThemeMode _themeMode;
   late String _defaultFontId;
   late String _engine;
+  late int _consent;
+
+  /// Version of the terms the user accepted on this device (0 = never).
+  int get consentVersion => _consent;
+
+  void acceptConsent(int version) {
+    _consent = version;
+    HiveStore.settings.put('consentVersion', version);
+    HiveStore.settings.put('consentAt', DateTime.now().toIso8601String());
+    notifyListeners();
+  }
 
   /// 'system', 'ar' or 'en'.
   String get localeCode => _localeCode;
