@@ -3,10 +3,51 @@ import 'dart:ui';
 
 import '../arabic/text_spec.dart';
 
+/// Blend modes offered for layers and items (a subset that both Flutter
+/// and PDF support identically).
+enum LayerBlend {
+  normal,
+  multiply,
+  screen,
+  overlay,
+  darken,
+  lighten,
+  colorDodge,
+  colorBurn,
+  hardLight,
+  softLight,
+  difference,
+  exclusion;
+
+  BlendMode get flutter => switch (this) {
+    LayerBlend.normal => BlendMode.srcOver,
+    LayerBlend.multiply => BlendMode.multiply,
+    LayerBlend.screen => BlendMode.screen,
+    LayerBlend.overlay => BlendMode.overlay,
+    LayerBlend.darken => BlendMode.darken,
+    LayerBlend.lighten => BlendMode.lighten,
+    LayerBlend.colorDodge => BlendMode.colorDodge,
+    LayerBlend.colorBurn => BlendMode.colorBurn,
+    LayerBlend.hardLight => BlendMode.hardLight,
+    LayerBlend.softLight => BlendMode.softLight,
+    LayerBlend.difference => BlendMode.difference,
+    LayerBlend.exclusion => BlendMode.exclusion,
+  };
+
+  static LayerBlend parse(Object? v) => v is String ? (LayerBlend.values.asNameMap()[v] ?? normal) : normal;
+}
+
 /// A non-destructive editing layer. Items belong to exactly one layer;
 /// layers are composited bottom-to-top in list order.
 class EditorLayer {
-  EditorLayer({required this.id, required this.name, this.visible = true, this.locked = false, this.opacity = 1});
+  EditorLayer({
+    required this.id,
+    required this.name,
+    this.visible = true,
+    this.locked = false,
+    this.opacity = 1,
+    this.blend = LayerBlend.normal,
+  });
 
   final String id;
   String name;
@@ -16,9 +57,20 @@ class EditorLayer {
   /// 0..1, applied to every item of the layer.
   double opacity;
 
-  EditorLayer copy() => EditorLayer(id: id, name: name, visible: visible, locked: locked, opacity: opacity);
+  /// How the layer's content combines with what is below it.
+  LayerBlend blend;
 
-  Map<String, dynamic> toMap() => {'id': id, 'name': name, 'visible': visible, 'locked': locked, 'opacity': opacity};
+  EditorLayer copy() =>
+      EditorLayer(id: id, name: name, visible: visible, locked: locked, opacity: opacity, blend: blend);
+
+  Map<String, dynamic> toMap() => {
+    'id': id,
+    'name': name,
+    'visible': visible,
+    'locked': locked,
+    'opacity': opacity,
+    if (blend != LayerBlend.normal) 'blend': blend.name,
+  };
 
   static EditorLayer fromMap(Map m) => EditorLayer(
     id: m['id'] as String,
@@ -26,7 +78,17 @@ class EditorLayer {
     visible: m['visible'] as bool? ?? true,
     locked: m['locked'] as bool? ?? false,
     opacity: (m['opacity'] as num?)?.toDouble() ?? 1,
+    blend: LayerBlend.parse(m['blend']),
   );
+}
+
+/// Rotates [p] by [degrees] (clockwise on screen, y down) around [c].
+Offset rotatePoint(Offset p, Offset c, double degrees) {
+  if (degrees == 0) return p;
+  final a = degrees * math.pi / 180;
+  final d = p - c;
+  final cs = math.cos(a), sn = math.sin(a);
+  return c + Offset(d.dx * cs - d.dy * sn, d.dx * sn + d.dy * cs);
 }
 
 Map<String, double> _off(Offset o) => {'x': o.dx, 'y': o.dy};
@@ -58,8 +120,62 @@ sealed class OverlayItem {
   /// Owning [EditorLayer.id].
   String layerId;
 
+  /// Rotation in degrees, clockwise, around [bounds]' center. Only items
+  /// with [rotatable] keep it; others bake rotation into their geometry.
+  double rotation = 0;
+
+  /// 0..1, multiplied with the item's own colors and its layer's opacity.
+  double opacity = 1;
+
+  /// How the item combines with the content below it.
+  LayerBlend blend = LayerBlend.normal;
+
+  /// Unrotated bounding box.
   Rect get bounds;
   OverlayItem copy();
+
+  /// Text, images and rectangles/ellipses rotate as a box; ink and lines
+  /// are rotated by moving their points.
+  bool get rotatable => false;
+
+  /// Rotates the item by [degrees] around its center.
+  void rotateBy(double degrees) {
+    if (rotatable) {
+      rotation = (rotation + degrees) % 360;
+    } else {
+      rotateGeometry(bounds.center, degrees);
+    }
+  }
+
+  /// Moves the item's points (non-rotatable items).
+  void rotateGeometry(Offset center, double degrees) {}
+
+  /// Axis-aligned box around the rotated item.
+  Rect get visualBounds {
+    final b = bounds;
+    if (rotation == 0) return b;
+    final c = b.center;
+    final pts = [b.topLeft, b.topRight, b.bottomRight, b.bottomLeft].map((p) => rotatePoint(p, c, rotation));
+    var l = double.infinity, t = double.infinity, r = -double.infinity, bo = -double.infinity;
+    for (final p in pts) {
+      l = math.min(l, p.dx);
+      t = math.min(t, p.dy);
+      r = math.max(r, p.dx);
+      bo = math.max(bo, p.dy);
+    }
+    return Rect.fromLTRB(l, t, r, bo);
+  }
+
+  /// [p] mapped into the item's unrotated frame.
+  Offset unrotate(Offset p) => rotation == 0 ? p : rotatePoint(p, bounds.center, -rotation);
+
+  /// Copies the shared appearance fields onto [c] (used by [copy]).
+  T copyBase<T extends OverlayItem>(T c) {
+    c.rotation = rotation;
+    c.opacity = opacity;
+    c.blend = blend;
+    return c;
+  }
 
   /// Copy with a new id (and optionally moved), for duplication.
   OverlayItem cloneAs(String newId, {Offset offset = Offset.zero}) {
@@ -74,10 +190,28 @@ sealed class OverlayItem {
   String get typeKey;
   Map<String, dynamic> fields();
 
-  Map<String, dynamic> toMap() => {'kind': typeKey, 'id': id, 'page': page, 'layer': layerId, ...fields()};
+  Map<String, dynamic> toMap() => {
+    'kind': typeKey,
+    'id': id,
+    'page': page,
+    'layer': layerId,
+    if (rotation != 0) 'rot': rotation,
+    if (opacity != 1) 'op': opacity,
+    if (blend != LayerBlend.normal) 'blend': blend.name,
+    ...fields(),
+  };
 
   /// Returns null for unknown kinds (data written by a newer version).
   static OverlayItem? fromMap(Map m) {
+    final item = _fromMap(m);
+    if (item == null) return null;
+    item.rotation = (m['rot'] as num?)?.toDouble() ?? 0;
+    item.opacity = ((m['op'] as num?)?.toDouble() ?? 1).clamp(0.0, 1.0);
+    item.blend = LayerBlend.parse(m['blend']);
+    return item;
+  }
+
+  static OverlayItem? _fromMap(Map m) {
     final id = m['id'] as String;
     final page = (m['page'] as num).toInt();
     final layer = (m['layer'] as String?) ?? '';
@@ -97,6 +231,10 @@ sealed class OverlayItem {
           direction: TextDir.values[(m['dir'] as int?) ?? 0],
           bold: m['bold'] as bool? ?? false,
           measuredHeight: (m['h'] as num?)?.toDouble() ?? 24,
+          letterSpacing: (m['ls'] as num?)?.toDouble() ?? 0,
+          lineHeight: (m['lh'] as num?)?.toDouble() ?? 1,
+          shadowColor: m['sc'] is int ? Color(m['sc'] as int) : null,
+          shadowOffset: m['so'] == null ? const Offset(1.5, 1.5) : _toOff(m['so']),
         );
       case 'markup':
         return MarkupItem(
@@ -117,6 +255,7 @@ sealed class OverlayItem {
           color: _toCol(m['color'], const Color(0xFF000000)),
           width: (m['w'] as num?)?.toDouble() ?? 2,
           marker: m['marker'] as bool? ?? false,
+          pressures: (m['pr'] as List?)?.map((e) => (e as num).toDouble()).toList(),
         );
       case 'image':
         return ImageItem(
@@ -126,6 +265,7 @@ sealed class OverlayItem {
           rect: _toRect(m['rect']),
           imagePath: m['path'] as String,
           isSignature: m['sig'] as bool? ?? false,
+          isStamp: m['stamp'] as bool? ?? false,
         );
       case 'note':
         return NoteItem(
@@ -170,6 +310,10 @@ class TextItem extends OverlayItem {
     this.direction = TextDir.auto,
     this.bold = false,
     this.measuredHeight = 24,
+    this.letterSpacing = 0,
+    this.lineHeight = 1,
+    this.shadowColor,
+    this.shadowOffset = const Offset(1.5, 1.5),
   });
 
   Offset position;
@@ -185,8 +329,23 @@ class TextItem extends OverlayItem {
   /// Height measured on screen (points), used for hit testing.
   double measuredHeight;
 
+  /// Extra space between letters, in em (0 = normal).
+  double letterSpacing;
+
+  /// Line spacing multiplier of the font's natural line height.
+  double lineHeight;
+
+  /// Hard drop shadow (no blur, so it prints identically); null = none.
+  Color? shadowColor;
+
+  /// Shadow offset in points.
+  Offset shadowOffset;
+
   @override
   Rect get bounds => Rect.fromLTWH(position.dx, position.dy, width, measuredHeight);
+
+  @override
+  bool get rotatable => true;
 
   @override
   TextItem copy() => TextItem(
@@ -203,7 +362,11 @@ class TextItem extends OverlayItem {
     direction: direction,
     bold: bold,
     measuredHeight: measuredHeight,
-  );
+    letterSpacing: letterSpacing,
+    lineHeight: lineHeight,
+    shadowColor: shadowColor,
+    shadowOffset: shadowOffset,
+  ).let(copyBase);
 
   @override
   void translate(Offset delta) => position += delta;
@@ -223,6 +386,10 @@ class TextItem extends OverlayItem {
     'dir': direction.index,
     'bold': bold,
     'h': measuredHeight,
+    if (letterSpacing != 0) 'ls': letterSpacing,
+    if (lineHeight != 1) 'lh': lineHeight,
+    if (shadowColor != null) 'sc': _col(shadowColor!),
+    if (shadowColor != null) 'so': _off(shadowOffset),
   };
 }
 
@@ -246,7 +413,7 @@ class MarkupItem extends OverlayItem {
   Rect get bounds => rect;
 
   @override
-  MarkupItem copy() => MarkupItem(id: id, page: page, layerId: layerId, kind: kind, rect: rect, color: color);
+  MarkupItem copy() => copyBase(MarkupItem(id: id, page: page, layerId: layerId, kind: kind, rect: rect, color: color));
 
   @override
   void translate(Offset delta) => rect = rect.shift(delta);
@@ -267,9 +434,22 @@ class InkItem extends OverlayItem {
     required this.color,
     required this.width,
     this.marker = false,
+    this.pressures,
   });
 
   List<Offset> points;
+
+  /// Per-point pressure 0..1 (stylus or speed-simulated brush); null =
+  /// constant width.
+  List<double>? pressures;
+
+  /// Stroke width at point [i].
+  double widthAt(int i) {
+    final p = pressures;
+    if (p == null || p.isEmpty) return width;
+    return width * (0.25 + 0.75 * p[i.clamp(0, p.length - 1)].clamp(0.0, 1.0));
+  }
+
   Color color;
   double width;
 
@@ -298,10 +478,15 @@ class InkItem extends OverlayItem {
     color: color,
     width: width,
     marker: marker,
-  );
+    pressures: pressures == null ? null : List.of(pressures!),
+  ).let(copyBase);
 
   @override
   void translate(Offset delta) => points = [for (final p in points) p + delta];
+
+  @override
+  void rotateGeometry(Offset center, double degrees) =>
+      points = [for (final p in points) rotatePoint(p, center, degrees)];
 
   @override
   String get typeKey => 'ink';
@@ -314,6 +499,7 @@ class InkItem extends OverlayItem {
     'color': _col(color),
     'w': width,
     'marker': marker,
+    if (pressures != null) 'pr': [for (final v in pressures!) double.parse(v.toStringAsFixed(3))],
   };
 
   /// Distance from [p] to the polyline.
@@ -378,18 +564,32 @@ class ImageItem extends OverlayItem {
     required this.rect,
     required this.imagePath,
     this.isSignature = false,
+    this.isStamp = false,
   });
 
   Rect rect;
   String imagePath;
   final bool isSignature;
+  final bool isStamp;
 
   @override
   Rect get bounds => rect;
 
   @override
-  ImageItem copy() =>
-      ImageItem(id: id, page: page, layerId: layerId, rect: rect, imagePath: imagePath, isSignature: isSignature);
+  bool get rotatable => true;
+
+  @override
+  ImageItem copy() => copyBase(
+    ImageItem(
+      id: id,
+      page: page,
+      layerId: layerId,
+      rect: rect,
+      imagePath: imagePath,
+      isSignature: isSignature,
+      isStamp: isStamp,
+    ),
+  );
 
   @override
   void translate(Offset delta) => rect = rect.shift(delta);
@@ -398,7 +598,12 @@ class ImageItem extends OverlayItem {
   String get typeKey => 'image';
 
   @override
-  Map<String, dynamic> fields() => {'rect': _rect(rect), 'path': imagePath, 'sig': isSignature};
+  Map<String, dynamic> fields() => {
+    'rect': _rect(rect),
+    'path': imagePath,
+    'sig': isSignature,
+    if (isStamp) 'stamp': true,
+  };
 }
 
 class NoteItem extends OverlayItem {
@@ -420,7 +625,8 @@ class NoteItem extends OverlayItem {
   Rect get bounds => Rect.fromLTWH(position.dx, position.dy, iconSize, iconSize);
 
   @override
-  NoteItem copy() => NoteItem(id: id, page: page, layerId: layerId, position: position, text: text, color: color);
+  NoteItem copy() =>
+      copyBase(NoteItem(id: id, page: page, layerId: layerId, position: position, text: text, color: color));
 
   @override
   void translate(Offset delta) => position += delta;
@@ -459,6 +665,15 @@ class ShapeItem extends OverlayItem {
 
   bool get isLinear => shape == ShapeKind.line || shape == ShapeKind.arrow;
 
+  @override
+  bool get rotatable => !isLinear;
+
+  @override
+  void rotateGeometry(Offset center, double degrees) {
+    start = rotatePoint(start, center, degrees);
+    end = rotatePoint(end, center, degrees);
+  }
+
   Rect get rect => Rect.fromPoints(start, end);
 
   @override
@@ -478,7 +693,8 @@ class ShapeItem extends OverlayItem {
     return (base + n * (h * 0.5), base - n * (h * 0.5));
   }
 
-  bool hit(Offset p, double tolerance) {
+  bool hit(Offset point, double tolerance) {
+    final p = unrotate(point);
     final t = tolerance + strokeWidth / 2;
     switch (shape) {
       case ShapeKind.line:
@@ -512,7 +728,7 @@ class ShapeItem extends OverlayItem {
     fillColor: fillColor,
     strokeWidth: strokeWidth,
     dashed: dashed,
-  );
+  ).let(copyBase);
 
   @override
   void translate(Offset delta) {
@@ -533,4 +749,8 @@ class ShapeItem extends OverlayItem {
     'w': strokeWidth,
     'dash': dashed,
   };
+}
+
+extension _Let<T> on T {
+  R let<R>(R Function(T) f) => f(this);
 }

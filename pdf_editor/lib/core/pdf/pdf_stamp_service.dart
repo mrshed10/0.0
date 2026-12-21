@@ -120,6 +120,7 @@ class PdfStampService {
     PdfInput input,
     List<OverlayItem> items, {
     Map<String, double> opacity = const {},
+    Map<String, LayerBlend> blend = const {},
   }) async {
     final doc = load(input);
     final session = StampSession();
@@ -127,7 +128,10 @@ class PdfStampService {
     try {
       await engine.prepare([
         for (final t in items.whereType<TextItem>())
-          if (t.text.trim().isNotEmpty) _textItemSpec(t),
+          if (t.text.trim().isNotEmpty) ...[
+            _textItemSpec(t),
+            if (t.shadowColor != null) _textItemSpec(t, color: t.shadowColor),
+          ],
       ], session);
       final byPage = <int, List<OverlayItem>>{};
       for (final i in items) {
@@ -138,7 +142,14 @@ class PdfStampService {
         final page = doc.pages[entry.key - 1];
         final geo = PageGeometry(page);
         for (final item in entry.value) {
-          await _drawItem(geo, item, engine, session, (opacity[item.layerId] ?? 1).clamp(0.0, 1.0));
+          await _drawItem(
+            geo,
+            item,
+            engine,
+            session,
+            (opacity[item.layerId] ?? 1).clamp(0.0, 1.0),
+            blend[item.layerId] ?? LayerBlend.normal,
+          );
         }
       }
       return _save(doc);
@@ -169,32 +180,53 @@ class PdfStampService {
     TextEngine engine,
     StampSession session,
     double layerAlpha,
+    LayerBlend layerBlend,
   ) async {
-    if (layerAlpha <= 0) return;
+    final itemAlpha = layerAlpha * item.opacity.clamp(0.0, 1.0);
+    if (itemAlpha <= 0) return;
+    // The item's own blend mode wins; otherwise the layer's; otherwise the
+    // tool's default (multiply for highlighters).
+    final chosen = item.blend != LayerBlend.normal ? item.blend : layerBlend;
     void alpha(sf.PdfGraphics g, double a, {sf.PdfBlendMode mode = sf.PdfBlendMode.normal}) {
-      final v = (a * layerAlpha).clamp(0.0, 1.0);
-      if (v < 1 || mode != sf.PdfBlendMode.normal) g.setTransparency(v, mode: mode);
+      final v = (a * itemAlpha).clamp(0.0, 1.0);
+      final m = chosen != LayerBlend.normal ? pdfBlend(chosen) : mode;
+      if (v < 1 || m != sf.PdfBlendMode.normal) g.setTransparency(v, mode: m);
     }
+
+    // Rotated items are drawn in a frame turned around their center.
+    Future<void> draw(Future<void> Function(sf.PdfGraphics g) body) => geo.drawInDisplaySpace((g) async {
+      if (item.rotatable && item.rotation != 0) {
+        final c = item.bounds.center;
+        final st = g.save();
+        g.translateTransform(c.dx, c.dy);
+        g.rotateTransform(item.rotation);
+        g.translateTransform(-c.dx, -c.dy);
+        await body(g);
+        g.restore(st);
+      } else {
+        await body(g);
+      }
+    });
 
     switch (item) {
       case TextItem t:
         if (t.text.trim().isEmpty) return;
-        final spec = _spec(
-          t.text,
-          t.fontId,
-          t.fontSize,
-          t.color,
-          align: t.align,
-          dir: t.direction,
-          bold: t.bold,
-          width: t.width,
-        );
-        await geo.drawInDisplaySpace((g) {
-          alpha(g, 1);
-          return engine.draw(g, spec, t.position, session);
+        final spec = _textItemSpec(t);
+        await draw((g) async {
+          final st = g.save();
+          alpha(g, t.color.a);
+          if (t.shadowColor != null && t.shadowColor!.a > 0) {
+            final shadow = g.save();
+            alpha(g, t.shadowColor!.a * t.color.a);
+            await engine.draw(g, _textItemSpec(t, color: t.shadowColor), t.position + t.shadowOffset, session);
+            g.restore(shadow);
+            alpha(g, t.color.a);
+          }
+          await engine.draw(g, spec, t.position, session);
+          g.restore(st);
         });
       case MarkupItem m:
-        await geo.drawInDisplaySpace((g) async {
+        await draw((g) async {
           final color = toPdfColor(m.color.withValues(alpha: 1));
           switch (m.kind) {
             case MarkupKind.highlight:
@@ -215,14 +247,22 @@ class PdfStampService {
         });
       case InkItem ink:
         if (ink.points.length < 2) return;
-        await geo.drawInDisplaySpace((g) async {
-          final pen = _pen(ink.color, ink.width, round: !ink.marker);
+        await draw((g) async {
           if (ink.marker) {
-            pen.lineJoin = sf.PdfLineJoin.round;
             alpha(g, ink.color.a, mode: sf.PdfBlendMode.multiply);
           } else {
             alpha(g, ink.color.a);
           }
+          if (ink.pressures != null) {
+            // Pressure strokes: one round-capped segment per step.
+            for (var i = 1; i < ink.points.length; i++) {
+              final w = (ink.widthAt(i - 1) + ink.widthAt(i)) / 2;
+              g.drawLine(_pen(ink.color, w), ink.points[i - 1], ink.points[i]);
+            }
+            return;
+          }
+          final pen = _pen(ink.color, ink.width, round: !ink.marker);
+          if (ink.marker) pen.lineJoin = sf.PdfLineJoin.round;
           final path = sf.PdfPath();
           for (var i = 1; i < ink.points.length; i++) {
             path.addLine(ink.points[i - 1], ink.points[i]);
@@ -230,7 +270,7 @@ class PdfStampService {
           g.drawPath(path, pen: pen);
         });
       case ShapeItem s:
-        await geo.drawInDisplaySpace((g) async {
+        await draw((g) async {
           final r = s.rect;
           if (s.fillColor != null && !s.isLinear && s.fillColor!.a > 0) {
             final st = g.save();
@@ -265,7 +305,7 @@ class PdfStampService {
         });
       case ImageItem im:
         final bytes = await _imageBytesForPdf(await File(im.imagePath).readAsBytes());
-        await geo.drawInDisplaySpace((g) async {
+        await draw((g) async {
           alpha(g, 1);
           g.drawImage(sf.PdfBitmap(bytes), im.rect);
         });
@@ -284,8 +324,45 @@ class PdfStampService {
     }
   }
 
-  static TextSpec _textItemSpec(TextItem t) =>
-      _spec(t.text, t.fontId, t.fontSize, t.color, align: t.align, dir: t.direction, bold: t.bold, width: t.width);
+  static TextSpec _textItemSpec(TextItem t, {Color? color}) {
+    final base = _spec(
+      t.text,
+      t.fontId,
+      t.fontSize,
+      (color ?? t.color).withValues(alpha: 1),
+      align: t.align,
+      dir: t.direction,
+      bold: t.bold,
+      width: t.width,
+    );
+    return TextSpec(
+      text: base.text,
+      fontPath: base.fontPath,
+      fontSize: base.fontSize,
+      color: base.color,
+      align: base.align,
+      direction: base.direction,
+      bold: base.bold,
+      lineHeight: t.lineHeight,
+      letterSpacing: t.letterSpacing,
+      width: base.width,
+    );
+  }
+
+  static sf.PdfBlendMode pdfBlend(LayerBlend b) => switch (b) {
+    LayerBlend.normal => sf.PdfBlendMode.normal,
+    LayerBlend.multiply => sf.PdfBlendMode.multiply,
+    LayerBlend.screen => sf.PdfBlendMode.screen,
+    LayerBlend.overlay => sf.PdfBlendMode.overlay,
+    LayerBlend.darken => sf.PdfBlendMode.darken,
+    LayerBlend.lighten => sf.PdfBlendMode.lighten,
+    LayerBlend.colorDodge => sf.PdfBlendMode.colorDodge,
+    LayerBlend.colorBurn => sf.PdfBlendMode.colorBurn,
+    LayerBlend.hardLight => sf.PdfBlendMode.hardLight,
+    LayerBlend.softLight => sf.PdfBlendMode.softLight,
+    LayerBlend.difference => sf.PdfBlendMode.difference,
+    LayerBlend.exclusion => sf.PdfBlendMode.exclusion,
+  };
 
   /// PdfBitmap supports JPEG and PNG; anything else is converted to PNG.
   static Future<Uint8List> _imageBytesForPdf(Uint8List bytes) async {

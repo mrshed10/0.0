@@ -215,7 +215,7 @@ void main() {
       c.mergeDown(topNow.id);
       expect(c.layers, hasLength(1));
       final merged = c.items.firstWhere((i) => i.id == b.id) as InkItem;
-      expect(merged.color.a, closeTo(0.5, 0.01));
+      expect(merged.opacity, closeTo(0.5, 0.01));
       expect(c.itemsOnPage(1).map((i) => i.id), [a.id, b.id]);
 
       c.undo();
@@ -331,6 +331,64 @@ void main() {
       d.dispose();
       // Transparency groups were written for the 50% layer.
       expect(String.fromCharCodes(bytes), contains('/ca 0.5'));
+    });
+
+    test('studio: rotation, item opacity, blend, shadow and pressure ink', () async {
+      final src = makePdf('S', 1);
+      final text = TextItem(
+        id: 't',
+        page: 1,
+        layerId: 'base',
+        position: const Offset(80, 200),
+        width: 300,
+        text: 'نص مُدار بظل',
+        fontId: FontManager.defaultFontId,
+        fontSize: 24,
+        letterSpacing: 0.05,
+        lineHeight: 1.4,
+        shadowColor: const Color(0x80000000),
+      )
+        ..rotation = 30
+        ..opacity = 0.6;
+      final ink = InkItem(
+        id: 'i',
+        page: 1,
+        layerId: 'base',
+        points: const [Offset(40, 500), Offset(120, 520), Offset(220, 480)],
+        pressures: const [0.2, 1.0, 0.5],
+        color: const Color(0xFF1565C0),
+        width: 6,
+      )..blend = LayerBlend.multiply;
+      expect(ink.widthAt(0), closeTo(6 * (0.25 + 0.75 * 0.2), 1e-9));
+
+      // Round trip keeps the new appearance fields.
+      final back = OverlayItem.fromMap(text.toMap()) as TextItem;
+      expect(back.rotation, 30);
+      expect(back.opacity, closeTo(0.6, 1e-9));
+      expect(back.letterSpacing, closeTo(0.05, 1e-9));
+      expect(back.lineHeight, closeTo(1.4, 1e-9));
+      expect(back.shadowColor, const Color(0x80000000));
+      final inkBack = OverlayItem.fromMap(ink.toMap()) as InkItem;
+      expect(inkBack.blend, LayerBlend.multiply);
+      expect(inkBack.pressures, [0.2, 1.0, 0.5]);
+
+      // Rotation keeps the hit area attached to the rotated box.
+      final c = text.bounds.center;
+      final rotatedCorner = rotatePoint(text.bounds.topLeft + const Offset(4, 4), c, 30);
+      expect(text.unrotate(rotatedCorner).dx, closeTo(text.bounds.left + 4, 1e-6));
+
+      final bytes = await PdfStampService.applyOverlays(
+        PdfInput(src),
+        [text, ink],
+        blend: {'base': LayerBlend.screen},
+      );
+      keep('phase3_studio.pdf', bytes);
+      final raw = String.fromCharCodes(bytes);
+      expect(raw, contains('/ca 0.6'));
+      expect(raw, contains('/Multiply'));
+      final d = sf.PdfDocument(inputBytes: bytes);
+      expect(d.pages.count, 1);
+      d.dispose();
     });
   });
 

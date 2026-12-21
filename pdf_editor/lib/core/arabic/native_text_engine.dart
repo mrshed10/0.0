@@ -34,7 +34,7 @@ class NativeTextEngine implements TextEngine {
 
   static String _key(TextSpec spec) =>
       'n|${spec.text}|${spec.fontPath}|${spec.fontSize}|${spec.color.toARGB32()}|'
-      '${spec.align.name}|${spec.direction.name}|${spec.bold}|${spec.lineHeight}|${spec.width}';
+      '${spec.align.name}|${spec.direction.name}|${spec.bold}|${spec.lineHeight}|${spec.letterSpacing}|${spec.width}';
 
   static Map<String, Object?> _args(TextSpec spec) => {
     'text': spec.text,
@@ -45,6 +45,7 @@ class NativeTextEngine implements TextEngine {
     'direction': spec.direction.name,
     'bold': spec.bold,
     'lineHeight': spec.lineHeight,
+    'letterSpacing': spec.letterSpacing,
     'width': spec.width,
   };
 

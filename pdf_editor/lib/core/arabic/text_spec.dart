@@ -18,6 +18,7 @@ class TextSpec {
     this.direction = TextDir.auto,
     this.bold = false,
     this.lineHeight = 1.0,
+    this.letterSpacing = 0,
     this.width,
   });
 
@@ -34,6 +35,9 @@ class TextSpec {
   final bool bold;
   final double lineHeight;
 
+  /// Extra letter spacing in em (0 = the font's own spacing).
+  final double letterSpacing;
+
   /// Layout width in points. When null the block is as wide as its longest line.
   final double? width;
 
@@ -46,6 +50,7 @@ class TextSpec {
     direction: direction,
     bold: bold,
     lineHeight: lineHeight,
+    letterSpacing: letterSpacing,
     width: width ?? this.width,
   );
 }

@@ -64,6 +64,21 @@ class EditorController extends ChangeNotifier {
   EraserMode eraserMode = EraserMode.object;
   double eraserRadius = 8;
 
+  /// Pen opacity (0..1) and brush mode (width follows stylus pressure or,
+  /// with a finger, drawing speed).
+  double inkOpacity = 1;
+  bool inkPressure = false;
+
+  /// Highlighter opacity and straight-line snapping.
+  double markerOpacity = 0.45;
+  bool markerStraighten = true;
+
+  /// Palm rejection: when on, only a stylus draws; fingers pan the page.
+  bool stylusOnly = false;
+
+  /// Last text-markup tool, shown by the single markup button.
+  EditorTool markupTool = EditorTool.highlight;
+
   String newId() => _uuid.v4();
 
   // --------------------------------------------------------------- layers
@@ -159,31 +174,14 @@ class EditorController extends ChangeNotifier {
     _items.removeWhere((it) => it.layerId == upper.id);
     for (final it in moved) {
       it.layerId = lower.id;
-      if (ratio < 1) _fadeItem(it, ratio);
+      if (ratio < 1) it.opacity *= ratio;
+      // The layer's blend mode moves onto its items.
+      if (upper.blend != LayerBlend.normal && it.blend == LayerBlend.normal) it.blend = upper.blend;
     }
     _items.addAll(moved);
     _layers.removeAt(i);
     if (activeLayerId == upper.id) activeLayerId = lower.id;
     _changed();
-  }
-
-  static Color _fade(Color c, double f) => c.withValues(alpha: c.a * f);
-
-  void _fadeItem(OverlayItem it, double f) {
-    switch (it) {
-      case TextItem t:
-        t.color = _fade(t.color, f);
-      case MarkupItem m:
-        m.color = _fade(m.color, f);
-      case InkItem k:
-        k.color = _fade(k.color, f);
-      case ShapeItem s:
-        s.strokeColor = _fade(s.strokeColor, f);
-        if (s.fillColor != null) s.fillColor = _fade(s.fillColor!, f);
-      case NoteItem _:
-      case ImageItem _:
-        break;
-    }
   }
 
   void moveItemToLayer(OverlayItem item, String layerId) {
@@ -315,6 +313,23 @@ class EditorController extends ChangeNotifier {
     return c;
   }
 
+  /// Moves [item] one step up or down among the items of its layer on the
+  /// same page.
+  void stepItem(OverlayItem item, {required bool forward}) {
+    final peers = [
+      for (final it in _items)
+        if (it.layerId == item.layerId && it.page == item.page) it,
+    ];
+    final i = peers.indexOf(item);
+    final j = forward ? i + 1 : i - 1;
+    if (i < 0 || j < 0 || j >= peers.length) return;
+    checkpoint();
+    final a = _items.indexOf(item), b = _items.indexOf(peers[j]);
+    _items[a] = peers[j];
+    _items[b] = item;
+    _changed();
+  }
+
   /// Moves [item] to the top (or bottom) of its layer.
   void reorderItem(OverlayItem item, {required bool toFront}) {
     checkpoint();
@@ -374,18 +389,17 @@ class EditorController extends ChangeNotifier {
       changed = true;
       _items.removeAt(k);
       for (var j = pieces.length - 1; j >= 0; j--) {
-        _items.insert(
-          k,
-          InkItem(
-            id: j == 0 ? it.id : newId(),
-            page: it.page,
-            layerId: it.layerId,
-            points: pieces[j],
-            color: it.color,
-            width: it.width,
-            marker: it.marker,
-          ),
+        final piece = InkItem(
+          id: j == 0 ? it.id : newId(),
+          page: it.page,
+          layerId: it.layerId,
+          points: pieces[j],
+          color: it.color,
+          width: it.width,
+          marker: it.marker,
+          pressures: it.pressures == null ? null : _pressuresFor(it, pieces[j]),
         );
+        _items.insert(k, it.copyBase(piece));
       }
     }
     if (changed) {
@@ -393,6 +407,26 @@ class EditorController extends ChangeNotifier {
       _changed();
     }
     return changed;
+  }
+
+  /// Pressure of the nearest original point for each resampled point.
+  static List<double> _pressuresFor(InkItem src, List<Offset> pts) {
+    final out = <double>[];
+    var from = 0;
+    for (final p in pts) {
+      var best = from, bestD = double.infinity;
+      // Points advance along the stroke: search a window after the last hit.
+      for (var i = from; i < src.points.length && i < from + 64; i++) {
+        final d = (src.points[i] - p).distanceSquared;
+        if (d < bestD) {
+          bestD = d;
+          best = i;
+        }
+      }
+      from = best;
+      out.add(src.pressures![best.clamp(0, src.pressures!.length - 1)]);
+    }
+    return out;
   }
 
   /// Topmost editable item at [p] (page points) on the current page.
@@ -405,7 +439,7 @@ class EditorController extends ChangeNotifier {
         case ShapeItem s:
           if (s.hit(p, 8)) return i;
         default:
-          if (i.bounds.inflate(4).contains(p)) return i;
+          if (i.bounds.inflate(4).contains(i.unrotate(p))) return i;
       }
     }
     return null;
@@ -454,12 +488,42 @@ class EditorController extends ChangeNotifier {
     painter.dispose();
   }
 
-  static TextStyle textStyleFor(TextItem t, String family, double scale) => TextStyle(
-    fontFamily: family,
-    fontSize: t.fontSize * scale,
-    color: t.color,
-    fontWeight: t.bold ? FontWeight.w700 : FontWeight.w400,
-  );
+  static TextStyle textStyleFor(TextItem t, String family, double scale) {
+    final base = TextStyle(
+      fontFamily: family,
+      fontSize: t.fontSize * scale,
+      color: t.color.withValues(alpha: t.color.a * t.opacity),
+      fontWeight: t.bold ? FontWeight.w700 : FontWeight.w400,
+      letterSpacing: t.letterSpacing == 0 ? null : t.letterSpacing * t.fontSize * scale,
+      shadows: t.shadowColor == null
+          ? null
+          : [
+              Shadow(
+                color: t.shadowColor!.withValues(alpha: t.shadowColor!.a * t.color.a * t.opacity),
+                offset: t.shadowOffset * scale,
+              ),
+            ],
+    );
+    if (t.lineHeight == 1) return base;
+    // The PDF engine multiplies the font's natural line height; Flutter's
+    // `height` multiplies the font size, so convert with the font's ratio.
+    return base.copyWith(height: _naturalRatio(family) * t.lineHeight);
+  }
+
+  static final Map<String, double> _ratios = {};
+
+  static double _naturalRatio(String family) => _ratios.putIfAbsent(family, () {
+    final p = TextPainter(
+      text: TextSpan(
+        text: 'Ag',
+        style: TextStyle(fontFamily: family, fontSize: 100),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final r = p.height / 100;
+    p.dispose();
+    return r;
+  });
 
   static TextAlign textAlignFor(TextItem t) => switch (t.align) {
     TextAlignX.start => TextAlign.start,

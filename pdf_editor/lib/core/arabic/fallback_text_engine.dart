@@ -72,6 +72,7 @@ class FallbackTextEngine implements TextEngine {
       textDirection: rtl ? PdfTextDirection.rightToLeft : PdfTextDirection.leftToRight,
       alignment: alignment,
       lineSpacing: spec.fontSize * (spec.lineHeight - 1).clamp(0, 3),
+      characterSpacing: spec.letterSpacing * spec.fontSize,
     );
   }
 

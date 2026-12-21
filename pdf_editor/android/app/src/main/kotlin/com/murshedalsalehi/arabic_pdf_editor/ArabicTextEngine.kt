@@ -90,12 +90,15 @@ class ArabicTextEngine : MethodChannel.MethodCallHandler {
         val direction = args["direction"] as? String ?: "auto"
         val bold = args["bold"] as? Boolean ?: false
         val lineHeight = (args["lineHeight"] as? Number)?.toFloat() ?: 1f
+        val letterSpacing = (args["letterSpacing"] as? Number)?.toFloat() ?: 0f
         val requestedWidth = (args["width"] as? Number)?.toFloat()
 
         val paint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
             textSize = fontSize * k
             this.color = color
             typeface = typeface(args["fontPath"] as? String, bold)
+            // Em units, like Flutter's letterSpacing / fontSize.
+            if (letterSpacing != 0f) this.letterSpacing = letterSpacing
         }
         val heuristic = when (direction) {
             "rtl" -> TextDirectionHeuristics.RTL
