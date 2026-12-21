@@ -2287,4 +2287,99 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get imgCompressDimensions => 'الأبعاد';
+
+  @override
+  String get cvSectionOptions => 'اسم القسم والخط';
+
+  @override
+  String get cvSectionTitle => 'اسم القسم';
+
+  @override
+  String get cvSectionTitleReset => 'الاسم الافتراضي';
+
+  @override
+  String get cvSectionOwnFont => 'خط خاص بهذا القسم';
+
+  @override
+  String get cvAddSection => 'إضافة قسم جديد';
+
+  @override
+  String get cvSectionLayout => 'طريقة العرض';
+
+  @override
+  String get cvKindBullets => 'قائمة';
+
+  @override
+  String get cvKindText => 'فقرة';
+
+  @override
+  String get cvKindFields => 'حقول';
+
+  @override
+  String get cvCustomSection => 'قسم مخصص';
+
+  @override
+  String get cvDeleteSection => 'حذف هذا القسم؟';
+
+  @override
+  String get cvFieldLabel => 'الحقل';
+
+  @override
+  String get cvFieldValue => 'القيمة';
+
+  @override
+  String get cvCustomField => 'حقل مخصص';
+
+  @override
+  String get cvSaveTemplate => 'حفظ كملف قالب';
+
+  @override
+  String get cvTemplateWithContent => 'قالب مع النصوص';
+
+  @override
+  String get cvTemplatePrivacy => 'لا تُضمَّن الصورة الشخصية ولا التوقيع';
+
+  @override
+  String get cvTemplateLayoutOnly => 'التصميم والأقسام فقط (حقول فارغة)';
+
+  @override
+  String get cvImportTemplate => 'استيراد قالب سيرة ذاتية';
+
+  @override
+  String get cvImportTemplateHint =>
+      'ملف قالب محفوظ من هذا التطبيق بصيغة JSON، ويُحفظ كسيرة ذاتية جديدة يمكنك تعديلها في أي وقت.';
+
+  @override
+  String cvTemplateImported(String name) {
+    return 'تم الاستيراد: $name';
+  }
+
+  @override
+  String get cvTemplateInvalid => 'هذا الملف ليس قالب سيرة ذاتية من هذا التطبيق';
+
+  @override
+  String get importFromDevice => 'من الجهاز';
+
+  @override
+  String get importFromLink => 'من رابط';
+
+  @override
+  String get importFromLinkNote => 'يُنزَّل هذا الملف فقط وعند طلبك فقط';
+
+  @override
+  String get linkInvalid => 'أدخل رابطاً صحيحاً يبدأ بـ https';
+
+  @override
+  String get linkTooLarge => 'الملف كبير جداً';
+
+  @override
+  String get linkNetwork => 'تعذّر الاتصال، تحقّق من الإنترنت.';
+
+  @override
+  String linkFailed(String code) {
+    return 'فشل التنزيل ($code)';
+  }
+
+  @override
+  String get linkDownloading => 'جارٍ التنزيل…';
 }

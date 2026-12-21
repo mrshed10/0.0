@@ -13,15 +13,18 @@ import '../../core/cv/cv_model.dart';
 import '../../core/cv/cv_repository.dart';
 import '../../core/cv/cv_samples.dart';
 import '../../core/document/doc_render_service.dart';
+import '../../core/fonts/font_manager.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../shared/dialogs.dart';
+import '../../shared/file_result_sheet.dart';
 import '../../shared/image_edit/image_edit_screen.dart';
 import '../document/doc_preview_screen.dart';
 import '../signatures/signatures_screen.dart';
 import '../templates/templates_screen.dart' show AccentAndLanguage;
 import '../tools/tool_widgets.dart';
 import 'cv_labels.dart';
-import 'cv_list_screen.dart' show TemplatePicker;
+import 'cv_list_screen.dart' show TemplatePicker, exportCvTemplate;
+import 'cv_section_widgets.dart';
 
 /// Manual CV + cover letter editor with a live A4 preview. Every word is
 /// typed by the user; the optional sample text is a fixed guide.
@@ -219,11 +222,159 @@ class _CvEditorScreenState extends State<CvEditorScreen> {
             _changed();
           },
         ),
-        title: Text(sectionLabel(l, s), style: TextStyle(color: shown ? null : Theme.of(context).disabledColor)),
+        title: Text(
+          cv.customTitle(s) ?? sectionLabel(l, s),
+          style: TextStyle(
+            color: shown ? null : Theme.of(context).disabledColor,
+            fontFamily: cv.fonts[s.name] == null ? null : FontManager.instance.byId(cv.fonts[s.name]!).family,
+          ),
+        ),
+        subtitle: cv.customTitle(s) == null ? null : Text(sectionLabel(l, s)),
+        trailing: IconButton(
+          tooltip: l.cvSectionOptions,
+          icon: const Icon(Icons.tune),
+          onPressed: () => _editSection(s),
+        ),
         childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
         children: children,
       ),
     );
+  }
+
+  Future<void> _editSection(CvSection s) async {
+    final e = await showCvSectionDialog(
+      context,
+      title: cv.customTitle(s) ?? '',
+      defaultTitle: CvDocument(cv).defaultSectionTitle(s),
+      fontId: cv.fonts[s.name],
+      arabic: cv.arabic,
+    );
+    if (e == null) return;
+    e.title.isEmpty ? cv.titles.remove(s.name) : cv.titles[s.name] = e.title;
+    e.fontId == null ? cv.fonts.remove(s.name) : cv.fonts[s.name] = e.fontId!;
+    _changed();
+  }
+
+  Future<void> _addSection() async {
+    final c = await showAddCvSectionDialog(context, arabic: cv.arabic);
+    if (c == null) return;
+    cv.custom.add(c);
+    _changed(rebuildForm: true);
+  }
+
+  Widget _customTile(int i, CvCustomSection c) {
+    final l = AppLocalizations.of(context);
+    final disabled = Theme.of(context).disabledColor;
+    return Card(
+      key: ObjectKey(c),
+      margin: const EdgeInsets.symmetric(vertical: 4),
+      clipBehavior: Clip.antiAlias,
+      child: ExpansionTile(
+        initiallyExpanded: c.content.isEmpty,
+        leading: IconButton(
+          tooltip: c.hidden ? l.cvShowSection : l.cvHideSection,
+          icon: Icon(c.hidden ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+          onPressed: () {
+            c.hidden = !c.hidden;
+            _changed();
+          },
+        ),
+        title: Text(
+          c.title,
+          style: TextStyle(
+            color: c.hidden ? disabled : null,
+            fontFamily: c.fontId == null ? null : FontManager.instance.byId(c.fontId!).family,
+          ),
+        ),
+        subtitle: Text(l.cvCustomSection),
+        trailing: PopupMenuButton<String>(
+          onSelected: (v) async {
+            switch (v) {
+              case 'edit':
+                final e = await showCvSectionDialog(
+                  context,
+                  title: c.title,
+                  defaultTitle: c.title,
+                  fontId: c.fontId,
+                  arabic: cv.arabic,
+                );
+                if (e == null) return;
+                if (e.title.isNotEmpty) c.title = e.title;
+                c.fontId = e.fontId;
+                _changed();
+              case 'up':
+                cv.custom.insert(i - 1, cv.custom.removeAt(i));
+                _changed(rebuildForm: true);
+              case 'down':
+                cv.custom.insert(i + 1, cv.custom.removeAt(i));
+                _changed(rebuildForm: true);
+              case 'delete':
+                final ok = await confirmDialog(context, title: l.cvDeleteSection, confirmLabel: l.actionDelete);
+                if (!ok) return;
+                cv.custom.removeAt(i);
+                _changed(rebuildForm: true);
+            }
+          },
+          itemBuilder: (_) => [
+            PopupMenuItem(value: 'edit', child: Text(l.cvSectionOptions)),
+            if (i > 0) PopupMenuItem(value: 'up', child: Text(l.moveUp)),
+            if (i < cv.custom.length - 1) PopupMenuItem(value: 'down', child: Text(l.moveDown)),
+            PopupMenuItem(value: 'delete', child: Text(l.actionDelete)),
+          ],
+        ),
+        childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+        children: [
+          if (c.kind == CvCustomKind.fields)
+            CvFieldsEditor(
+              key: ValueKey('cf-${c.id}-$_formRev'),
+              text: c.content,
+              arabic: cv.arabic,
+              onChanged: (v) {
+                c.content = v;
+                _changed();
+              },
+            )
+          else
+            _field(
+              'cs-${c.id}',
+              c.title,
+              c.content,
+              (v) => c.content = v,
+              lines: 3,
+              hint: c.kind == CvCustomKind.bullets ? l.cvOnePerLine : null,
+            ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _saveTemplate() async {
+    final l = AppLocalizations.of(context);
+    final withContent = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      builder: (c) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.description_outlined),
+              title: Text(l.cvTemplateWithContent),
+              subtitle: Text(l.cvTemplatePrivacy),
+              onTap: () => Navigator.pop(c, true),
+            ),
+            ListTile(
+              leading: const Icon(Icons.dashboard_customize_outlined),
+              title: Text(l.cvTemplateLayoutOnly),
+              onTap: () => Navigator.pop(c, false),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (withContent == null || !mounted) return;
+    final file = await exportCvTemplate(cv, withContent: withContent);
+    if (mounted) await showFileResultSheet(context, file);
   }
 
   Widget _entries(CvSection s, List<CvEntry> list, {required String titleLabel, required String orgLabel}) {
@@ -394,13 +545,14 @@ class _CvEditorScreenState extends State<CvEditorScreen> {
           _field('obj', l.cvSecObjective, cv.objective, (v) => cv.objective = v, lines: 3),
         ]),
         _sectionTile(CvSection.personalDetails, [
-          _field(
-            'pd',
-            l.cvSecPersonal,
-            cv.personalDetails,
-            (v) => cv.personalDetails = v,
-            lines: 3,
-            hint: l.cvLabelValueHint,
+          CvFieldsEditor(
+            key: ValueKey('pd-$_formRev'),
+            text: cv.personalDetails,
+            arabic: cv.arabic,
+            onChanged: (v) {
+              cv.personalDetails = v;
+              _changed();
+            },
           ),
         ]),
         _sectionTile(CvSection.experience, [
@@ -432,6 +584,9 @@ class _CvEditorScreenState extends State<CvEditorScreen> {
           ),
         ]),
         _sectionTile(CvSection.hobbies, [_field('hob', l.cvSecHobbies, cv.hobbies, (v) => cv.hobbies = v, lines: 2)]),
+        for (final (i, c) in cv.custom.indexed) _customTile(i, c),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(onPressed: _addSection, icon: const Icon(Icons.playlist_add), label: Text(l.cvAddSection)),
       ],
     );
   }
@@ -717,8 +872,10 @@ class _CvEditorScreenState extends State<CvEditorScreen> {
               onSelected: (v) {
                 if (v == 'clear') _clearSample();
                 if (v == 'sample') _loadSample();
+                if (v == 'template') _saveTemplate();
               },
               itemBuilder: (_) => [
+                PopupMenuItem(value: 'template', child: Text(l.cvSaveTemplate)),
                 PopupMenuItem(value: 'clear', child: Text(l.cvClearContent)),
                 PopupMenuItem(value: 'sample', child: Text(l.cvLoadSample)),
               ],

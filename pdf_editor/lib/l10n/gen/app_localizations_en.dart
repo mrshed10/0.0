@@ -2290,4 +2290,99 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get imgCompressDimensions => 'Dimensions';
+
+  @override
+  String get cvSectionOptions => 'Section title & font';
+
+  @override
+  String get cvSectionTitle => 'Section title';
+
+  @override
+  String get cvSectionTitleReset => 'Default title';
+
+  @override
+  String get cvSectionOwnFont => 'Own font for this section';
+
+  @override
+  String get cvAddSection => 'Add a section';
+
+  @override
+  String get cvSectionLayout => 'Layout';
+
+  @override
+  String get cvKindBullets => 'List';
+
+  @override
+  String get cvKindText => 'Paragraph';
+
+  @override
+  String get cvKindFields => 'Fields';
+
+  @override
+  String get cvCustomSection => 'Custom section';
+
+  @override
+  String get cvDeleteSection => 'Delete this section?';
+
+  @override
+  String get cvFieldLabel => 'Field';
+
+  @override
+  String get cvFieldValue => 'Value';
+
+  @override
+  String get cvCustomField => 'Custom field';
+
+  @override
+  String get cvSaveTemplate => 'Save as template file';
+
+  @override
+  String get cvTemplateWithContent => 'Template with my text';
+
+  @override
+  String get cvTemplatePrivacy => 'Photo and signature are never included';
+
+  @override
+  String get cvTemplateLayoutOnly => 'Layout and design only (empty fields)';
+
+  @override
+  String get cvImportTemplate => 'Import a CV template';
+
+  @override
+  String get cvImportTemplateHint =>
+      'A template file saved by this app (JSON). It is saved as a new CV you can edit any time.';
+
+  @override
+  String cvTemplateImported(String name) {
+    return 'Imported: $name';
+  }
+
+  @override
+  String get cvTemplateInvalid => 'This file is not a CV template from this app';
+
+  @override
+  String get importFromDevice => 'From the device';
+
+  @override
+  String get importFromLink => 'From a link';
+
+  @override
+  String get importFromLinkNote => 'Downloads only this file, only when you ask';
+
+  @override
+  String get linkInvalid => 'Enter a valid https link';
+
+  @override
+  String get linkTooLarge => 'The file is too large';
+
+  @override
+  String get linkNetwork => 'Could not connect. Check the internet connection.';
+
+  @override
+  String linkFailed(String code) {
+    return 'Download failed ($code)';
+  }
+
+  @override
+  String get linkDownloading => 'Downloading…';
 }

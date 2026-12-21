@@ -1074,5 +1074,49 @@
   "imgCompressTarget": "Maximum size",
   "imgCompressManual": "Manual",
   "imgCompressQuality": "Quality",
-  "imgCompressDimensions": "Dimensions"
+  "imgCompressDimensions": "Dimensions",
+  "cvSectionOptions": "Section title & font",
+  "cvSectionTitle": "Section title",
+  "cvSectionTitleReset": "Default title",
+  "cvSectionOwnFont": "Own font for this section",
+  "cvAddSection": "Add a section",
+  "cvSectionLayout": "Layout",
+  "cvKindBullets": "List",
+  "cvKindText": "Paragraph",
+  "cvKindFields": "Fields",
+  "cvCustomSection": "Custom section",
+  "cvDeleteSection": "Delete this section?",
+  "cvFieldLabel": "Field",
+  "cvFieldValue": "Value",
+  "cvCustomField": "Custom field",
+  "cvSaveTemplate": "Save as template file",
+  "cvTemplateWithContent": "Template with my text",
+  "cvTemplatePrivacy": "Photo and signature are never included",
+  "cvTemplateLayoutOnly": "Layout and design only (empty fields)",
+  "cvImportTemplate": "Import a CV template",
+  "cvImportTemplateHint": "A template file saved by this app (JSON). It is saved as a new CV you can edit any time.",
+  "cvTemplateImported": "Imported: {name}",
+  "@cvTemplateImported": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cvTemplateInvalid": "This file is not a CV template from this app",
+  "importFromDevice": "From the device",
+  "importFromLink": "From a link",
+  "importFromLinkNote": "Downloads only this file, only when you ask",
+  "linkInvalid": "Enter a valid https link",
+  "linkTooLarge": "The file is too large",
+  "linkNetwork": "Could not connect. Check the internet connection.",
+  "linkFailed": "Download failed ({code})",
+  "@linkFailed": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "linkDownloading": "Downloading…"
 }

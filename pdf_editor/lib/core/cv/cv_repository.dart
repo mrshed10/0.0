@@ -59,6 +59,15 @@ class CvRepository extends ChangeNotifier {
     return copy;
   }
 
+  /// Saves a CV made from a template file ([CvTemplateFile.decode]).
+  Future<CvData> importTemplate(Map<String, Object?> map, {String? name}) async {
+    final cv = CvData.fromMap({...map, 'id': _uuid.v4()});
+    if (name != null && name.trim().isNotEmpty) cv.name = name.trim();
+    if (cv.name.trim().isEmpty) cv.name = 'CV';
+    await save(cv);
+    return cv;
+  }
+
   Future<void> delete(CvData cv) async {
     final photo = cv.photoPath;
     if (photo != null && p.isWithin(AppPaths.instance.assets.path, photo)) {

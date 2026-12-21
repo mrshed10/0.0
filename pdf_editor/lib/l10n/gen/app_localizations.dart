@@ -4444,6 +4444,186 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Dimensions'**
   String get imgCompressDimensions;
+
+  /// No description provided for @cvSectionOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Section title & font'**
+  String get cvSectionOptions;
+
+  /// No description provided for @cvSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Section title'**
+  String get cvSectionTitle;
+
+  /// No description provided for @cvSectionTitleReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Default title'**
+  String get cvSectionTitleReset;
+
+  /// No description provided for @cvSectionOwnFont.
+  ///
+  /// In en, this message translates to:
+  /// **'Own font for this section'**
+  String get cvSectionOwnFont;
+
+  /// No description provided for @cvAddSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a section'**
+  String get cvAddSection;
+
+  /// No description provided for @cvSectionLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Layout'**
+  String get cvSectionLayout;
+
+  /// No description provided for @cvKindBullets.
+  ///
+  /// In en, this message translates to:
+  /// **'List'**
+  String get cvKindBullets;
+
+  /// No description provided for @cvKindText.
+  ///
+  /// In en, this message translates to:
+  /// **'Paragraph'**
+  String get cvKindText;
+
+  /// No description provided for @cvKindFields.
+  ///
+  /// In en, this message translates to:
+  /// **'Fields'**
+  String get cvKindFields;
+
+  /// No description provided for @cvCustomSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom section'**
+  String get cvCustomSection;
+
+  /// No description provided for @cvDeleteSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this section?'**
+  String get cvDeleteSection;
+
+  /// No description provided for @cvFieldLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Field'**
+  String get cvFieldLabel;
+
+  /// No description provided for @cvFieldValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Value'**
+  String get cvFieldValue;
+
+  /// No description provided for @cvCustomField.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom field'**
+  String get cvCustomField;
+
+  /// No description provided for @cvSaveTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as template file'**
+  String get cvSaveTemplate;
+
+  /// No description provided for @cvTemplateWithContent.
+  ///
+  /// In en, this message translates to:
+  /// **'Template with my text'**
+  String get cvTemplateWithContent;
+
+  /// No description provided for @cvTemplatePrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo and signature are never included'**
+  String get cvTemplatePrivacy;
+
+  /// No description provided for @cvTemplateLayoutOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Layout and design only (empty fields)'**
+  String get cvTemplateLayoutOnly;
+
+  /// No description provided for @cvImportTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'Import a CV template'**
+  String get cvImportTemplate;
+
+  /// No description provided for @cvImportTemplateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A template file saved by this app (JSON). It is saved as a new CV you can edit any time.'**
+  String get cvImportTemplateHint;
+
+  /// No description provided for @cvTemplateImported.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported: {name}'**
+  String cvTemplateImported(String name);
+
+  /// No description provided for @cvTemplateInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is not a CV template from this app'**
+  String get cvTemplateInvalid;
+
+  /// No description provided for @importFromDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'From the device'**
+  String get importFromDevice;
+
+  /// No description provided for @importFromLink.
+  ///
+  /// In en, this message translates to:
+  /// **'From a link'**
+  String get importFromLink;
+
+  /// No description provided for @importFromLinkNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloads only this file, only when you ask'**
+  String get importFromLinkNote;
+
+  /// No description provided for @linkInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid https link'**
+  String get linkInvalid;
+
+  /// No description provided for @linkTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is too large'**
+  String get linkTooLarge;
+
+  /// No description provided for @linkNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not connect. Check the internet connection.'**
+  String get linkNetwork;
+
+  /// No description provided for @linkFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Download failed ({code})'**
+  String linkFailed(String code);
+
+  /// No description provided for @linkDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading…'**
+  String get linkDownloading;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

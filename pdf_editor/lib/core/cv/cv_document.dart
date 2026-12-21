@@ -20,6 +20,9 @@ class CvDocument {
   final double scale;
 
   int _n = 0;
+
+  /// Font of the section being built (null = design fonts).
+  String? _font;
   String _id() => 'cv-${_n++}';
 
   CvDesign get _d => cv.design;
@@ -58,7 +61,13 @@ class CvDocument {
     bool italic = false,
   }) => TextRun(
     text,
-    RunStyle(bold: bold, color: color, size: size, italic: italic, fontId: heading ? _d.headingFontId : null),
+    RunStyle(
+      bold: bold,
+      color: color,
+      size: size,
+      italic: italic,
+      fontId: _font ?? (heading ? _d.headingFontId : null),
+    ),
   );
 
   static List<String> _lines(String s) => [
@@ -117,7 +126,9 @@ class CvDocument {
 
   // ----------------------------------------------------------- sections
 
-  String sectionTitle(CvSection s) => switch (s) {
+  String sectionTitle(CvSection s) => cv.customTitle(s) ?? defaultSectionTitle(s);
+
+  String defaultSectionTitle(CvSection s) => switch (s) {
     CvSection.objective =>
       cv.template == CvTemplate.academic ? _t('الهدف', 'Objective') : _t('الملخص المهني', 'Professional Summary'),
     CvSection.personalDetails => _t('البيانات الشخصية', 'Personal Details'),
@@ -185,11 +196,37 @@ class CvDocument {
     ],
   };
 
-  List<DocBlock> _heading(CvSection s) => [
-    _p([
-      _run(sectionTitle(s), bold: true, color: _d.accent, size: _size * 1.3, heading: true),
-    ], type: BlockType.heading2),
+  List<DocBlock> _heading(CvSection s) => _headingText(sectionTitle(s));
+
+  List<DocBlock> _headingText(String title) => [
+    _p([_run(title, bold: true, color: _d.accent, size: _size * 1.3, heading: true)], type: BlockType.heading2),
   ];
+
+  List<DocBlock> _fieldLines(String text) => [
+    for (final l in _lines(text))
+      if (l.contains(':'))
+        _p([_run(l.substring(0, l.indexOf(':') + 1), bold: true), _run(l.substring(l.indexOf(':') + 1))])
+      else
+        _p([_run(l)]),
+  ];
+
+  List<DocBlock> _custom(CvCustomSection c) {
+    if (c.hidden || c.title.trim().isEmpty && c.content.trim().isEmpty) return const [];
+    _font = c.fontId;
+    try {
+      final body = switch (c.kind) {
+        CvCustomKind.text => [
+          if (c.content.trim().isNotEmpty) _p([_run(c.content.trim())], align: BlockAlign.justify),
+        ],
+        CvCustomKind.bullets => _bullets(c.content),
+        CvCustomKind.fields => _fieldLines(c.content),
+      };
+      if (body.isEmpty) return const [];
+      return [if (c.title.trim().isNotEmpty) ..._headingText(c.title.trim()), ...body];
+    } finally {
+      _font = null;
+    }
+  }
 
   List<DocBlock> _bullets(String text) => [for (final l in _lines(text)) _bulletLine(l)];
 
@@ -218,17 +255,20 @@ class CvDocument {
   }
 
   List<DocBlock> _section(CvSection s) {
+    _font = cv.fonts[s.name];
+    try {
+      return _sectionBody(s);
+    } finally {
+      _font = null;
+    }
+  }
+
+  List<DocBlock> _sectionBody(CvSection s) {
     final List<DocBlock> body = switch (s) {
       CvSection.objective => [
         if (cv.objective.trim().isNotEmpty) _p([_run(cv.objective.trim())], align: BlockAlign.justify),
       ],
-      CvSection.personalDetails => [
-        for (final l in _lines(cv.personalDetails))
-          if (l.contains(':'))
-            _p([_run(l.substring(0, l.indexOf(':') + 1), bold: true), _run(l.substring(l.indexOf(':') + 1))])
-          else
-            _p([_run(l)]),
-      ],
+      CvSection.personalDetails => _fieldLines(cv.personalDetails),
       CvSection.experience => _entries(cv.experience, details: cv.template != CvTemplate.functional),
       CvSection.education => _entries(cv.education),
       CvSection.projects => _entries(cv.projects),
@@ -260,6 +300,7 @@ class CvDocument {
       ..._header(),
       for (final s in order(cv.template))
         if (cv.shows(s)) ..._section(s),
+      for (final c in cv.custom) ..._custom(c),
       ..._signature(),
     ];
     return RichDoc(

@@ -32,6 +32,57 @@ enum CvSection {
   hobbies,
 }
 
+/// How a user-added section is laid out.
+enum CvCustomKind {
+  /// A paragraph.
+  text,
+
+  /// One bullet per line.
+  bullets,
+
+  /// "Label: value" lines (nationality, date of birth…).
+  fields,
+}
+
+/// A section the user added (volunteering, references, …).
+class CvCustomSection {
+  CvCustomSection({
+    required this.id,
+    this.title = '',
+    this.kind = CvCustomKind.bullets,
+    this.content = '',
+    this.hidden = false,
+    this.fontId,
+  });
+
+  final String id;
+  String title;
+  CvCustomKind kind;
+  String content;
+  bool hidden;
+
+  /// Font of this section; null = the CV's fonts.
+  String? fontId;
+
+  Map<String, Object?> toMap() => {
+    'id': id,
+    't': title,
+    'k': kind.name,
+    'c': content,
+    if (hidden) 'h': true,
+    if (fontId != null) 'f': fontId,
+  };
+
+  factory CvCustomSection.fromMap(Map m) => CvCustomSection(
+    id: m['id'] as String? ?? 'x${m.hashCode}',
+    title: m['t'] as String? ?? '',
+    kind: CvCustomKind.values.asNameMap()[m['k']] ?? CvCustomKind.bullets,
+    content: m['c'] as String? ?? '',
+    hidden: m['h'] as bool? ?? false,
+    fontId: m['f'] as String?,
+  );
+}
+
 /// One dated entry (job, degree, project, certificate).
 class CvEntry {
   CvEntry({this.title = '', this.org = '', this.place = '', this.period = '', this.details = ''});
@@ -189,7 +240,13 @@ class CvData {
     this.hobbies = '',
     Set<CvSection>? hidden,
     CoverLetter? letter,
-  }) : design = design ?? CvDesign(),
+    Map<String, String>? titles,
+    Map<String, String>? fonts,
+    List<CvCustomSection>? custom,
+  }) : titles = titles ?? {},
+       fonts = fonts ?? {},
+       custom = custom ?? [],
+       design = design ?? CvDesign(),
        experience = experience ?? [],
        education = education ?? [],
        projects = projects ?? [],
@@ -243,7 +300,21 @@ class CvData {
   Set<CvSection> hidden;
   CoverLetter letter;
 
+  /// Section titles typed by the user, by [CvSection.name] (empty = default).
+  Map<String, String> titles;
+
+  /// Font of a built-in section, by [CvSection.name].
+  Map<String, String> fonts;
+
+  /// Sections added by the user, printed after the built-in ones.
+  List<CvCustomSection> custom;
+
   bool shows(CvSection s) => !hidden.contains(s);
+
+  String? customTitle(CvSection s) {
+    final t = titles[s.name]?.trim();
+    return t == null || t.isEmpty ? null : t;
+  }
 
   Map<String, Object?> toMap() => {
     'id': id,
@@ -273,6 +344,14 @@ class CvData {
     'hobbies': hobbies,
     'hidden': [for (final h in hidden) h.name],
     'letter': letter.toMap(),
+    if (titles.isNotEmpty) 'titles': titles,
+    if (fonts.isNotEmpty) 'fonts': fonts,
+    if (custom.isNotEmpty) 'custom': [for (final c in custom) c.toMap()],
+  };
+
+  static Map<String, String> _strings(Object? v) => {
+    for (final e in (v as Map? ?? const {}).entries)
+      if (e.value is String) '${e.key}': e.value as String,
   };
 
   static List<CvEntry> _entries(Object? v) => [for (final e in (v as List? ?? const [])) CvEntry.fromMap(e as Map)];
@@ -305,6 +384,9 @@ class CvData {
     hobbies: m['hobbies'] as String? ?? '',
     hidden: {for (final h in (m['hidden'] as List? ?? const [])) ?CvSection.values.asNameMap()[h]},
     letter: CoverLetter.fromMap(m['letter'] as Map? ?? const {}),
+    titles: _strings(m['titles']),
+    fonts: _strings(m['fonts']),
+    custom: [for (final c in (m['custom'] as List? ?? const [])) CvCustomSection.fromMap(c as Map)],
   );
 
   /// Clears every text field (keeps design, template, photo and signature).
@@ -316,5 +398,8 @@ class CvData {
     projects = [];
     certificates = [];
     letter = CoverLetter();
+    for (final c in custom) {
+      c.content = '';
+    }
   }
 }

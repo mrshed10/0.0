@@ -5,6 +5,9 @@ import 'dart:ui';
 
 import 'package:archive/archive.dart';
 import 'package:arabic_pdf_editor/core/arabic/arabic_text_service.dart';
+import 'package:arabic_pdf_editor/core/cv/cv_document.dart';
+import 'package:arabic_pdf_editor/core/cv/cv_model.dart';
+import 'package:arabic_pdf_editor/core/cv/cv_template_file.dart';
 import 'package:arabic_pdf_editor/core/document/doc_export.dart';
 import 'package:arabic_pdf_editor/core/document/doc_model.dart';
 import 'package:arabic_pdf_editor/core/document/doc_render_service.dart';
@@ -12,6 +15,7 @@ import 'package:arabic_pdf_editor/core/fonts/app_font.dart';
 import 'package:arabic_pdf_editor/core/fonts/font_manager.dart';
 import 'package:arabic_pdf_editor/core/image/background_remover.dart';
 import 'package:arabic_pdf_editor/core/image/image_compressor.dart';
+import 'package:arabic_pdf_editor/core/net/link_download.dart';
 import 'package:arabic_pdf_editor/core/office/docx_import.dart';
 import 'package:arabic_pdf_editor/core/office/office_text.dart';
 import 'package:arabic_pdf_editor/core/office/pptx_import.dart';
@@ -311,6 +315,92 @@ void main() {
       expect(r.width, lessThan(2000));
       final miss = await searchTarget(ImgFormat.jpg, 1, 2000, fake);
       expect(miss.fits, isFalse);
+    });
+  });
+
+  group('CV builder', () {
+    CvData sample() => CvData(
+      id: 'a',
+      name: 'My CV',
+      updated: DateTime(2026),
+      fullName: 'سارة أحمد',
+      skills: 'Flutter\nDart',
+      personalDetails: 'الجنسية: سعودية\nتاريخ الميلاد: 1998/04/02',
+      photoPath: '/tmp/photo.jpg',
+      titles: {'skills': 'قدراتي'},
+      fonts: {'skills': 'amiri'},
+      custom: [
+        CvCustomSection(id: 'v', title: 'العمل التطوعي', content: 'الهلال الأحمر\nتعليم الأطفال'),
+        CvCustomSection(id: 'f', title: 'معلومات إضافية', kind: CvCustomKind.fields, content: 'رخصة القيادة: نعم'),
+        CvCustomSection(id: 'h', title: 'مخفي', content: 'x', hidden: true),
+      ],
+    );
+
+    test('renamed sections, per-section font and custom sections in the document', () {
+      final doc = CvDocument(sample()).buildCv();
+      String text(DocBlock b) => b.runs.map((r) => r.text).join();
+      final headings = [for (final b in doc.blocks.where((b) => b.type == BlockType.heading2)) text(b)];
+      expect(headings, contains('قدراتي'));
+      expect(headings, isNot(contains('المهارات')));
+      expect(headings, containsAll(['العمل التطوعي', 'معلومات إضافية', 'البيانات الشخصية']));
+      expect(headings, isNot(contains('مخفي')));
+      final skillsHeading = doc.blocks.firstWhere((b) => text(b) == 'قدراتي');
+      expect(skillsHeading.runs.first.style.fontId, 'amiri');
+      final flutter = doc.blocks.firstWhere((b) => text(b) == 'Flutter');
+      expect(flutter.runs.first.style.fontId, 'amiri');
+      final volunteer = doc.blocks.firstWhere((b) => text(b) == 'الهلال الأحمر');
+      expect(volunteer.type, BlockType.bullet);
+      expect(volunteer.runs.first.style.fontId, isNull);
+      final licence = doc.blocks.firstWhere((b) => text(b).startsWith('رخصة القيادة:'));
+      expect(licence.runs.first.style.bold, isTrue);
+      expect(doc.blocks.any((b) => text(b).startsWith('الجنسية:')), isTrue);
+    });
+
+    test('model round-trip keeps titles, fonts and custom sections', () {
+      final back = CvData.fromMap(sample().toMap());
+      expect(back.titles, {'skills': 'قدراتي'});
+      expect(back.fonts, {'skills': 'amiri'});
+      expect(back.custom.length, 3);
+      expect(back.custom[1].kind, CvCustomKind.fields);
+      expect(back.custom[2].hidden, isTrue);
+      expect(CvData.fromMap({'id': 'old'}).custom, isEmpty);
+    });
+
+    test('template file: export, import, layout-only, invalid', () {
+      final bytes = CvTemplateFile.encode(sample());
+      final map = CvTemplateFile.decode(bytes);
+      expect(map.containsKey('id'), isFalse);
+      expect(map['photo'], isNull);
+      final cv = CvData.fromMap({...map, 'id': 'new'});
+      expect(cv.fullName, 'سارة أحمد');
+      expect(cv.photoPath, isNull);
+      expect(cv.titles['skills'], 'قدراتي');
+      expect(cv.custom.first.title, 'العمل التطوعي');
+
+      final empty = CvData.fromMap({
+        ...CvTemplateFile.decode(CvTemplateFile.encode(sample(), withContent: false)),
+        'id': 'n',
+      });
+      expect(empty.fullName, '');
+      expect(empty.skills, '');
+      expect(empty.custom.first.content, '');
+      expect(empty.custom.first.title, 'العمل التطوعي');
+      expect(empty.fonts['skills'], 'amiri');
+
+      expect(() => CvTemplateFile.decode(Uint8List.fromList(utf8.encode('{"a":1}'))), throwsFormatException);
+      expect(() => CvTemplateFile.decode(Uint8List.fromList([0xff, 0xfe, 0])), throwsFormatException);
+    });
+
+    test('links: https only, file names', () {
+      expect(LinkDownload.parse('example.com/t.json').toString(), 'https://example.com/t.json');
+      expect(LinkDownload.parse('http://example.com/a'), isNull);
+      expect(LinkDownload.parse('file:///etc/passwd'), isNull);
+      expect(LinkDownload.parse('not a link'), isNull);
+      expect(LinkDownload.parse('localhost'), isNull);
+      final u = Uri.parse('https://x.org/files/cv%20one.json?dl=1');
+      expect(LinkDownload.fileNameOf(u, null), 'cv one.json');
+      expect(LinkDownload.fileNameOf(u, 'attachment; filename="card.pdf"'), 'card.pdf');
+      expect(LinkDownload.fileNameOf(u, "attachment; filename*=UTF-8''%D9%82%D8%A7%D9%84%D8%A8.docx"), 'قالب.docx');
     });
   });
 }
