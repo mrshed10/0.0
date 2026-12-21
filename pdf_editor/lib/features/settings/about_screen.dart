@@ -8,7 +8,7 @@ import '../legal/legal_texts.dart';
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
 
-  static const version = '3.0.0';
+  static const version = '3.1.0';
 
   @override
   Widget build(BuildContext context) {
