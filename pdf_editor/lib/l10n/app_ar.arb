@@ -709,5 +709,21 @@
   "importSignatureHint": "اختر صورة توقيعك على ورقة بيضاء، ويمكنك جعل الخلفية البيضاء شفافة.",
   "stampImage": "صورة ختم من الاستوديو",
   "stampDayName": "إضافة اسم اليوم",
-  "stampTime": "إضافة الوقت (الساعة)"
+  "stampTime": "إضافة الوقت (الساعة)",
+  "toolImageCompress": "ضغط حجم الصور",
+  "toolImageCompressDesc": "قلّل حجم الصور (JPG و PNG و WebP) لتناسب حدود رفع المواقع",
+  "imgCompressPick": "اختر صورة",
+  "imgCompressOther": "اختيار صورة أخرى",
+  "imgCompressNotImage": "هذا الملف ليس صورة مدعومة",
+  "imgCompressBefore": "قبل",
+  "imgCompressAfter": "بعد",
+  "imgCompressSaved": "أصغر بنسبة {percent}٪",
+  "imgCompressNoGain": "ليست أصغر من الأصل",
+  "imgCompressTooSmall": "تعذّر الوصول لهذا الحجم، وهذه أصغر نتيجة ممكنة.",
+  "imgCompressFormat": "صيغة الحفظ",
+  "imgCompressPngNote": "صيغة PNG بلا فقد: يُقلَّل الحجم بلوحة 256 لوناً وتصغير الأبعاد.",
+  "imgCompressTarget": "الحد الأقصى للحجم",
+  "imgCompressManual": "يدوي",
+  "imgCompressQuality": "الجودة",
+  "imgCompressDimensions": "الأبعاد"
 }

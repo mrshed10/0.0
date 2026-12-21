@@ -2240,4 +2240,54 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get stampTime => 'Add the time';
+
+  @override
+  String get toolImageCompress => 'Image compressor';
+
+  @override
+  String get toolImageCompressDesc => 'Reduce photo size (JPG, PNG, WebP) for website upload limits';
+
+  @override
+  String get imgCompressPick => 'Choose a photo';
+
+  @override
+  String get imgCompressOther => 'Choose another photo';
+
+  @override
+  String get imgCompressNotImage => 'This file is not a supported image';
+
+  @override
+  String get imgCompressBefore => 'Before';
+
+  @override
+  String get imgCompressAfter => 'After';
+
+  @override
+  String imgCompressSaved(String percent) {
+    return '$percent% smaller';
+  }
+
+  @override
+  String get imgCompressNoGain => 'Not smaller than the original';
+
+  @override
+  String get imgCompressTooSmall => 'Could not reach this size; this is the smallest result.';
+
+  @override
+  String get imgCompressFormat => 'Output format';
+
+  @override
+  String get imgCompressPngNote => 'PNG is lossless: size is reduced with a 256-colour palette and smaller dimensions.';
+
+  @override
+  String get imgCompressTarget => 'Maximum size';
+
+  @override
+  String get imgCompressManual => 'Manual';
+
+  @override
+  String get imgCompressQuality => 'Quality';
+
+  @override
+  String get imgCompressDimensions => 'Dimensions';
 }

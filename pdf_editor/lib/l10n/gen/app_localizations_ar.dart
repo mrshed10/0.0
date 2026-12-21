@@ -2237,4 +2237,54 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get stampTime => 'إضافة الوقت (الساعة)';
+
+  @override
+  String get toolImageCompress => 'ضغط حجم الصور';
+
+  @override
+  String get toolImageCompressDesc => 'قلّل حجم الصور (JPG و PNG و WebP) لتناسب حدود رفع المواقع';
+
+  @override
+  String get imgCompressPick => 'اختر صورة';
+
+  @override
+  String get imgCompressOther => 'اختيار صورة أخرى';
+
+  @override
+  String get imgCompressNotImage => 'هذا الملف ليس صورة مدعومة';
+
+  @override
+  String get imgCompressBefore => 'قبل';
+
+  @override
+  String get imgCompressAfter => 'بعد';
+
+  @override
+  String imgCompressSaved(String percent) {
+    return 'أصغر بنسبة $percent٪';
+  }
+
+  @override
+  String get imgCompressNoGain => 'ليست أصغر من الأصل';
+
+  @override
+  String get imgCompressTooSmall => 'تعذّر الوصول لهذا الحجم، وهذه أصغر نتيجة ممكنة.';
+
+  @override
+  String get imgCompressFormat => 'صيغة الحفظ';
+
+  @override
+  String get imgCompressPngNote => 'صيغة PNG بلا فقد: يُقلَّل الحجم بلوحة 256 لوناً وتصغير الأبعاد.';
+
+  @override
+  String get imgCompressTarget => 'الحد الأقصى للحجم';
+
+  @override
+  String get imgCompressManual => 'يدوي';
+
+  @override
+  String get imgCompressQuality => 'الجودة';
+
+  @override
+  String get imgCompressDimensions => 'الأبعاد';
 }

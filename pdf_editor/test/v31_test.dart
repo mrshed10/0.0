@@ -11,6 +11,7 @@ import 'package:arabic_pdf_editor/core/document/doc_render_service.dart';
 import 'package:arabic_pdf_editor/core/fonts/app_font.dart';
 import 'package:arabic_pdf_editor/core/fonts/font_manager.dart';
 import 'package:arabic_pdf_editor/core/image/background_remover.dart';
+import 'package:arabic_pdf_editor/core/image/image_compressor.dart';
 import 'package:arabic_pdf_editor/core/office/docx_import.dart';
 import 'package:arabic_pdf_editor/core/office/office_text.dart';
 import 'package:arabic_pdf_editor/core/office/pptx_import.dart';
@@ -244,6 +245,72 @@ void main() {
       expect(line, contains('2026/12/21'));
       expect(line, contains('09:05'));
       expect(stampDateLine(d, day: false, date: false, time: false, arabic: true), isNull);
+    });
+  });
+
+  group('image compressor', () {
+    Uint8List photo() {
+      final im = img.Image(width: 1200, height: 800);
+      for (final px in im) {
+        final x = px.x, y = px.y;
+        px
+          ..r = (x * 7 + y * 3) % 256
+          ..g = (x * y) % 256
+          ..b = ((x ^ y) * 5) % 256;
+      }
+      return Uint8List.fromList(img.encodePng(im));
+    }
+
+    setUp(() => ImageCompressor.forceFallback = true);
+
+    test('dimensions and formats', () {
+      final b = photo();
+      expect(ImageCompressor.dimensions(b), (1200, 800));
+      expect(ImageCompressor.dimensions(Uint8List.fromList([0, 1, 2])), isNull);
+      expect(ImgFormat.ofPath('a.JPEG'), ImgFormat.jpg);
+      expect(ImgFormat.ofPath('a.webp'), ImgFormat.webp);
+      expect(ImgFormat.ofPath('a.gif'), isNull);
+      expect(ImageCompressor.webpSupported, isFalse);
+    });
+
+    test('JPG reaches 100 KB and 250 KB targets', () async {
+      final c = ImageCompressor(photo());
+      expect(c.fullSide, 1200);
+      for (final target in [100 * 1024, 250 * 1024]) {
+        final r = await c.toTarget(ImgFormat.jpg, target);
+        expect(r.fits, isTrue);
+        expect(r.length, lessThanOrEqualTo(target));
+        expect(img.decodeJpg(r.bytes), isNotNull);
+      }
+      final big = await c.toTarget(ImgFormat.jpg, 250 * 1024);
+      final small = await c.toTarget(ImgFormat.jpg, 100 * 1024);
+      expect(small.length, lessThan(big.length));
+    });
+
+    test('PNG shrinks with a palette / smaller dimensions', () async {
+      final c = ImageCompressor(photo());
+      final r = await c.toTarget(ImgFormat.png, 250 * 1024);
+      expect(r.length, lessThanOrEqualTo(250 * 1024));
+      final out = img.decodePng(r.bytes)!;
+      expect(out.width, r.width);
+      expect(r.width / r.height, closeTo(1.5, 0.02));
+    });
+
+    test('search shrinks when even low quality is too big, and reports misses', () async {
+      final sides = <int>[];
+      Future<CompressResult> fake(int side, int q) async {
+        sides.add(side);
+        // Size proportional to area and quality.
+        final n = (side * side * q / 1000).round();
+        return CompressResult(Uint8List(n), side, side, ImgFormat.jpg, quality: q);
+      }
+
+      final r = await searchTarget(ImgFormat.jpg, 20000, 2000, fake);
+      expect(r.fits, isTrue);
+      expect(r.length, lessThanOrEqualTo(20000));
+      expect(r.width, lessThan(2000));
+      final miss = await searchTarget(ImgFormat.jpg, 1, 2000, fake);
+      expect(miss.fits, isFalse);
     });
   });
 }

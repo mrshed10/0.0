@@ -4348,6 +4348,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add the time'**
   String get stampTime;
+
+  /// No description provided for @toolImageCompress.
+  ///
+  /// In en, this message translates to:
+  /// **'Image compressor'**
+  String get toolImageCompress;
+
+  /// No description provided for @toolImageCompressDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Reduce photo size (JPG, PNG, WebP) for website upload limits'**
+  String get toolImageCompressDesc;
+
+  /// No description provided for @imgCompressPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a photo'**
+  String get imgCompressPick;
+
+  /// No description provided for @imgCompressOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose another photo'**
+  String get imgCompressOther;
+
+  /// No description provided for @imgCompressNotImage.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is not a supported image'**
+  String get imgCompressNotImage;
+
+  /// No description provided for @imgCompressBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Before'**
+  String get imgCompressBefore;
+
+  /// No description provided for @imgCompressAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'After'**
+  String get imgCompressAfter;
+
+  /// No description provided for @imgCompressSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% smaller'**
+  String imgCompressSaved(String percent);
+
+  /// No description provided for @imgCompressNoGain.
+  ///
+  /// In en, this message translates to:
+  /// **'Not smaller than the original'**
+  String get imgCompressNoGain;
+
+  /// No description provided for @imgCompressTooSmall.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach this size; this is the smallest result.'**
+  String get imgCompressTooSmall;
+
+  /// No description provided for @imgCompressFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Output format'**
+  String get imgCompressFormat;
+
+  /// No description provided for @imgCompressPngNote.
+  ///
+  /// In en, this message translates to:
+  /// **'PNG is lossless: size is reduced with a 256-colour palette and smaller dimensions.'**
+  String get imgCompressPngNote;
+
+  /// No description provided for @imgCompressTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum size'**
+  String get imgCompressTarget;
+
+  /// No description provided for @imgCompressManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual'**
+  String get imgCompressManual;
+
+  /// No description provided for @imgCompressQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality'**
+  String get imgCompressQuality;
+
+  /// No description provided for @imgCompressDimensions.
+  ///
+  /// In en, this message translates to:
+  /// **'Dimensions'**
+  String get imgCompressDimensions;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

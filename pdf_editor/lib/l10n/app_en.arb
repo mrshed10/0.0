@@ -1051,5 +1051,28 @@
   "importSignatureHint": "Pick a photo of your signature on white paper. The white background can be made transparent.",
   "stampImage": "Stamp image from gallery",
   "stampDayName": "Add the day name",
-  "stampTime": "Add the time"
+  "stampTime": "Add the time",
+  "toolImageCompress": "Image compressor",
+  "toolImageCompressDesc": "Reduce photo size (JPG, PNG, WebP) for website upload limits",
+  "imgCompressPick": "Choose a photo",
+  "imgCompressOther": "Choose another photo",
+  "imgCompressNotImage": "This file is not a supported image",
+  "imgCompressBefore": "Before",
+  "imgCompressAfter": "After",
+  "imgCompressSaved": "{percent}% smaller",
+  "@imgCompressSaved": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "imgCompressNoGain": "Not smaller than the original",
+  "imgCompressTooSmall": "Could not reach this size; this is the smallest result.",
+  "imgCompressFormat": "Output format",
+  "imgCompressPngNote": "PNG is lossless: size is reduced with a 256-colour palette and smaller dimensions.",
+  "imgCompressTarget": "Maximum size",
+  "imgCompressManual": "Manual",
+  "imgCompressQuality": "Quality",
+  "imgCompressDimensions": "Dimensions"
 }

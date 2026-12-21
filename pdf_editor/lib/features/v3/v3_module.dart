@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/modules/app_module.dart';
 import '../cloud/cloud_backup_screen.dart';
+import '../image_tools/image_compressor_screen.dart';
 import '../office/office_import_screen.dart';
 import '../office/pdf_text_export_screen.dart';
 
@@ -27,6 +28,14 @@ class V3Module implements AppModule {
       subtitle: (l) => l.toolTextExportDesc,
       category: ToolCategory.convert,
       builder: (_) => const PdfTextExportScreen(),
+    ),
+    ToolDescriptor(
+      id: 'image-compress',
+      icon: Icons.photo_size_select_large_outlined,
+      title: (l) => l.toolImageCompress,
+      subtitle: (l) => l.toolImageCompressDesc,
+      category: ToolCategory.optimize,
+      builder: (_) => const ImageCompressorScreen(),
     ),
     ToolDescriptor(
       id: 'cloud',
