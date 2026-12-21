@@ -10,6 +10,8 @@ import '../../core/utils/format.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../../shared/dialogs.dart';
 import '../../shared/file_actions.dart';
+import '../../shared/error_text.dart';
+import '../../core/utils/safe_io.dart';
 
 /// Reduces the file size of a photo (JPG / PNG / WebP) for upload limits,
 /// with a before / after comparison. Runs on the device only.
@@ -77,7 +79,7 @@ class _ImageCompressorScreenState extends State<ImageCompressorScreen> {
             );
       if (mounted && run == _run) setState(() => _result = r);
     } catch (e) {
-      if (mounted && run == _run) showSnack(context, '$e');
+      if (mounted && run == _run) showSnack(context, friendlyErrorMessage(AppLocalizations.of(context), e));
     } finally {
       if (mounted && run == _run) setState(() => _busy = false);
     }
@@ -89,7 +91,7 @@ class _ImageCompressorScreenState extends State<ImageCompressorScreen> {
       p.join(AppPaths.instance.work.path, '${sanitizeFileName(_name)}-${r.width}x${r.height}.${r.format.ext}'),
     );
     await out.parent.create(recursive: true);
-    await out.writeAsBytes(r.bytes, flush: true);
+    await writeFileAtomic(out, r.bytes);
     return out;
   }
 

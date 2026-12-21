@@ -37,6 +37,8 @@ import 'item_style_sheets.dart';
 import 'layers_sheet.dart';
 import 'overlay_paint.dart';
 import 'stamp_sheet.dart';
+import '../../core/utils/safe_io.dart';
+import '../../shared/error_text.dart';
 
 /// Annotate a PDF: Arabic/English text with custom fonts, highlight,
 /// underline, strikethrough, notes, freehand ink and marker, shapes, images
@@ -213,7 +215,7 @@ class _EditorScreenState extends State<EditorScreen> {
     if (bytes == null || !mounted) return;
     if (mode == 1) {
       // The edits are now part of the PDF: the project is no longer needed.
-      await File(widget.item.path).writeAsBytes(bytes, flush: true);
+      if (!await _writeBack(bytes)) return;
       final baked = c.items.toList();
       c.clear();
       _savedRevision = c.revision;
@@ -304,7 +306,7 @@ class _EditorScreenState extends State<EditorScreen> {
     });
     if (bytes == null || !mounted) return;
     final repo = context.read<LibraryRepository>();
-    await File(widget.item.path).writeAsBytes(bytes, flush: true);
+    if (!await _writeBack(bytes)) return;
     await repo.contentChanged(widget.item);
     await _open();
     if (!mounted) return;
@@ -816,6 +818,19 @@ class _EditorScreenState extends State<EditorScreen> {
   // --------------------------------------------------------------- build
 
   void _openLayers() => showLayersSheet(context, c);
+
+  /// Replaces the open PDF with [bytes] without ever truncating it: when the
+  /// write fails (e.g. storage full) the original stays intact and the user
+  /// is told why.
+  Future<bool> _writeBack(List<int> bytes) async {
+    try {
+      await writeFileAtomic(File(widget.item.path), bytes);
+      return true;
+    } catch (e) {
+      if (mounted) showSnack(context, friendlyErrorMessage(AppLocalizations.of(context), e));
+      return false;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

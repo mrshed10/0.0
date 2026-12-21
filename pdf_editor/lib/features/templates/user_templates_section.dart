@@ -131,13 +131,16 @@ class UserTemplatesSection extends StatelessWidget {
           Row(
             children: [
               Expanded(child: Text(l.tplMine, style: t.textTheme.titleMedium)),
-              FilledButton.tonalIcon(
-                onPressed: () async {
-                  final tpl = await importDesignTemplate(context);
-                  if (tpl != null && context.mounted) await openDesignTemplate(context, tpl);
-                },
-                icon: const Icon(Icons.file_download_outlined),
-                label: Text(l.tplImport),
+              const SizedBox(width: 8),
+              Flexible(
+                child: FilledButton.tonalIcon(
+                  onPressed: () async {
+                    final tpl = await importDesignTemplate(context);
+                    if (tpl != null && context.mounted) await openDesignTemplate(context, tpl);
+                  },
+                  icon: const Icon(Icons.file_download_outlined),
+                  label: Text(l.tplImport, maxLines: 1, overflow: TextOverflow.ellipsis),
+                ),
               ),
             ],
           ),

@@ -25,6 +25,7 @@ import '../signatures/signatures_screen.dart';
 import 'doc_preview_screen.dart';
 import 'page_setup_sheet.dart';
 import 'rich_text_controller.dart';
+import '../../core/utils/safe_io.dart';
 
 /// WYSIWYG editor for A4 documents: headings, paragraphs, lists, quotes,
 /// images, dividers and page breaks, with inline Arabic/English styling.
@@ -402,7 +403,7 @@ class _DocEditorScreenState extends State<DocEditorScreen> {
     final name = '${sanitizeFileName(_doc.title.isEmpty ? 'document' : _doc.title)}${f.extension}';
     final file = await runWithProgress<File>(context, () async {
       final out = File(p.join(AppPaths.instance.work.path, name));
-      await out.writeAsBytes(DocExport.build(f, _doc));
+      await writeFileAtomic(out, DocExport.build(f, _doc));
       return out;
     });
     if (file == null || !mounted) return;

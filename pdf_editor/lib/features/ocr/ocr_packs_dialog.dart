@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/ocr/ocr_packs.dart';
 import '../../core/utils/format.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../../shared/error_text.dart';
 
 /// Makes sure the language data for [langCodes] (e.g. `ara+eng`) is on the
 /// device, offering a one-time download with progress. Returns true when
@@ -67,7 +68,11 @@ class _OcrPacksDialogState extends State<OcrPacksDialog> {
         if (mounted) {
           setState(() {
             _busy = null;
-            _error = _cancelled ? null : l.ocrPackError('$e');
+            _error = _cancelled
+                ? null
+                : friendlyErrorKind(e) == ErrorKind.offline
+                ? l.errorOffline
+                : l.ocrPackError('$e');
           });
         }
         return;

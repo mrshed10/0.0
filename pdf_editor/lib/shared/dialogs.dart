@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/gen/app_localizations.dart';
+import 'error_text.dart';
 
 Future<String?> showPasswordDialog(BuildContext context, {bool wrong = false}) {
   final l = AppLocalizations.of(context);
@@ -132,7 +133,7 @@ Future<T?> runWithProgress<T>(BuildContext context, Future<T> Function() task, {
     return r;
   } catch (e) {
     close();
-    if (context.mounted) showSnack(context, l.errorGeneric(e.toString()));
+    if (context.mounted) showSnack(context, friendlyErrorMessage(l, e));
     return null;
   }
 }

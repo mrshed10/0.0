@@ -4678,6 +4678,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete this template?'**
   String get tplDeleteConfirm;
+
+  /// No description provided for @errorNoSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough storage on the device. Free some space and try again.'**
+  String get errorNoSpace;
+
+  /// No description provided for @errorOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet connection. This step needs internet once; everything else works offline.'**
+  String get errorOffline;
+
+  /// No description provided for @errorPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong password, or the file is protected.'**
+  String get errorPassword;
+
+  /// No description provided for @errorDamaged.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is damaged or not a valid PDF.'**
+  String get errorDamaged;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

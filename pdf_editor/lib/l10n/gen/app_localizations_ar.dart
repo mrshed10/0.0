@@ -2413,4 +2413,16 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get tplDeleteConfirm => 'حذف هذا القالب؟';
+
+  @override
+  String get errorNoSpace => 'مساحة التخزين في الجهاز غير كافية. أفرغ بعض المساحة ثم حاول مرة أخرى.';
+
+  @override
+  String get errorOffline => 'لا يوجد اتصال بالإنترنت. هذه الخطوة وحدها تحتاج إلى الإنترنت، وباقي التطبيق يعمل دونه.';
+
+  @override
+  String get errorPassword => 'كلمة المرور غير صحيحة أو الملف محمي.';
+
+  @override
+  String get errorDamaged => 'الملف تالف أو ليس ملف PDF صالحاً.';
 }

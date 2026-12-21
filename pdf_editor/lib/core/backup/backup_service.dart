@@ -7,6 +7,7 @@ import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 import 'package:path/path.dart' as p;
 
 import '../storage/app_paths.dart';
+import '../utils/safe_io.dart';
 
 class BackupException implements Exception {
   const BackupException(this.message);
@@ -92,14 +93,25 @@ class BackupService {
     };
     if (out.existsSync()) out.deleteSync();
     final zip = ZipFileEncoder()..create(out.path, level: ZipFileEncoder.store);
-    zip.addArchiveFile(ArchiveFile.bytes(manifestName, utf8.encode(jsonEncode(manifest))));
-    for (final (i, (name, f)) in files.indexed) {
-      // PDFs and images are already compressed; the database compresses well.
-      final level = name.startsWith('d/$hiveDirName/') ? ZipFileEncoder.gzip : ZipFileEncoder.store;
-      await zip.addFile(f, name, level);
-      onProgress?.call(i + 1, files.length);
+    try {
+      zip.addArchiveFile(ArchiveFile.bytes(manifestName, utf8.encode(jsonEncode(manifest))));
+      for (final (i, (name, f)) in files.indexed) {
+        // PDFs and images are already compressed; the database compresses well.
+        final level = name.startsWith('d/$hiveDirName/') ? ZipFileEncoder.gzip : ZipFileEncoder.store;
+        await zip.addFile(f, name, level);
+        onProgress?.call(i + 1, files.length);
+      }
+      await zip.close();
+    } catch (_) {
+      // Storage full or a file vanished: never leave a half-written backup.
+      try {
+        await zip.close();
+      } catch (_) {}
+      try {
+        if (out.existsSync()) out.deleteSync();
+      } catch (_) {}
+      rethrow;
     }
-    await zip.close();
     return info;
   }
 
@@ -137,7 +149,7 @@ class BackupService {
   /// Copies a checked backup aside; [applyPending] restores it next launch.
   Future<void> stageRestore(File zipFile) async {
     await inspect(zipFile);
-    await zipFile.copy(_pending.path);
+    await copyFileAtomic(zipFile, _pending.path);
   }
 
   Future<void> cancelPending() async {

@@ -17,6 +17,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../shared/dialogs.dart';
 import '../../shared/pdf_access.dart';
 import '../document/doc_editor_screen.dart';
+import '../../shared/error_text.dart';
 
 const _uuid = Uuid();
 
@@ -80,7 +81,14 @@ Future<void> editTextDirectly(BuildContext context, LibraryItem item) async {
   }, message: l.officeReading);
   if (!context.mounted) return;
   if (content == null) {
-    showSnack(context, failure is OfficeFormatException ? l.officeInvalid : l.officeError('$failure'));
+    showSnack(
+      context,
+      failure is OfficeFormatException
+          ? l.officeInvalid
+          : friendlyErrorKind(failure!) == ErrorKind.other
+          ? l.officeError('$failure')
+          : friendlyErrorMessage(l, failure!),
+    );
     return;
   }
   if (content.blocks.every((b) => b.type.isText && b.plainText.trim().isEmpty)) {

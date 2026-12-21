@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -10,6 +11,7 @@ import '../storage/app_paths.dart';
 import '../storage/hive_store.dart';
 import 'app_font.dart';
 import 'font_name_reader.dart';
+import '../utils/safe_io.dart';
 
 class FontImportException implements Exception {
   FontImportException(this.message);
@@ -107,7 +109,7 @@ class FontManager extends ChangeNotifier {
     final id = const Uuid().v4();
     final ext = kind == FontFileKind.openTypeCff ? '.otf' : '.ttf';
     final file = File(p.join(AppPaths.instance.fonts.path, '$id$ext'));
-    await file.writeAsBytes(bytes, flush: true);
+    await writeFileAtomic(file, bytes);
     final name = FontNameReader.readName(bytes) ?? p.basenameWithoutExtension(suggestedName);
     final font = AppFont(
       id: id,
@@ -138,7 +140,7 @@ class FontManager extends ChangeNotifier {
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 20);
     try {
       final req = await client.getUrl(uri);
-      final res = await req.close();
+      final res = await req.close().timeout(const Duration(seconds: 30));
       if (res.statusCode != 200) throw FontImportException('HTTP ${res.statusCode}');
       final builder = BytesBuilder(copy: false);
       await for (final chunk in res) {
@@ -147,6 +149,14 @@ class FontManager extends ChangeNotifier {
       }
       final name = uri.pathSegments.isEmpty ? 'font' : uri.pathSegments.last;
       return await importBytes(builder.takeBytes(), suggestedName: name);
+    } on SocketException {
+      throw FontImportException('offline');
+    } on HandshakeException {
+      throw FontImportException('offline');
+    } on HttpException {
+      throw FontImportException('offline');
+    } on TimeoutException {
+      throw FontImportException('offline');
     } finally {
       client.close(force: true);
     }

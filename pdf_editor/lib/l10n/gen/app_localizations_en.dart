@@ -2416,4 +2416,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tplDeleteConfirm => 'Delete this template?';
+
+  @override
+  String get errorNoSpace => 'Not enough storage on the device. Free some space and try again.';
+
+  @override
+  String get errorOffline => 'No internet connection. This step needs internet once; everything else works offline.';
+
+  @override
+  String get errorPassword => 'Wrong password, or the file is protected.';
+
+  @override
+  String get errorDamaged => 'The file is damaged or not a valid PDF.';
 }

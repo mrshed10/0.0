@@ -7,6 +7,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../core/storage/app_paths.dart';
 import '../../core/storage/hive_store.dart';
+import '../../core/utils/safe_io.dart';
 
 class SignatureEntry {
   SignatureEntry({required this.id, required this.path, required this.createdAt});
@@ -35,7 +36,7 @@ class SignatureRepository extends ChangeNotifier {
   Future<SignatureEntry> add(Uint8List png) async {
     final id = const Uuid().v4();
     final path = p.join(AppPaths.instance.signatures.path, '$id.png');
-    await File(path).writeAsBytes(png, flush: true);
+    await writeFileAtomic(File(path), png);
     final e = SignatureEntry(id: id, path: path, createdAt: DateTime.now());
     await HiveStore.signatures.put(id, {'id': id, 'path': path, 'createdAt': e.createdAt.millisecondsSinceEpoch});
     _items.insert(0, e);

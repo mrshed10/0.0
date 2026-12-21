@@ -10,6 +10,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../shared/dialogs.dart';
 import '../../shared/file_actions.dart';
 import '../tools/tool_widgets.dart';
+import '../../core/utils/safe_io.dart';
 
 /// Exports the text of a PDF to .txt, .docx or .html on the device.
 class PdfTextExportScreen extends StatefulWidget {
@@ -36,7 +37,7 @@ class _PdfTextExportScreenState extends State<PdfTextExportScreen> {
       final pages = await TextExport.extract(pdf.input);
       if (pages.every((t) => t.trim().isEmpty)) return null;
       final out = File(p.join(AppPaths.instance.work.path, '${sanitizeFileName(pdf.baseName)}${_format.extension}'));
-      await out.writeAsBytes(TextExport.build(_format, pdf.baseName, pages));
+      await writeFileAtomic(out, TextExport.build(_format, pdf.baseName, pages));
       return out;
     }, message: l.exportTextReading);
     if (!mounted) return;

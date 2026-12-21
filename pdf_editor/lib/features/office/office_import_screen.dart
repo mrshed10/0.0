@@ -21,6 +21,7 @@ import '../document/doc_editor_screen.dart';
 import '../editor/studio_project.dart';
 import '../tools/tool_widgets.dart';
 import 'edit_text.dart';
+import '../../shared/error_text.dart';
 
 /// Office kinds the importer understands (Office Open XML only).
 enum OfficeKind { docx, xlsx, pptx }
@@ -127,7 +128,13 @@ class _OfficeImportScreenState extends State<OfficeImportScreen> {
     }, message: l.officeReading);
     if (!mounted) return;
     if (parsed == null) {
-      await _error(failure is OfficeFormatException ? l.officeInvalid : l.officeError('$failure'));
+      await _error(
+        failure is OfficeFormatException
+            ? l.officeInvalid
+            : friendlyErrorKind(failure!) == ErrorKind.other
+            ? l.officeError('$failure')
+            : friendlyErrorMessage(l, failure!),
+      );
       return;
     }
     setState(() {

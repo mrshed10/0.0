@@ -20,6 +20,8 @@ import '../../shared/dialogs.dart';
 import '../../shared/export_options.dart';
 import '../../shared/file_actions.dart';
 import 'page_setup_sheet.dart';
+import '../../shared/error_text.dart';
+import '../../core/utils/safe_io.dart';
 
 /// Print preview: renders the document to A4 PDF pages exactly as they
 /// will print, with export (library, device, share), print, and export as
@@ -74,7 +76,7 @@ class _DocPreviewScreenState extends State<DocPreviewScreen> {
 
   Future<String> _tempFile() async {
     final f = File(p.join(AppPaths.instance.work.path, _fileName));
-    await f.writeAsBytes(_bytes!, flush: true);
+    await writeFileAtomic(f, _bytes!);
     return f.path;
   }
 
@@ -216,7 +218,7 @@ class _DocPreviewScreenState extends State<DocPreviewScreen> {
       ),
       body: _error != null
           ? Center(
-              child: Padding(padding: const EdgeInsets.all(24), child: Text(l.errorGeneric('$_error'))),
+              child: Padding(padding: const EdgeInsets.all(24), child: Text(friendlyErrorMessage(l, _error!))),
             )
           : !ready
           ? Center(

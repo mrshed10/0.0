@@ -7,6 +7,7 @@ import 'package:uuid/uuid.dart';
 import '../pdf/pdf_render_service.dart';
 import 'app_paths.dart';
 import 'hive_store.dart';
+import '../utils/safe_io.dart';
 
 /// File formats the library can hold.
 enum FileKind {
@@ -176,7 +177,7 @@ class LibraryRepository extends ChangeNotifier {
         }
       }
       final target = AppPaths.uniquePath(AppPaths.instance.library, displayName ?? p.basename(sourcePath));
-      await File(sourcePath).copy(target);
+      await copyFileAtomic(File(sourcePath), target);
       path = target;
     }
     final existing = byPath(path);
@@ -197,7 +198,7 @@ class LibraryRepository extends ChangeNotifier {
   /// Saves new bytes as a library PDF named [fileName] and registers it.
   Future<LibraryItem> addBytes(List<int> bytes, String fileName) async {
     final target = AppPaths.uniquePath(AppPaths.instance.library, fileName);
-    await File(target).writeAsBytes(bytes, flush: true);
+    await writeFileAtomic(File(target), bytes);
     return add(target, copy: false);
   }
 

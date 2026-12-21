@@ -14,6 +14,8 @@ import '../features/signatures/signatures_screen.dart';
 import '../features/tools/tools_screen.dart';
 import '../features/viewer/viewer_screen.dart';
 import '../l10n/gen/app_localizations.dart';
+import '../shared/dialogs.dart';
+import '../shared/error_text.dart';
 import 'settings_controller.dart';
 import 'theme.dart';
 
@@ -80,7 +82,15 @@ class _HomeShellState extends State<HomeShell> {
 
   Future<void> _openIncoming(String path) async {
     final repo = context.read<LibraryRepository>();
-    final item = await repo.add(path);
+    final LibraryItem item;
+    try {
+      item = await repo.add(path);
+    } catch (e) {
+      // e.g. storage full or the sending app revoked access to the file.
+      final ctx = navigatorKey.currentContext;
+      if (ctx != null && ctx.mounted) showSnack(ctx, friendlyErrorMessage(AppLocalizations.of(ctx), e));
+      return;
+    }
     navigatorKey.currentState?.push(MaterialPageRoute(builder: (_) => ViewerScreen(item: item)));
   }
 
@@ -118,6 +128,8 @@ class _HomeShellState extends State<HomeShell> {
             children: [
               NavigationRail(
                 extended: extended,
+                // Phones in landscape are short: let the destinations scroll.
+                scrollable: true,
                 selectedIndex: _index,
                 labelType: extended ? NavigationRailLabelType.none : NavigationRailLabelType.all,
                 onDestinationSelected: (i) => setState(() => _index = i),

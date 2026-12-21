@@ -157,8 +157,10 @@ class _EmptyLibrary extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final t = Theme.of(context);
+    // Scrollable so it never overflows on short landscape phones or with a
+    // large system text size.
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,

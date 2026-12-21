@@ -5,6 +5,7 @@ import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 
 import '../storage/app_paths.dart';
+import '../utils/safe_io.dart';
 
 /// One Tesseract language model.
 class OcrPack {
@@ -28,8 +29,11 @@ class OcrPack {
 }
 
 class OcrPackException implements Exception {
-  const OcrPackException(this.message);
+  const OcrPackException(this.message, {this.offline = false});
   final String message;
+
+  /// The device could not reach the server (no internet).
+  final bool offline;
   @override
   String toString() => message;
 }
@@ -102,9 +106,13 @@ class OcrPacks {
       }
       await part.rename(file(pack).path);
     } on SocketException catch (e) {
-      throw OcrPackException(e.message);
+      throw OcrPackException(e.message, offline: true);
+    } on HandshakeException catch (e) {
+      throw OcrPackException(e.message, offline: true);
     } on HttpException catch (e) {
-      throw OcrPackException(e.message);
+      throw OcrPackException(e.message, offline: true);
+    } on TimeoutException {
+      throw const OcrPackException('timeout', offline: true);
     } finally {
       client.close(force: true);
       _client = null;
@@ -124,7 +132,7 @@ class OcrPacks {
     final src = File(path);
     if (src.lengthSync() < 100 * 1024) throw const OcrPackException('size');
     await _dir.create(recursive: true);
-    await src.copy(file(pack).path);
+    await copyFileAtomic(src, file(pack).path);
     return pack;
   }
 

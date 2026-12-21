@@ -18,13 +18,14 @@ import '../../shared/file_result_sheet.dart';
 import '../../shared/link_import.dart';
 import 'cv_editor_screen.dart';
 import 'cv_labels.dart';
+import '../../core/utils/safe_io.dart';
 
 /// Writes [cv] as a template file in the work folder.
 Future<File> exportCvTemplate(CvData cv, {bool withContent = true}) async {
   final dir = AppPaths.instance.work;
   await dir.create(recursive: true);
   final f = File(p.join(dir.path, '${sanitizeFileName(cv.name)}.cv-template.${CvTemplateFile.extension}'));
-  await f.writeAsBytes(CvTemplateFile.encode(cv, withContent: withContent), flush: true);
+  await writeFileAtomic(f, CvTemplateFile.encode(cv, withContent: withContent));
   return f;
 }
 

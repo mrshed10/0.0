@@ -78,7 +78,17 @@ enum ImagePageSize { fit, a4, letter }
 /// text engine for every piece of text so shaping and embedding are correct.
 class PdfStampService {
   static sf.PdfDocument load(PdfInput input) {
-    final doc = sf.PdfDocument(inputBytes: File(input.path).readAsBytesSync(), password: input.password);
+    final bytes = File(input.path).readAsBytesSync();
+    final sf.PdfDocument doc;
+    try {
+      doc = sf.PdfDocument(inputBytes: bytes, password: input.password);
+    } catch (e) {
+      // Syncfusion reports both cases as ArgumentError / RangeError.
+      if ('$e'.toLowerCase().contains('password') || '$e'.toLowerCase().contains('encrypt')) {
+        throw const PdfPasswordRequiredException();
+      }
+      throw DamagedPdfException('$e');
+    }
     // Rewrite the whole file instead of appending an incremental update.
     doc.fileStructure.incrementalUpdate = false;
     return doc;
@@ -549,7 +559,11 @@ class PdfStampService {
       for (var i = 0; i < src.pages.length; i++) {
         final page = src.pages[i];
         final rendered = await PdfRenderService.renderPage(page, dpi, maxPixels: 3000);
-        if (rendered == null) continue;
+        if (rendered == null) {
+          // Keep the page count and order intact even if one page can't be rasterised.
+          _addBlankPage(out, Size(page.width, page.height));
+          continue;
+        }
         final jpg = await PdfRenderService.encodeJpegFromBgra(
           rendered.pixels,
           rendered.width,
@@ -576,6 +590,16 @@ class PdfStampService {
     } finally {
       doc.dispose();
     }
+  }
+
+  static void _addBlankPage(sf.PdfDocument doc, Size pageSize) {
+    final section = doc.sections!.add();
+    section.pageSettings.size = pageSize;
+    section.pageSettings.margins.all = 0;
+    section.pageSettings.orientation = pageSize.width > pageSize.height
+        ? sf.PdfPageOrientation.landscape
+        : sf.PdfPageOrientation.portrait;
+    section.pages.add();
   }
 
   static void _addImagePage(sf.PdfDocument doc, Uint8List imageBytes, Size pageSize, Size imageSize, double margin) {

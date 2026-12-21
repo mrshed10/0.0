@@ -12,6 +12,7 @@ import '../document/doc_render_service.dart';
 import '../office/docx_import.dart';
 import '../pdf/pdf_render_service.dart';
 import '../storage/app_paths.dart';
+import '../utils/safe_io.dart';
 
 /// What a design template is stored as. Word files are laid out once at
 /// import and kept as PDF.
@@ -170,7 +171,7 @@ class UserTemplateRepository extends ChangeNotifier {
         final isJpg = img.findFormatForData(bytes) == img.ImageFormat.jpg;
         final file = '$id.${isJpg ? 'jpg' : 'png'}';
         final upright = (decoded.exif.imageIfd.orientation ?? 1) == 1;
-        await File(p.join(_dir.path, file)).writeAsBytes(isJpg && upright ? bytes : _encode(im, isJpg), flush: true);
+        await writeFileAtomic(File(p.join(_dir.path, file)), isJpg && upright ? bytes : _encode(im, isJpg));
         t = UserTemplate(
           id: id,
           name: name,
@@ -185,7 +186,7 @@ class UserTemplateRepository extends ChangeNotifier {
         final pdf = source == TemplateSource.pdf ? bytes : await _docxToPdf(bytes);
         final pages = _pageCount(pdf);
         final file = '$id.pdf';
-        await File(p.join(_dir.path, file)).writeAsBytes(pdf, flush: true);
+        await writeFileAtomic(File(p.join(_dir.path, file)), pdf);
         t = UserTemplate(
           id: id,
           name: name,
