@@ -3766,6 +3766,180 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Download failed ({error}). Check the connection and try again, or import the file.'**
   String ocrPackError(String error);
+
+  /// No description provided for @toolOfficeImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Word / Excel / PowerPoint'**
+  String get toolOfficeImport;
+
+  /// No description provided for @toolOfficeImportDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Convert .docx, .xlsx and .pptx to an editable PDF on the device'**
+  String get toolOfficeImportDesc;
+
+  /// No description provided for @toolTextExport.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF text to Word / TXT / HTML'**
+  String get toolTextExport;
+
+  /// No description provided for @toolTextExportDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Export the text of a PDF as an editable file'**
+  String get toolTextExportDesc;
+
+  /// No description provided for @officePick.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a Word, Excel or PowerPoint file'**
+  String get officePick;
+
+  /// No description provided for @officeFormats.
+  ///
+  /// In en, this message translates to:
+  /// **'.docx • .xlsx • .pptx'**
+  String get officeFormats;
+
+  /// No description provided for @officeReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading the file…'**
+  String get officeReading;
+
+  /// No description provided for @officeLegacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Old Office formats (.doc, .xls, .ppt) are not supported. Open the file in Office or Google apps and save it as .docx, .xlsx or .pptx, then try again.'**
+  String get officeLegacy;
+
+  /// No description provided for @officeInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'This file could not be read. It may be damaged or password-protected.'**
+  String get officeInvalid;
+
+  /// No description provided for @officeError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the file: {error}'**
+  String officeError(String error);
+
+  /// No description provided for @officePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get officePreview;
+
+  /// No description provided for @officeOpenDoc.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in the document editor'**
+  String get officeOpenDoc;
+
+  /// No description provided for @officeOpenStudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in the studio'**
+  String get officeOpenStudio;
+
+  /// No description provided for @officeLocalNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is converted on your device; nothing is uploaded. Word files become an A4 document you can edit; sheets and slides become editable studio pages. Complex layouts are approximated.'**
+  String get officeLocalNote;
+
+  /// No description provided for @officeDocSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{blocks} blocks • {images} images'**
+  String officeDocSummary(int blocks, int images);
+
+  /// No description provided for @officeSheetSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{rows} rows × {cols} columns'**
+  String officeSheetSummary(int rows, int cols);
+
+  /// No description provided for @officeSlideSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} slides'**
+  String officeSlideSummary(int count);
+
+  /// No description provided for @officeSlideNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Text boxes, shapes, pictures and tables stay movable in the studio.'**
+  String get officeSlideNote;
+
+  /// No description provided for @officeTruncated.
+  ///
+  /// In en, this message translates to:
+  /// **'Large sheet: only the first {rows} rows and {cols} columns were imported.'**
+  String officeTruncated(int rows, int cols);
+
+  /// No description provided for @officeLayerGrid.
+  ///
+  /// In en, this message translates to:
+  /// **'Background'**
+  String get officeLayerGrid;
+
+  /// No description provided for @officeLayerContent.
+  ///
+  /// In en, this message translates to:
+  /// **'Content'**
+  String get officeLayerContent;
+
+  /// No description provided for @exportFormatDocx.
+  ///
+  /// In en, this message translates to:
+  /// **'Word document'**
+  String get exportFormatDocx;
+
+  /// No description provided for @exportFormatTxt.
+  ///
+  /// In en, this message translates to:
+  /// **'Plain text'**
+  String get exportFormatTxt;
+
+  /// No description provided for @exportFormatHtml.
+  ///
+  /// In en, this message translates to:
+  /// **'Web page'**
+  String get exportFormatHtml;
+
+  /// No description provided for @exportTextFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Format'**
+  String get exportTextFormat;
+
+  /// No description provided for @exportTextReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Extracting text…'**
+  String get exportTextReading;
+
+  /// No description provided for @exportTextEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No text found in this PDF'**
+  String get exportTextEmpty;
+
+  /// No description provided for @exportTextEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'It is probably a scanned document. Use “Text from image (OCR)” first, then export.'**
+  String get exportTextEmptyHint;
+
+  /// No description provided for @exportTextNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Exports the PDF\'s text layer on the device (Arabic letters are restored to normal characters). Layout, images and fonts are not kept.'**
+  String get exportTextNote;
 }
 
 class _AppLocalizationsDelegate

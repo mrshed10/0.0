@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:arabic_pdf_editor/core/arabic/arabic_text_service.dart';
@@ -6,6 +8,12 @@ import 'package:arabic_pdf_editor/core/document/doc_render_service.dart';
 import 'package:arabic_pdf_editor/core/fonts/app_font.dart';
 import 'package:arabic_pdf_editor/core/fonts/font_manager.dart';
 import 'package:arabic_pdf_editor/core/ocr/ocr_packs.dart';
+import 'package:arabic_pdf_editor/core/document/doc_model.dart';
+import 'package:arabic_pdf_editor/core/office/docx_import.dart';
+import 'package:arabic_pdf_editor/core/office/ooxml.dart';
+import 'package:arabic_pdf_editor/core/office/pptx_import.dart';
+import 'package:arabic_pdf_editor/core/office/text_export.dart';
+import 'package:arabic_pdf_editor/core/office/xlsx_import.dart';
 import 'package:arabic_pdf_editor/core/pdf/overlay_items.dart';
 import 'package:arabic_pdf_editor/core/pdf/pdf_input.dart';
 import 'package:arabic_pdf_editor/core/pdf/pdf_page_service.dart';
@@ -154,6 +162,139 @@ void main() {
       expect(last, pack.bytes);
       expect(OcrPacks.instance.isInstalled(pack), isTrue);
       expect(File('${OcrPacks.instance.file(pack).path}.part').existsSync(), isFalse);
+    });
+  });
+
+  var n = 0;
+  String id() => 'id${n++}';
+  Future<String> save(String name, Uint8List bytes) async {
+    final f = File('${tmp.path}/img-${n++}-$name')..writeAsBytesSync(bytes);
+    return f.path;
+  }
+
+  group('Office import', () {
+    Uint8List fixture(String name) => File('test/assets/office/$name').readAsBytesSync();
+
+    Future<Uint8List> studioPdf(List<Size> pages, List<OverlayItem> items, String name) async {
+      final pdf = File('${tmp.path}/$name')..writeAsBytesSync(PdfPageService.blankDocument(pages));
+      return PdfStampService.applyOverlays(PdfInput(pdf.path), items);
+    }
+
+    test('docx → editable A4 blocks', () async {
+      final c = await DocxImporter(newId: id, saveImage: save).parse(fixture('sample.docx'));
+      expect(c.rtl, isTrue);
+      final b = c.blocks;
+      expect(b.first.type, BlockType.heading1);
+      expect(b.first.plainText, 'تقرير المشروع');
+      final mixed = b[1];
+      expect(mixed.dir.name, 'rtl');
+      expect(mixed.runs.any((r) => r.style.bold && r.text == 'عريض'), isTrue);
+      expect(mixed.runs.any((r) => r.style.italic && r.text == 'مائل'), isTrue);
+      expect(mixed.runs.any((r) => r.style.color == const Color(0xFFC62828)), isTrue);
+      expect(b.where((x) => x.type == BlockType.heading2).single.plainText, 'Second heading');
+      expect(b.where((x) => x.type == BlockType.bullet).map((x) => x.plainText), ['البند الأول', 'البند الثاني']);
+      expect(b.where((x) => x.type == BlockType.numbered).length, 2);
+      expect(b.any((x) => x.plainText == 'الاسم  |  الكمية  |  السعر'), isTrue);
+      expect(b.where((x) => x.type == BlockType.image).length, 1);
+      expect(File(b.firstWhere((x) => x.type == BlockType.image).imagePath!).existsSync(), isTrue);
+      expect(b.firstWhere((x) => x.plainText == 'Centered English paragraph').align, BlockAlign.center);
+      expect(b.where((x) => x.type == BlockType.pageBreak).length, 1);
+      final doc = RichDoc(
+        id: 'd',
+        title: 'docx',
+        updated: DateTime(2026),
+        setup: PageSetup(rtl: c.rtl, fontId: 'cairo', fontSize: c.fontSize),
+        blocks: normalizeRunSizes(c.blocks, c.fontSize),
+      );
+      final pdf = await DocRenderService.render(doc);
+      keep('v3_docx.pdf', pdf);
+      expect(pdf.length, greaterThan(2000));
+    });
+
+    test('xlsx → sheets with formatted values → studio grid', () async {
+      final x = XlsxImporter();
+      final sheets = x.parse(fixture('sample.xlsx'));
+      expect(sheets.map((s) => s.name), ['المبيعات', 'Wide']);
+      final s = sheets.first;
+      expect(s.rtl, isTrue);
+      expect(s.rows[0], ['المنتج', 'الكمية', 'السعر', 'التاريخ', 'النسبة']);
+      expect(s.rows[1], ['قلم', '10', '2.50', '2026-01-15', '25%']);
+      expect(s.rows[3][2], '99.00');
+      expect(sheets[1].columnCount, 10);
+      final layout = SheetLayout(fontId: 'cairo', accent: const Color(0xFF1565C0), newId: id);
+      for (final sh in sheets) {
+        layout.addSheet(sh);
+      }
+      expect(layout.pages.first.width, lessThan(layout.pages.first.height));
+      expect(layout.pages.last.width, greaterThan(layout.pages.last.height), reason: '10 columns → landscape');
+      final cells = layout.content.whereType<TextItem>().where((t) => t.page == 1).toList();
+      final product = cells.firstWhere((t) => t.text == 'المنتج');
+      final qty = cells.firstWhere((t) => t.text == 'الكمية');
+      expect(product.position.dx, greaterThan(qty.position.dx), reason: 'RTL sheet: first column on the right');
+      final pdf = await studioPdf(layout.pages, [...layout.background, ...layout.content], 'xlsx.pdf');
+      keep('v3_xlsx.pdf', pdf);
+    });
+
+    test('pptx → positioned slide items', () async {
+      final deck = await PptxImporter(newId: id, saveImage: save, fontId: 'cairo').parse(fixture('sample.pptx'));
+      expect(deck.pages.length, 2);
+      expect(deck.pages.first.width, closeTo(960, 1));
+      final texts = deck.content.whereType<TextItem>().toList();
+      final title = texts.firstWhere((t) => t.text == 'عرض تقديمي تجريبي');
+      expect(title.direction.name, 'rtl');
+      expect(title.fontSize, greaterThan(30));
+      final agenda = texts.firstWhere((t) => t.text.contains('First point'));
+      expect(agenda.text, contains('• First point\n• Second point'));
+      final note = texts.firstWhere((t) => t.text == 'Red bold note');
+      expect(note.bold, isTrue);
+      expect(note.color, const Color(0xFFC62828));
+      expect(note.fontSize, 24);
+      expect(note.position.dx, closeTo(72 + 7.2, 0.5));
+      expect(texts.any((t) => t.text == '١'), isTrue);
+      expect(deck.background.whereType<ImageItem>().length, 1);
+      expect(deck.background.whereType<ShapeItem>().any((s) => s.fillColor == const Color(0xFF00695C)), isTrue);
+      final pdf = await studioPdf(deck.pages, [...deck.background, ...deck.content], 'pptx.pdf');
+      keep('v3_pptx.pdf', pdf);
+    });
+
+    test('legacy binary Office files are refused clearly', () {
+      expect(
+        () => OoxmlPackage.decode(Uint8List.fromList([0xD0, 0xCF, 0x11, 0xE0, 0, 0])),
+        throwsA(isA<OfficeFormatException>()),
+      );
+    });
+  });
+
+  group('PDF text export', () {
+    test('presentation forms fold back to letters', () {
+      // "سلام" in isolated/initial/medial/final presentation forms.
+      expect(TextExport.normalize('\uFEB3\uFEFC\uFEE1'), 'سلام');
+    });
+
+    test('docx / html / txt from a PDF text layer', () async {
+      if (!pdfiumReady) return;
+      final src = sf.PdfDocument();
+      final font = sf.PdfStandardFont(sf.PdfFontFamily.helvetica, 14);
+      src.pages.add().graphics.drawString('First page text', font);
+      src.pages.add().graphics.drawString('Second page', font);
+      final f = File('${tmp.path}/text.pdf')..writeAsBytesSync(src.saveSync());
+      src.dispose();
+      final pages = await TextExport.extract(PdfInput(f.path));
+      expect(pages, ['First page text', 'Second page']);
+      final docx = TextExport.build(TextExportFormat.docx, 't', [...pages, 'نص عربي في فقرة']);
+      keep('v3_export.docx', docx);
+      final back = await DocxImporter(newId: id, saveImage: save).parse(docx);
+      expect(back.blocks.map((b) => b.plainText).where((t) => t.isNotEmpty), [
+        'First page text',
+        'Second page',
+        'نص عربي في فقرة',
+      ]);
+      expect(back.blocks.where((b) => b.type == BlockType.pageBreak).length, 2);
+      expect(back.blocks.last.dir.name, 'rtl');
+      final html = utf8.decode(TextExport.build(TextExportFormat.html, 'T <1>', pages));
+      expect(html, contains('<title>T &lt;1&gt;</title>'));
+      expect(html, contains('<p dir="auto">Second page</p>'));
+      expect(utf8.decode(TextExport.build(TextExportFormat.txt, 't', pages)), 'First page text\n\nSecond page\n');
     });
   });
 }

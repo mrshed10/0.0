@@ -31,6 +31,10 @@ class FileActions {
     '.pdf' => 'application/pdf',
     '.png' => 'image/png',
     '.jpg' || '.jpeg' => 'image/jpeg',
+    '.txt' => 'text/plain',
+    '.html' => 'text/html',
+    '.docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    '.zip' => 'application/zip',
     _ => 'application/octet-stream',
   };
 

@@ -1939,4 +1939,109 @@ class AppLocalizationsEn extends AppLocalizations {
   String ocrPackError(String error) {
     return 'Download failed ($error). Check the connection and try again, or import the file.';
   }
+
+  @override
+  String get toolOfficeImport => 'Open Word / Excel / PowerPoint';
+
+  @override
+  String get toolOfficeImportDesc =>
+      'Convert .docx, .xlsx and .pptx to an editable PDF on the device';
+
+  @override
+  String get toolTextExport => 'PDF text to Word / TXT / HTML';
+
+  @override
+  String get toolTextExportDesc =>
+      'Export the text of a PDF as an editable file';
+
+  @override
+  String get officePick => 'Choose a Word, Excel or PowerPoint file';
+
+  @override
+  String get officeFormats => '.docx • .xlsx • .pptx';
+
+  @override
+  String get officeReading => 'Reading the file…';
+
+  @override
+  String get officeLegacy =>
+      'Old Office formats (.doc, .xls, .ppt) are not supported. Open the file in Office or Google apps and save it as .docx, .xlsx or .pptx, then try again.';
+
+  @override
+  String get officeInvalid =>
+      'This file could not be read. It may be damaged or password-protected.';
+
+  @override
+  String officeError(String error) {
+    return 'Could not open the file: $error';
+  }
+
+  @override
+  String get officePreview => 'Preview';
+
+  @override
+  String get officeOpenDoc => 'Open in the document editor';
+
+  @override
+  String get officeOpenStudio => 'Open in the studio';
+
+  @override
+  String get officeLocalNote =>
+      'The file is converted on your device; nothing is uploaded. Word files become an A4 document you can edit; sheets and slides become editable studio pages. Complex layouts are approximated.';
+
+  @override
+  String officeDocSummary(int blocks, int images) {
+    return '$blocks blocks • $images images';
+  }
+
+  @override
+  String officeSheetSummary(int rows, int cols) {
+    return '$rows rows × $cols columns';
+  }
+
+  @override
+  String officeSlideSummary(int count) {
+    return '$count slides';
+  }
+
+  @override
+  String get officeSlideNote =>
+      'Text boxes, shapes, pictures and tables stay movable in the studio.';
+
+  @override
+  String officeTruncated(int rows, int cols) {
+    return 'Large sheet: only the first $rows rows and $cols columns were imported.';
+  }
+
+  @override
+  String get officeLayerGrid => 'Background';
+
+  @override
+  String get officeLayerContent => 'Content';
+
+  @override
+  String get exportFormatDocx => 'Word document';
+
+  @override
+  String get exportFormatTxt => 'Plain text';
+
+  @override
+  String get exportFormatHtml => 'Web page';
+
+  @override
+  String get exportTextFormat => 'Format';
+
+  @override
+  String get exportTextReading => 'Extracting text…';
+
+  @override
+  String get exportTextEmpty => 'No text found in this PDF';
+
+  @override
+  String get exportTextEmptyHint =>
+      'It is probably a scanned document. Use “Text from image (OCR)” first, then export.';
+
+  @override
+  String get exportTextNote =>
+      'Exports the PDF\'s text layer on the device (Arabic letters are restored to normal characters). Layout, images and fonts are not kept.';
 }

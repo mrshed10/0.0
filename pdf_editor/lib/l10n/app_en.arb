@@ -872,5 +872,78 @@
         "type": "String"
       }
     }
-  }
+  },
+  "toolOfficeImport": "Open Word / Excel / PowerPoint",
+  "toolOfficeImportDesc": "Convert .docx, .xlsx and .pptx to an editable PDF on the device",
+  "toolTextExport": "PDF text to Word / TXT / HTML",
+  "toolTextExportDesc": "Export the text of a PDF as an editable file",
+  "officePick": "Choose a Word, Excel or PowerPoint file",
+  "officeFormats": ".docx • .xlsx • .pptx",
+  "officeReading": "Reading the file…",
+  "officeLegacy": "Old Office formats (.doc, .xls, .ppt) are not supported. Open the file in Office or Google apps and save it as .docx, .xlsx or .pptx, then try again.",
+  "officeInvalid": "This file could not be read. It may be damaged or password-protected.",
+  "officeError": "Could not open the file: {error}",
+  "@officeError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "officePreview": "Preview",
+  "officeOpenDoc": "Open in the document editor",
+  "officeOpenStudio": "Open in the studio",
+  "officeLocalNote": "The file is converted on your device; nothing is uploaded. Word files become an A4 document you can edit; sheets and slides become editable studio pages. Complex layouts are approximated.",
+  "officeDocSummary": "{blocks} blocks • {images} images",
+  "@officeDocSummary": {
+    "placeholders": {
+      "blocks": {
+        "type": "int"
+      },
+      "images": {
+        "type": "int"
+      }
+    }
+  },
+  "officeSheetSummary": "{rows} rows × {cols} columns",
+  "@officeSheetSummary": {
+    "placeholders": {
+      "rows": {
+        "type": "int"
+      },
+      "cols": {
+        "type": "int"
+      }
+    }
+  },
+  "officeSlideSummary": "{count} slides",
+  "@officeSlideSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "officeSlideNote": "Text boxes, shapes, pictures and tables stay movable in the studio.",
+  "officeTruncated": "Large sheet: only the first {rows} rows and {cols} columns were imported.",
+  "@officeTruncated": {
+    "placeholders": {
+      "rows": {
+        "type": "int"
+      },
+      "cols": {
+        "type": "int"
+      }
+    }
+  },
+  "officeLayerGrid": "Background",
+  "officeLayerContent": "Content",
+  "exportFormatDocx": "Word document",
+  "exportFormatTxt": "Plain text",
+  "exportFormatHtml": "Web page",
+  "exportTextFormat": "Format",
+  "exportTextReading": "Extracting text…",
+  "exportTextEmpty": "No text found in this PDF",
+  "exportTextEmptyHint": "It is probably a scanned document. Use “Text from image (OCR)” first, then export.",
+  "exportTextNote": "Exports the PDF's text layer on the device (Arabic letters are restored to normal characters). Layout, images and fonts are not kept."
 }

@@ -1935,4 +1935,108 @@ class AppLocalizationsAr extends AppLocalizations {
   String ocrPackError(String error) {
     return 'تعذّر التحميل ($error). تحقّق من الاتصال وحاول مجدداً، أو استورد الملف.';
   }
+
+  @override
+  String get toolOfficeImport => 'فتح ملفات وورد / إكسل / باوربوينت';
+
+  @override
+  String get toolOfficeImportDesc =>
+      'تحويل ‎.docx و‎.xlsx و‎.pptx إلى PDF قابل للتحرير على جهازك';
+
+  @override
+  String get toolTextExport => 'نص PDF إلى وورد / TXT / HTML';
+
+  @override
+  String get toolTextExportDesc => 'تصدير نص ملف PDF إلى ملف قابل للتحرير';
+
+  @override
+  String get officePick => 'اختر ملف وورد أو إكسل أو باوربوينت';
+
+  @override
+  String get officeFormats => '.docx • .xlsx • .pptx';
+
+  @override
+  String get officeReading => 'جارٍ قراءة الملف…';
+
+  @override
+  String get officeLegacy =>
+      'صيغ أوفيس القديمة (‎.doc و‎.xls و‎.ppt) غير مدعومة. افتح الملف في تطبيق أوفيس أو تطبيقات جوجل واحفظه بصيغة ‎.docx أو ‎.xlsx أو ‎.pptx ثم أعد المحاولة.';
+
+  @override
+  String get officeInvalid =>
+      'تعذّرت قراءة هذا الملف. قد يكون تالفاً أو محمياً بكلمة مرور.';
+
+  @override
+  String officeError(String error) {
+    return 'تعذّر فتح الملف: $error';
+  }
+
+  @override
+  String get officePreview => 'معاينة';
+
+  @override
+  String get officeOpenDoc => 'فتح في محرّر المستندات';
+
+  @override
+  String get officeOpenStudio => 'فتح في الاستوديو';
+
+  @override
+  String get officeLocalNote =>
+      'يُحوَّل الملف على جهازك ولا يُرفع إلى أي مكان. ملفات وورد تصبح مستند A4 قابلاً للتحرير، والجداول والشرائح تصبح صفحات استوديو قابلة للتعديل. التنسيقات المعقّدة تُنقل بشكل تقريبي.';
+
+  @override
+  String officeDocSummary(int blocks, int images) {
+    return '$blocks فقرة • $images صورة';
+  }
+
+  @override
+  String officeSheetSummary(int rows, int cols) {
+    return '$rows صف × $cols عمود';
+  }
+
+  @override
+  String officeSlideSummary(int count) {
+    return '$count شريحة';
+  }
+
+  @override
+  String get officeSlideNote =>
+      'تبقى مربعات النص والأشكال والصور والجداول قابلة للتحريك في الاستوديو.';
+
+  @override
+  String officeTruncated(int rows, int cols) {
+    return 'جدول كبير: تم استيراد أول $rows صف و$cols عمود فقط.';
+  }
+
+  @override
+  String get officeLayerGrid => 'الخلفية';
+
+  @override
+  String get officeLayerContent => 'المحتوى';
+
+  @override
+  String get exportFormatDocx => 'مستند وورد';
+
+  @override
+  String get exportFormatTxt => 'نص عادي';
+
+  @override
+  String get exportFormatHtml => 'صفحة ويب';
+
+  @override
+  String get exportTextFormat => 'الصيغة';
+
+  @override
+  String get exportTextReading => 'جارٍ استخراج النص…';
+
+  @override
+  String get exportTextEmpty => 'لا يوجد نص في ملف PDF هذا';
+
+  @override
+  String get exportTextEmptyHint =>
+      'غالباً هو مستند ممسوح ضوئياً. استخدم أداة «استخراج النص من الصور (OCR)» أولاً ثم صدّر.';
+
+  @override
+  String get exportTextNote =>
+      'يصدّر طبقة النص في ملف PDF على جهازك (تُعاد الحروف العربية إلى أشكالها العادية). لا يُحتفظ بالتخطيط أو الصور أو الخطوط.';
 }
