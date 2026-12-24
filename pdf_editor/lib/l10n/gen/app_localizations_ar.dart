@@ -3340,4 +3340,302 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get sheetEditSpreadsheet => 'تعديل كجدول';
+
+  @override
+  String get toolPresentations => 'العروض التقديمية';
+
+  @override
+  String get newPresentation => 'عرض جديد';
+
+  @override
+  String get untitledDeck => 'عرض بلا عنوان';
+
+  @override
+  String get decksEmpty => 'لا توجد عروض بعد. أنشئ عرضًا جديدًا أو افتح ملف PowerPoint (.pptx) لتعديله.';
+
+  @override
+  String get openPptx => 'فتح ملف PowerPoint';
+
+  @override
+  String get deleteDeckConfirm => 'حذف هذا العرض؟';
+
+  @override
+  String get deckEditPresentation => 'تعديل العرض';
+
+  @override
+  String get deckTabFormat => 'تنسيق';
+
+  @override
+  String get deckTabArrange => 'ترتيب';
+
+  @override
+  String get layoutTitle => 'شريحة عنوان';
+
+  @override
+  String get layoutTitleContent => 'عنوان ومحتوى';
+
+  @override
+  String get layoutComparison => 'مقارنة';
+
+  @override
+  String get layoutBlank => 'فارغة';
+
+  @override
+  String get deckChooseLayout => 'اختر تخطيط الشريحة';
+
+  @override
+  String get hintTitle => 'انقر مرتين لإضافة عنوان';
+
+  @override
+  String get hintSubtitle => 'انقر مرتين لإضافة عنوان فرعي';
+
+  @override
+  String get hintBody => 'انقر مرتين لإضافة نص';
+
+  @override
+  String get hintColumnHead => 'انقر مرتين لإضافة عنوان العمود';
+
+  @override
+  String get deckNewSlide => 'شريحة جديدة';
+
+  @override
+  String get deckDuplicateSlide => 'تكرار الشريحة';
+
+  @override
+  String get deckDeleteSlide => 'حذف الشريحة';
+
+  @override
+  String get deckChangeLayout => 'التخطيط';
+
+  @override
+  String get deckLastSlide => 'يجب أن يبقى في العرض شريحة واحدة على الأقل';
+
+  @override
+  String get deckSlideDeleted => 'حُذفت الشريحة';
+
+  @override
+  String get deckTextBox => 'مربع نص';
+
+  @override
+  String get shapeRoundRect => 'مستطيل مستدير';
+
+  @override
+  String get deckPicture => 'صورة';
+
+  @override
+  String get deckReplacePicture => 'استبدال الصورة';
+
+  @override
+  String get deckBorderColor => 'لون الحد';
+
+  @override
+  String get deckBringForward => 'تقديم خطوة';
+
+  @override
+  String get deckSendBackward => 'إرجاع خطوة';
+
+  @override
+  String get deckGroup => 'تجميع';
+
+  @override
+  String get deckUngroup => 'فك التجميع';
+
+  @override
+  String get deckAlignLeft => 'محاذاة لليسار';
+
+  @override
+  String get deckAlignHCenter => 'توسيط أفقي';
+
+  @override
+  String get deckAlignRight => 'محاذاة لليمين';
+
+  @override
+  String get deckAlignTop => 'محاذاة للأعلى';
+
+  @override
+  String get deckAlignVMiddle => 'توسيط عمودي';
+
+  @override
+  String get deckAlignBottom => 'محاذاة للأسفل';
+
+  @override
+  String get deckDistributeH => 'توزيع أفقي';
+
+  @override
+  String get deckDistributeV => 'توزيع عمودي';
+
+  @override
+  String get deckRotate90 => 'تدوير 90°';
+
+  @override
+  String get deckResetRotation => 'بلا تدوير';
+
+  @override
+  String get deckMultiSelect => 'تحديد متعدد';
+
+  @override
+  String get deckMultiHint => 'اضغط على العناصر لإضافتها إلى التحديد أو إزالتها منه';
+
+  @override
+  String get deckGroupHint => 'اختر عنصرين أو أكثر للتجميع';
+
+  @override
+  String get deckDistributeHint => 'اختر ثلاثة عناصر أو أكثر للتوزيع';
+
+  @override
+  String get deckAlignHint => 'عنصر واحد يُحاذى إلى الشريحة، وعدة عناصر تُحاذى فيما بينها';
+
+  @override
+  String get deckBullets => 'تعداد نقطي';
+
+  @override
+  String get deckThemeFont => 'خط النسق';
+
+  @override
+  String get deckTheme => 'النسق';
+
+  @override
+  String get deckThemeOffice => 'مكتبي';
+
+  @override
+  String get deckThemeDesert => 'صحراء';
+
+  @override
+  String get deckThemeOcean => 'محيط';
+
+  @override
+  String get deckThemeForest => 'غابة';
+
+  @override
+  String get deckThemeNight => 'ليل';
+
+  @override
+  String get deckThemeRoyal => 'ملكي';
+
+  @override
+  String get deckThemeMint => 'نعناع';
+
+  @override
+  String get deckThemeCoral => 'مرجان';
+
+  @override
+  String get deckThemeCustom => 'مخصص';
+
+  @override
+  String get deckThemeColors => 'ألوان النسق';
+
+  @override
+  String get deckThemeHint => 'تتغيّر ألوان النسق وخطوطه في كل الشرائح معًا';
+
+  @override
+  String get deckSlotBg => 'الخلفية 1';
+
+  @override
+  String get deckSlotBg2 => 'الخلفية 2';
+
+  @override
+  String get deckSlotText => 'النص 1';
+
+  @override
+  String get deckSlotText2 => 'النص 2';
+
+  @override
+  String deckSlotAccent(int n) {
+    return 'تمييز $n';
+  }
+
+  @override
+  String get deckBackground => 'الخلفية';
+
+  @override
+  String get deckBgTheme => 'حسب النسق';
+
+  @override
+  String get deckBgSolid => 'لون';
+
+  @override
+  String get deckBgGradient => 'تدرّج';
+
+  @override
+  String get deckBgImage => 'صورة';
+
+  @override
+  String get deckGradientAngle => 'الزاوية';
+
+  @override
+  String get deckBgDim => 'تعتيم';
+
+  @override
+  String get deckApplyAll => 'تطبيق على كل الشرائح';
+
+  @override
+  String get deckColor1 => 'اللون الأول';
+
+  @override
+  String get deckColor2 => 'اللون الثاني';
+
+  @override
+  String get deckSlideSize => 'مقاس الشرائح';
+
+  @override
+  String get deckRatioWide => 'عريض 16:9';
+
+  @override
+  String get deckRatioStandard => 'قياسي 4:3';
+
+  @override
+  String get deckRatioCustom => 'مخصص';
+
+  @override
+  String get deckWidthCm => 'العرض (سم)';
+
+  @override
+  String get deckHeightCm => 'الارتفاع (سم)';
+
+  @override
+  String get exportPptx => 'تصدير PowerPoint (.pptx)';
+
+  @override
+  String get deckPresent => 'عرض الشرائح';
+
+  @override
+  String get deckPresentEnd => 'انتهى العرض. انقر للخروج.';
+
+  @override
+  String get deckNoColor => 'بلا';
+
+  @override
+  String get deckDirAuto => 'تلقائي';
+
+  @override
+  String get deckDirRtl => 'من اليمين لليسار';
+
+  @override
+  String get deckDirLtr => 'من اليسار لليمين';
+
+  @override
+  String get deckEditText => 'تعديل النص';
+
+  @override
+  String deckSlideOf(int n, int total) {
+    return 'الشريحة $n من $total';
+  }
+
+  @override
+  String deckSlides(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count شريحة',
+      many: '$count شريحة',
+      few: '$count شرائح',
+      two: 'شريحتان',
+      one: 'شريحة واحدة',
+      zero: 'لا شرائح',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get toolPresentationsDesc => 'شرائح 16:9 أو 4:3 بنسق موحّد، وتصدير PDF و PowerPoint';
 }

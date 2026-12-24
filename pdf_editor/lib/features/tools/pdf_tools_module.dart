@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/modules/app_module.dart';
 import '../document/documents_screen.dart';
 import '../sheet/sheets_screen.dart';
+import '../slides/decks_screen.dart';
 import 'pages/compress_screen.dart';
 import 'pages/images_to_pdf_screen.dart';
 import 'pages/merge_screen.dart';
@@ -35,6 +36,14 @@ class PdfToolsModule implements AppModule {
       subtitle: (l) => l.toolSpreadsheetsDesc,
       category: ToolCategory.create,
       builder: (_) => const SheetsScreen(),
+    ),
+    ToolDescriptor(
+      id: 'presentations',
+      icon: Icons.slideshow_outlined,
+      title: (l) => l.toolPresentations,
+      subtitle: (l) => l.toolPresentationsDesc,
+      category: ToolCategory.create,
+      builder: (_) => const DecksScreen(),
     ),
     ToolDescriptor(
       id: 'merge',

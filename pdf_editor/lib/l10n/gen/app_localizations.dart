@@ -6388,6 +6388,570 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Edit as spreadsheet'**
   String get sheetEditSpreadsheet;
+
+  /// No description provided for @toolPresentations.
+  ///
+  /// In en, this message translates to:
+  /// **'Presentations'**
+  String get toolPresentations;
+
+  /// No description provided for @newPresentation.
+  ///
+  /// In en, this message translates to:
+  /// **'New presentation'**
+  String get newPresentation;
+
+  /// No description provided for @untitledDeck.
+  ///
+  /// In en, this message translates to:
+  /// **'Untitled presentation'**
+  String get untitledDeck;
+
+  /// No description provided for @decksEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No presentations yet. Create one or open a PowerPoint (.pptx) file to edit it.'**
+  String get decksEmpty;
+
+  /// No description provided for @openPptx.
+  ///
+  /// In en, this message translates to:
+  /// **'Open PowerPoint file'**
+  String get openPptx;
+
+  /// No description provided for @deleteDeckConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this presentation?'**
+  String get deleteDeckConfirm;
+
+  /// No description provided for @deckEditPresentation.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit presentation'**
+  String get deckEditPresentation;
+
+  /// No description provided for @deckTabFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Format'**
+  String get deckTabFormat;
+
+  /// No description provided for @deckTabArrange.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrange'**
+  String get deckTabArrange;
+
+  /// No description provided for @layoutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Title slide'**
+  String get layoutTitle;
+
+  /// No description provided for @layoutTitleContent.
+  ///
+  /// In en, this message translates to:
+  /// **'Title and content'**
+  String get layoutTitleContent;
+
+  /// No description provided for @layoutComparison.
+  ///
+  /// In en, this message translates to:
+  /// **'Comparison'**
+  String get layoutComparison;
+
+  /// No description provided for @layoutBlank.
+  ///
+  /// In en, this message translates to:
+  /// **'Blank'**
+  String get layoutBlank;
+
+  /// No description provided for @deckChooseLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a slide layout'**
+  String get deckChooseLayout;
+
+  /// No description provided for @hintTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Double-tap to add a title'**
+  String get hintTitle;
+
+  /// No description provided for @hintSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Double-tap to add a subtitle'**
+  String get hintSubtitle;
+
+  /// No description provided for @hintBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Double-tap to add text'**
+  String get hintBody;
+
+  /// No description provided for @hintColumnHead.
+  ///
+  /// In en, this message translates to:
+  /// **'Double-tap to add a heading'**
+  String get hintColumnHead;
+
+  /// No description provided for @deckNewSlide.
+  ///
+  /// In en, this message translates to:
+  /// **'New slide'**
+  String get deckNewSlide;
+
+  /// No description provided for @deckDuplicateSlide.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate slide'**
+  String get deckDuplicateSlide;
+
+  /// No description provided for @deckDeleteSlide.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete slide'**
+  String get deckDeleteSlide;
+
+  /// No description provided for @deckChangeLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Layout'**
+  String get deckChangeLayout;
+
+  /// No description provided for @deckLastSlide.
+  ///
+  /// In en, this message translates to:
+  /// **'A presentation needs at least one slide'**
+  String get deckLastSlide;
+
+  /// No description provided for @deckSlideDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Slide deleted'**
+  String get deckSlideDeleted;
+
+  /// No description provided for @deckTextBox.
+  ///
+  /// In en, this message translates to:
+  /// **'Text box'**
+  String get deckTextBox;
+
+  /// No description provided for @shapeRoundRect.
+  ///
+  /// In en, this message translates to:
+  /// **'Rounded rectangle'**
+  String get shapeRoundRect;
+
+  /// No description provided for @deckPicture.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture'**
+  String get deckPicture;
+
+  /// No description provided for @deckReplacePicture.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace picture'**
+  String get deckReplacePicture;
+
+  /// No description provided for @deckBorderColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Border colour'**
+  String get deckBorderColor;
+
+  /// No description provided for @deckBringForward.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring forward'**
+  String get deckBringForward;
+
+  /// No description provided for @deckSendBackward.
+  ///
+  /// In en, this message translates to:
+  /// **'Send backward'**
+  String get deckSendBackward;
+
+  /// No description provided for @deckGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Group'**
+  String get deckGroup;
+
+  /// No description provided for @deckUngroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Ungroup'**
+  String get deckUngroup;
+
+  /// No description provided for @deckAlignLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Align left'**
+  String get deckAlignLeft;
+
+  /// No description provided for @deckAlignHCenter.
+  ///
+  /// In en, this message translates to:
+  /// **'Centre horizontally'**
+  String get deckAlignHCenter;
+
+  /// No description provided for @deckAlignRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Align right'**
+  String get deckAlignRight;
+
+  /// No description provided for @deckAlignTop.
+  ///
+  /// In en, this message translates to:
+  /// **'Align top'**
+  String get deckAlignTop;
+
+  /// No description provided for @deckAlignVMiddle.
+  ///
+  /// In en, this message translates to:
+  /// **'Centre vertically'**
+  String get deckAlignVMiddle;
+
+  /// No description provided for @deckAlignBottom.
+  ///
+  /// In en, this message translates to:
+  /// **'Align bottom'**
+  String get deckAlignBottom;
+
+  /// No description provided for @deckDistributeH.
+  ///
+  /// In en, this message translates to:
+  /// **'Distribute horizontally'**
+  String get deckDistributeH;
+
+  /// No description provided for @deckDistributeV.
+  ///
+  /// In en, this message translates to:
+  /// **'Distribute vertically'**
+  String get deckDistributeV;
+
+  /// No description provided for @deckRotate90.
+  ///
+  /// In en, this message translates to:
+  /// **'Rotate 90°'**
+  String get deckRotate90;
+
+  /// No description provided for @deckResetRotation.
+  ///
+  /// In en, this message translates to:
+  /// **'No rotation'**
+  String get deckResetRotation;
+
+  /// No description provided for @deckMultiSelect.
+  ///
+  /// In en, this message translates to:
+  /// **'Multi-select'**
+  String get deckMultiSelect;
+
+  /// No description provided for @deckMultiHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap objects to add them to the selection or remove them'**
+  String get deckMultiHint;
+
+  /// No description provided for @deckGroupHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select two or more objects to group'**
+  String get deckGroupHint;
+
+  /// No description provided for @deckDistributeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select three or more objects to distribute'**
+  String get deckDistributeHint;
+
+  /// No description provided for @deckAlignHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One object aligns to the slide; several align to each other'**
+  String get deckAlignHint;
+
+  /// No description provided for @deckBullets.
+  ///
+  /// In en, this message translates to:
+  /// **'Bullets'**
+  String get deckBullets;
+
+  /// No description provided for @deckThemeFont.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme font'**
+  String get deckThemeFont;
+
+  /// No description provided for @deckTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get deckTheme;
+
+  /// No description provided for @deckThemeOffice.
+  ///
+  /// In en, this message translates to:
+  /// **'Office'**
+  String get deckThemeOffice;
+
+  /// No description provided for @deckThemeDesert.
+  ///
+  /// In en, this message translates to:
+  /// **'Desert'**
+  String get deckThemeDesert;
+
+  /// No description provided for @deckThemeOcean.
+  ///
+  /// In en, this message translates to:
+  /// **'Ocean'**
+  String get deckThemeOcean;
+
+  /// No description provided for @deckThemeForest.
+  ///
+  /// In en, this message translates to:
+  /// **'Forest'**
+  String get deckThemeForest;
+
+  /// No description provided for @deckThemeNight.
+  ///
+  /// In en, this message translates to:
+  /// **'Night'**
+  String get deckThemeNight;
+
+  /// No description provided for @deckThemeRoyal.
+  ///
+  /// In en, this message translates to:
+  /// **'Royal'**
+  String get deckThemeRoyal;
+
+  /// No description provided for @deckThemeMint.
+  ///
+  /// In en, this message translates to:
+  /// **'Mint'**
+  String get deckThemeMint;
+
+  /// No description provided for @deckThemeCoral.
+  ///
+  /// In en, this message translates to:
+  /// **'Coral'**
+  String get deckThemeCoral;
+
+  /// No description provided for @deckThemeCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get deckThemeCustom;
+
+  /// No description provided for @deckThemeColors.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme colours'**
+  String get deckThemeColors;
+
+  /// No description provided for @deckThemeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme colours and fonts change on every slide at once'**
+  String get deckThemeHint;
+
+  /// No description provided for @deckSlotBg.
+  ///
+  /// In en, this message translates to:
+  /// **'Background 1'**
+  String get deckSlotBg;
+
+  /// No description provided for @deckSlotBg2.
+  ///
+  /// In en, this message translates to:
+  /// **'Background 2'**
+  String get deckSlotBg2;
+
+  /// No description provided for @deckSlotText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text 1'**
+  String get deckSlotText;
+
+  /// No description provided for @deckSlotText2.
+  ///
+  /// In en, this message translates to:
+  /// **'Text 2'**
+  String get deckSlotText2;
+
+  /// No description provided for @deckSlotAccent.
+  ///
+  /// In en, this message translates to:
+  /// **'Accent {n}'**
+  String deckSlotAccent(int n);
+
+  /// No description provided for @deckBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Background'**
+  String get deckBackground;
+
+  /// No description provided for @deckBgTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get deckBgTheme;
+
+  /// No description provided for @deckBgSolid.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour'**
+  String get deckBgSolid;
+
+  /// No description provided for @deckBgGradient.
+  ///
+  /// In en, this message translates to:
+  /// **'Gradient'**
+  String get deckBgGradient;
+
+  /// No description provided for @deckBgImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture'**
+  String get deckBgImage;
+
+  /// No description provided for @deckGradientAngle.
+  ///
+  /// In en, this message translates to:
+  /// **'Angle'**
+  String get deckGradientAngle;
+
+  /// No description provided for @deckBgDim.
+  ///
+  /// In en, this message translates to:
+  /// **'Darken'**
+  String get deckBgDim;
+
+  /// No description provided for @deckApplyAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply to all slides'**
+  String get deckApplyAll;
+
+  /// No description provided for @deckColor1.
+  ///
+  /// In en, this message translates to:
+  /// **'First colour'**
+  String get deckColor1;
+
+  /// No description provided for @deckColor2.
+  ///
+  /// In en, this message translates to:
+  /// **'Second colour'**
+  String get deckColor2;
+
+  /// No description provided for @deckSlideSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Slide size'**
+  String get deckSlideSize;
+
+  /// No description provided for @deckRatioWide.
+  ///
+  /// In en, this message translates to:
+  /// **'Widescreen 16:9'**
+  String get deckRatioWide;
+
+  /// No description provided for @deckRatioStandard.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard 4:3'**
+  String get deckRatioStandard;
+
+  /// No description provided for @deckRatioCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get deckRatioCustom;
+
+  /// No description provided for @deckWidthCm.
+  ///
+  /// In en, this message translates to:
+  /// **'Width (cm)'**
+  String get deckWidthCm;
+
+  /// No description provided for @deckHeightCm.
+  ///
+  /// In en, this message translates to:
+  /// **'Height (cm)'**
+  String get deckHeightCm;
+
+  /// No description provided for @exportPptx.
+  ///
+  /// In en, this message translates to:
+  /// **'Export PowerPoint (.pptx)'**
+  String get exportPptx;
+
+  /// No description provided for @deckPresent.
+  ///
+  /// In en, this message translates to:
+  /// **'Slide show'**
+  String get deckPresent;
+
+  /// No description provided for @deckPresentEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'End of slide show. Tap to exit.'**
+  String get deckPresentEnd;
+
+  /// No description provided for @deckNoColor.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get deckNoColor;
+
+  /// No description provided for @deckDirAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get deckDirAuto;
+
+  /// No description provided for @deckDirRtl.
+  ///
+  /// In en, this message translates to:
+  /// **'Right to left'**
+  String get deckDirRtl;
+
+  /// No description provided for @deckDirLtr.
+  ///
+  /// In en, this message translates to:
+  /// **'Left to right'**
+  String get deckDirLtr;
+
+  /// No description provided for @deckEditText.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit text'**
+  String get deckEditText;
+
+  /// No description provided for @deckSlideOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Slide {n} of {total}'**
+  String deckSlideOf(int n, int total);
+
+  /// No description provided for @deckSlides.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 slide} other{{count} slides}}'**
+  String deckSlides(int count);
+
+  /// No description provided for @toolPresentationsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Slides in 16:9 or 4:3 with one theme; export to PDF and PowerPoint'**
+  String get toolPresentationsDesc;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

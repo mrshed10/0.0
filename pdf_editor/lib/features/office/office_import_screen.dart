@@ -20,6 +20,7 @@ import '../../shared/dialogs.dart';
 import '../document/doc_editor_screen.dart';
 import '../editor/studio_project.dart';
 import '../sheet/sheets_screen.dart';
+import '../slides/decks_screen.dart';
 import '../tools/tool_widgets.dart';
 import 'edit_text.dart';
 import '../../shared/error_text.dart';
@@ -176,6 +177,10 @@ class _OfficeImportScreenState extends State<OfficeImportScreen> {
       await SheetsScreen.openXlsx(context, _path!, _name ?? p.basename(_path!));
       return;
     }
+    if (_parsed is _ParsedSlides && _path != null) {
+      await DecksScreen.openPptx(context, _path!, _name ?? p.basename(_path!));
+      return;
+    }
     await _openInStudio();
   }
 
@@ -230,7 +235,11 @@ class _OfficeImportScreenState extends State<OfficeImportScreen> {
       title: l.toolOfficeImport,
       actionLabel: parsed is _ParsedDoc
           ? l.editTextDirectly
-          : (parsed is _ParsedSheets ? l.sheetEditSpreadsheet : l.officeOpenStudio),
+          : switch (parsed) {
+              _ParsedSheets() => l.sheetEditSpreadsheet,
+              _ParsedSlides() => l.deckEditPresentation,
+              _ => l.officeOpenStudio,
+            },
       onAction: parsed == null ? null : _open,
       children: [
         Card(
@@ -247,7 +256,7 @@ class _OfficeImportScreenState extends State<OfficeImportScreen> {
             onTap: _pick,
           ),
         ),
-        if (parsed is _ParsedSheets) ...[
+        if (parsed is _ParsedSheets || parsed is _ParsedSlides) ...[
           const SizedBox(height: 12),
           FilledButton.tonalIcon(
             onPressed: _openInStudio,

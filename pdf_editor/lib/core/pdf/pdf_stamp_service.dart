@@ -373,6 +373,9 @@ class PdfStampService {
     LayerBlend.exclusion => sf.PdfBlendMode.exclusion,
   };
 
+  /// Image bytes PdfBitmap can embed (JPEG or PNG).
+  static Future<Uint8List> imageBytesForPdf(Uint8List bytes) => _imageBytesForPdf(bytes);
+
   /// PdfBitmap supports JPEG and PNG; anything else is converted to PNG.
   static Future<Uint8List> _imageBytesForPdf(Uint8List bytes) async {
     final isJpeg = bytes.length > 3 && bytes[0] == 0xFF && bytes[1] == 0xD8;

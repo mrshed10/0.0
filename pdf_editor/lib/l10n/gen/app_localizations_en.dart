@@ -3326,4 +3326,293 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sheetEditSpreadsheet => 'Edit as spreadsheet';
+
+  @override
+  String get toolPresentations => 'Presentations';
+
+  @override
+  String get newPresentation => 'New presentation';
+
+  @override
+  String get untitledDeck => 'Untitled presentation';
+
+  @override
+  String get decksEmpty => 'No presentations yet. Create one or open a PowerPoint (.pptx) file to edit it.';
+
+  @override
+  String get openPptx => 'Open PowerPoint file';
+
+  @override
+  String get deleteDeckConfirm => 'Delete this presentation?';
+
+  @override
+  String get deckEditPresentation => 'Edit presentation';
+
+  @override
+  String get deckTabFormat => 'Format';
+
+  @override
+  String get deckTabArrange => 'Arrange';
+
+  @override
+  String get layoutTitle => 'Title slide';
+
+  @override
+  String get layoutTitleContent => 'Title and content';
+
+  @override
+  String get layoutComparison => 'Comparison';
+
+  @override
+  String get layoutBlank => 'Blank';
+
+  @override
+  String get deckChooseLayout => 'Choose a slide layout';
+
+  @override
+  String get hintTitle => 'Double-tap to add a title';
+
+  @override
+  String get hintSubtitle => 'Double-tap to add a subtitle';
+
+  @override
+  String get hintBody => 'Double-tap to add text';
+
+  @override
+  String get hintColumnHead => 'Double-tap to add a heading';
+
+  @override
+  String get deckNewSlide => 'New slide';
+
+  @override
+  String get deckDuplicateSlide => 'Duplicate slide';
+
+  @override
+  String get deckDeleteSlide => 'Delete slide';
+
+  @override
+  String get deckChangeLayout => 'Layout';
+
+  @override
+  String get deckLastSlide => 'A presentation needs at least one slide';
+
+  @override
+  String get deckSlideDeleted => 'Slide deleted';
+
+  @override
+  String get deckTextBox => 'Text box';
+
+  @override
+  String get shapeRoundRect => 'Rounded rectangle';
+
+  @override
+  String get deckPicture => 'Picture';
+
+  @override
+  String get deckReplacePicture => 'Replace picture';
+
+  @override
+  String get deckBorderColor => 'Border colour';
+
+  @override
+  String get deckBringForward => 'Bring forward';
+
+  @override
+  String get deckSendBackward => 'Send backward';
+
+  @override
+  String get deckGroup => 'Group';
+
+  @override
+  String get deckUngroup => 'Ungroup';
+
+  @override
+  String get deckAlignLeft => 'Align left';
+
+  @override
+  String get deckAlignHCenter => 'Centre horizontally';
+
+  @override
+  String get deckAlignRight => 'Align right';
+
+  @override
+  String get deckAlignTop => 'Align top';
+
+  @override
+  String get deckAlignVMiddle => 'Centre vertically';
+
+  @override
+  String get deckAlignBottom => 'Align bottom';
+
+  @override
+  String get deckDistributeH => 'Distribute horizontally';
+
+  @override
+  String get deckDistributeV => 'Distribute vertically';
+
+  @override
+  String get deckRotate90 => 'Rotate 90°';
+
+  @override
+  String get deckResetRotation => 'No rotation';
+
+  @override
+  String get deckMultiSelect => 'Multi-select';
+
+  @override
+  String get deckMultiHint => 'Tap objects to add them to the selection or remove them';
+
+  @override
+  String get deckGroupHint => 'Select two or more objects to group';
+
+  @override
+  String get deckDistributeHint => 'Select three or more objects to distribute';
+
+  @override
+  String get deckAlignHint => 'One object aligns to the slide; several align to each other';
+
+  @override
+  String get deckBullets => 'Bullets';
+
+  @override
+  String get deckThemeFont => 'Theme font';
+
+  @override
+  String get deckTheme => 'Theme';
+
+  @override
+  String get deckThemeOffice => 'Office';
+
+  @override
+  String get deckThemeDesert => 'Desert';
+
+  @override
+  String get deckThemeOcean => 'Ocean';
+
+  @override
+  String get deckThemeForest => 'Forest';
+
+  @override
+  String get deckThemeNight => 'Night';
+
+  @override
+  String get deckThemeRoyal => 'Royal';
+
+  @override
+  String get deckThemeMint => 'Mint';
+
+  @override
+  String get deckThemeCoral => 'Coral';
+
+  @override
+  String get deckThemeCustom => 'Custom';
+
+  @override
+  String get deckThemeColors => 'Theme colours';
+
+  @override
+  String get deckThemeHint => 'Theme colours and fonts change on every slide at once';
+
+  @override
+  String get deckSlotBg => 'Background 1';
+
+  @override
+  String get deckSlotBg2 => 'Background 2';
+
+  @override
+  String get deckSlotText => 'Text 1';
+
+  @override
+  String get deckSlotText2 => 'Text 2';
+
+  @override
+  String deckSlotAccent(int n) {
+    return 'Accent $n';
+  }
+
+  @override
+  String get deckBackground => 'Background';
+
+  @override
+  String get deckBgTheme => 'Theme';
+
+  @override
+  String get deckBgSolid => 'Colour';
+
+  @override
+  String get deckBgGradient => 'Gradient';
+
+  @override
+  String get deckBgImage => 'Picture';
+
+  @override
+  String get deckGradientAngle => 'Angle';
+
+  @override
+  String get deckBgDim => 'Darken';
+
+  @override
+  String get deckApplyAll => 'Apply to all slides';
+
+  @override
+  String get deckColor1 => 'First colour';
+
+  @override
+  String get deckColor2 => 'Second colour';
+
+  @override
+  String get deckSlideSize => 'Slide size';
+
+  @override
+  String get deckRatioWide => 'Widescreen 16:9';
+
+  @override
+  String get deckRatioStandard => 'Standard 4:3';
+
+  @override
+  String get deckRatioCustom => 'Custom';
+
+  @override
+  String get deckWidthCm => 'Width (cm)';
+
+  @override
+  String get deckHeightCm => 'Height (cm)';
+
+  @override
+  String get exportPptx => 'Export PowerPoint (.pptx)';
+
+  @override
+  String get deckPresent => 'Slide show';
+
+  @override
+  String get deckPresentEnd => 'End of slide show. Tap to exit.';
+
+  @override
+  String get deckNoColor => 'None';
+
+  @override
+  String get deckDirAuto => 'Automatic';
+
+  @override
+  String get deckDirRtl => 'Right to left';
+
+  @override
+  String get deckDirLtr => 'Left to right';
+
+  @override
+  String get deckEditText => 'Edit text';
+
+  @override
+  String deckSlideOf(int n, int total) {
+    return 'Slide $n of $total';
+  }
+
+  @override
+  String deckSlides(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count slides', one: '1 slide');
+    return '$_temp0';
+  }
+
+  @override
+  String get toolPresentationsDesc => 'Slides in 16:9 or 4:3 with one theme; export to PDF and PowerPoint';
 }

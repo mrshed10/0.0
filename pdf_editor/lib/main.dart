@@ -8,6 +8,7 @@ import 'core/backup/backup_service.dart';
 import 'core/cv/cv_repository.dart';
 import 'core/document/doc_repository.dart';
 import 'core/sheet/sheet_repository.dart';
+import 'core/slides/deck_repository.dart';
 import 'core/fonts/font_manager.dart';
 import 'core/storage/app_paths.dart';
 import 'core/templates/user_templates.dart';
@@ -33,6 +34,7 @@ Future<void> main() async {
         ChangeNotifierProvider(create: (_) => SignatureRepository()),
         ChangeNotifierProvider(create: (_) => DocRepository()),
         ChangeNotifierProvider(create: (_) => SheetRepository()),
+        ChangeNotifierProvider(create: (_) => DeckRepository()),
         ChangeNotifierProvider(create: (_) => CvRepository()),
         ChangeNotifierProvider(create: (_) => UserTemplateRepository()),
         ChangeNotifierProvider.value(value: FontManager.instance),
