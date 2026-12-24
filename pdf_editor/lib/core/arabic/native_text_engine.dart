@@ -68,6 +68,7 @@ class NativeTextEngine implements TextEngine {
     final doc = PdfDocument(inputBytes: TextLayer.suppress(res['pdf'] as Uint8List));
     session.keepAlive(doc);
     final sizes = res['sizes'] as List;
+    final pads = res['pads'] as List? ?? const [];
     final lines = NativeLine.pagesFrom(res['lines']);
     var i = 0;
     for (final k in todo.keys) {
@@ -76,6 +77,7 @@ class NativeTextEngine implements TextEngine {
         doc.pages[i].createTemplate(),
         Size((size[0] as num).toDouble(), (size[1] as num).toDouble()),
         i < lines.length ? lines[i] : const [],
+        i < pads.length ? (pads[i] as num).toDouble() : 0,
       );
       i++;
     }
@@ -94,6 +96,7 @@ class NativeTextEngine implements TextEngine {
       doc.pages[0].createTemplate(),
       Size((res['width'] as num).toDouble(), (res['height'] as num).toDouble()),
       NativeLine.listFrom(res['lines']),
+      (res['pad'] as num?)?.toDouble() ?? 0,
     );
     session.cache[key] = block;
     return block;
@@ -110,7 +113,14 @@ class NativeTextEngine implements TextEngine {
     // (a shaded table cell, say). Set black first with a speck outside the
     // page, which still sets the fill colour but never shows.
     graphics.drawRectangle(brush: PdfSolidBrush(PdfColor(0, 0, 0)), bounds: const Rect.fromLTWH(-40, -40, 1, 1));
-    graphics.drawPdfTemplate(block.template, topLeft, block.size);
+    // The template has a margin around the layout box for glyph parts that
+    // reach past the font's ascent or descent.
+    final p = block.pad;
+    graphics.drawPdfTemplate(
+      block.template,
+      topLeft - Offset(p, p),
+      Size(block.size.width + 2 * p, block.size.height + 2 * p),
+    );
     // Invisible, correctly ordered text over the lines: copy/search/export.
     TextLayer.draw(graphics, block.lines, topLeft, session);
     return block.size;
@@ -118,8 +128,11 @@ class NativeTextEngine implements TextEngine {
 }
 
 class _NativeBlock {
-  _NativeBlock(this.template, this.size, this.lines);
+  _NativeBlock(this.template, this.size, this.lines, this.pad);
   final PdfTemplate template;
+
+  /// The layout box, without [pad].
   final Size size;
   final List<NativeLine> lines;
+  final double pad;
 }

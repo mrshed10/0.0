@@ -47,7 +47,7 @@ class ArabicTextEngine : MethodChannel.MethodCallHandler {
                                 val size = (r["sizes"] as List<*>)[0] as List<*>
                                 mapOf(
                                     "pdf" to r["pdf"]!!, "width" to size[0]!!, "height" to size[1]!!,
-                                    "lines" to (r["lines"] as List<*>)[0]!!,
+                                    "lines" to (r["lines"] as List<*>)[0]!!, "pad" to (r["pads"] as List<*>)[0]!!,
                                 )
                             }
                         }
@@ -81,7 +81,12 @@ class ArabicTextEngine : MethodChannel.MethodCallHandler {
         return if (bold) Typeface.create(base, Typeface.BOLD) else base
     }
 
-    private class Block(val layout: StaticLayout, val widthPt: Int, val heightPt: Int)
+    /**
+     * [pad] is a margin around the layout box, in points. Glyph parts can
+     * reach past the font's declared ascent and descent (Tajawal's hamza and
+     * tanween go well above it), and the page would clip them.
+     */
+    private class Block(val layout: StaticLayout, val widthPt: Int, val heightPt: Int, val pad: Int)
 
     private val k = 4f // lay out at 4x for sub-point precision (StaticLayout widths are ints)
 
@@ -127,7 +132,8 @@ class ArabicTextEngine : MethodChannel.MethodCallHandler {
             .setIncludePad(false)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) builder.setUseLineSpacingFromFallbacks(true)
         val layout = builder.build()
-        return Block(layout, max(1, ceil(layoutWidth / k).toInt()), max(1, ceil(layout.height / k).toInt()))
+        val pad = ceil(fontSize * 0.6f).toInt() + 2
+        return Block(layout, max(1, ceil(layoutWidth / k).toInt()), max(1, ceil(layout.height / k).toInt()), pad)
     }
 
     /**
@@ -138,14 +144,20 @@ class ArabicTextEngine : MethodChannel.MethodCallHandler {
         val doc = PdfDocument()
         try {
             val sizes = ArrayList<List<Double>>()
+            val pads = ArrayList<Double>()
             val lines = ArrayList<List<Map<String, Any>>>()
             items.forEachIndexed { i, args ->
                 val block = layout(args)
-                val page = doc.startPage(PdfDocument.PageInfo.Builder(block.widthPt, block.heightPt, i + 1).create())
+                val p = block.pad
+                val page = doc.startPage(
+                    PdfDocument.PageInfo.Builder(block.widthPt + 2 * p, block.heightPt + 2 * p, i + 1).create(),
+                )
+                page.canvas.translate(p.toFloat(), p.toFloat())
                 page.canvas.scale(1f / k, 1f / k)
                 block.layout.draw(page.canvas)
                 doc.finishPage(page)
                 sizes.add(listOf(block.widthPt.toDouble(), block.heightPt.toDouble()))
+                pads.add(p.toDouble())
                 // Line boxes for the searchable text layer (block coordinates, points).
                 val blockLines = ArrayList<Map<String, Any>>()
                 if (block.layout.lineCount > 0) TextLines.add(blockLines, block.layout, 0, block.layout.lineCount - 1, 0f, 0f, k)
@@ -153,7 +165,7 @@ class ArabicTextEngine : MethodChannel.MethodCallHandler {
             }
             val bos = ByteArrayOutputStream()
             doc.writeTo(bos)
-            return mapOf("pdf" to bos.toByteArray(), "sizes" to sizes, "lines" to lines)
+            return mapOf("pdf" to bos.toByteArray(), "sizes" to sizes, "pads" to pads, "lines" to lines)
         } finally {
             doc.close()
         }
