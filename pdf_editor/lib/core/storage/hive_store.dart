@@ -12,6 +12,7 @@ class HiveStore {
   static const documentsBox = 'documents';
   static const editProjectsBox = 'edit_projects';
   static const cvBox = 'cvs';
+  static const workbooksBox = 'workbooks';
 
   static Future<void> init() async {
     await Hive.initFlutter('arabic_pdf_db');
@@ -23,6 +24,7 @@ class HiveStore {
       Hive.openBox<Map>(documentsBox),
       Hive.openBox<Map>(editProjectsBox),
       Hive.openBox<Map>(cvBox),
+      Hive.openBox<Map>(workbooksBox),
     ]);
   }
 
@@ -33,8 +35,9 @@ class HiveStore {
   static Box<Map> get documents => Hive.box<Map>(documentsBox);
   static Box<Map> get editProjects => Hive.box<Map>(editProjectsBox);
   static Box<Map> get cvs => Hive.box<Map>(cvBox);
+  static Box<Map> get workbooks => Hive.box<Map>(workbooksBox);
 
-  static List<Box> get all => [recent, fonts, signatures, settings, documents, editProjects, cvs];
+  static List<Box> get all => [recent, fonts, signatures, settings, documents, editProjects, cvs, workbooks];
 
   /// Writes pending changes to disk (before a backup copies the files).
   static Future<void> flushAll() => Future.wait([for (final b in all) b.flush()]);
