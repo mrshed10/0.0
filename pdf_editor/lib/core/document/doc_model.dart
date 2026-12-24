@@ -12,7 +12,28 @@ export 'page_size.dart';
 /// quotes, images, dividers, page breaks). Text blocks hold styled runs.
 /// Everything serializes to plain maps for Hive.
 
-enum BlockType { paragraph, heading1, heading2, heading3, bullet, numbered, quote, image, divider, pageBreak }
+enum BlockType {
+  paragraph,
+  heading1,
+  heading2,
+  heading3,
+  bullet,
+  numbered,
+  quote,
+  image,
+  divider,
+  pageBreak,
+  title,
+  table,
+  shape,
+  textBox,
+  toc,
+}
+
+/// Raised (superscript) or lowered (subscript) characters.
+enum TextScript { normal, sup, sub }
+
+enum DocShapeKind { rectangle, rounded, ellipse, triangle, diamond, line, arrow, star }
 
 enum BlockAlign { start, center, end, justify }
 
@@ -23,11 +44,29 @@ enum ImageWrap { none, textRight, textLeft }
 
 extension BlockTypeX on BlockType {
   bool get isText => switch (this) {
-    BlockType.image || BlockType.divider || BlockType.pageBreak => false,
+    BlockType.image ||
+    BlockType.divider ||
+    BlockType.pageBreak ||
+    BlockType.table ||
+    BlockType.shape ||
+    BlockType.toc => false,
     _ => true,
   };
+
+  /// Blocks laid out as a picture-like box (size, position, text wrap).
+  bool get isBox => this == BlockType.image || this == BlockType.shape || this == BlockType.textBox;
   bool get isList => this == BlockType.bullet || this == BlockType.numbered;
-  bool get isHeading => this == BlockType.heading1 || this == BlockType.heading2 || this == BlockType.heading3;
+  bool get isHeading =>
+      this == BlockType.heading1 || this == BlockType.heading2 || this == BlockType.heading3 || this == BlockType.title;
+
+  /// Outline level for the table of contents and the navigation pane
+  /// (1–3), or 0 for other blocks.
+  int get outlineLevel => switch (this) {
+    BlockType.heading1 => 1,
+    BlockType.heading2 => 2,
+    BlockType.heading3 => 3,
+    _ => 0,
+  };
 }
 
 /// Inline character style. Null fields inherit the block's style.
@@ -41,6 +80,9 @@ class RunStyle {
     this.highlight,
     this.fontId,
     this.size,
+    this.script = TextScript.normal,
+    this.link,
+    this.note,
   });
 
   final bool bold;
@@ -54,7 +96,18 @@ class RunStyle {
   /// Points; null = block size.
   final double? size;
 
+  final TextScript script;
+
+  /// Hyperlink target (web address, e-mail or phone).
+  final String? link;
+
+  /// Footnote id (see [RichDoc.notes]): the characters are its number.
+  final String? note;
+
   static const plain = RunStyle();
+
+  /// Typing after a footnote number does not continue the footnote.
+  RunStyle get forTyping => note == null ? this : copyWith(clearNote: true, script: TextScript.normal);
 
   RunStyle copyWith({
     bool? bold,
@@ -67,6 +120,11 @@ class RunStyle {
     bool clearHighlight = false,
     String? fontId,
     double? size,
+    TextScript? script,
+    String? link,
+    bool clearLink = false,
+    String? note,
+    bool clearNote = false,
   }) => RunStyle(
     bold: bold ?? this.bold,
     italic: italic ?? this.italic,
@@ -76,6 +134,9 @@ class RunStyle {
     highlight: clearHighlight ? null : (highlight ?? this.highlight),
     fontId: fontId ?? this.fontId,
     size: size ?? this.size,
+    script: script ?? this.script,
+    link: clearLink ? null : (link ?? this.link),
+    note: clearNote ? null : (note ?? this.note),
   );
 
   @override
@@ -88,11 +149,25 @@ class RunStyle {
       other.color?.toARGB32() == color?.toARGB32() &&
       other.highlight?.toARGB32() == highlight?.toARGB32() &&
       other.fontId == fontId &&
-      other.size == size;
+      other.size == size &&
+      other.script == script &&
+      other.link == link &&
+      other.note == note;
 
   @override
-  int get hashCode =>
-      Object.hash(bold, italic, underline, strike, color?.toARGB32(), highlight?.toARGB32(), fontId, size);
+  int get hashCode => Object.hash(
+    bold,
+    italic,
+    underline,
+    strike,
+    color?.toARGB32(),
+    highlight?.toARGB32(),
+    fontId,
+    size,
+    script,
+    link,
+    note,
+  );
 
   Map<String, Object?> toMap() => {
     if (bold) 'b': true,
@@ -103,6 +178,9 @@ class RunStyle {
     if (highlight != null) 'h': highlight!.toARGB32(),
     if (fontId != null) 'f': fontId,
     if (size != null) 'z': size,
+    if (script != TextScript.normal) 'sc': script.name,
+    if (link != null) 'ln': link,
+    if (note != null) 'fn': note,
   };
 
   factory RunStyle.fromMap(Map m) => RunStyle(
@@ -114,6 +192,125 @@ class RunStyle {
     highlight: m['h'] == null ? null : Color(m['h'] as int),
     fontId: m['f'] as String?,
     size: (m['z'] as num?)?.toDouble(),
+    script: TextScript.values.asNameMap()[m['sc']] ?? TextScript.normal,
+    link: m['ln'] as String?,
+    note: m['fn'] as String?,
+  );
+}
+
+/// Cells of a table block (plain text, the block's font).
+class TableData {
+  TableData({
+    required this.rows,
+    this.header = true,
+    this.borderColor = const Color(0xFF90A4AE),
+    this.headerShade = const Color(0xFFE3EAF0),
+  });
+
+  factory TableData.empty(int rows, int cols) =>
+      TableData(rows: [for (var r = 0; r < rows; r++) List.filled(cols, '', growable: true)]);
+
+  List<List<String>> rows;
+
+  /// First row is a bold, shaded header repeated on every page.
+  bool header;
+  Color borderColor;
+  Color headerShade;
+
+  int get columns => rows.fold(0, (m, r) => math.max(m, r.length));
+
+  /// Pads short rows so every row has [columns] cells.
+  void normalize() {
+    final n = math.max(1, columns);
+    if (rows.isEmpty) rows.add(List.filled(n, '', growable: true));
+    for (final r in rows) {
+      while (r.length < n) {
+        r.add('');
+      }
+    }
+  }
+
+  void insertRow(int at) {
+    normalize();
+    rows.insert(at.clamp(0, rows.length), List.filled(columns, '', growable: true));
+  }
+
+  void removeRow(int at) {
+    if (rows.length > 1 && at >= 0 && at < rows.length) rows.removeAt(at);
+  }
+
+  void insertColumn(int at) {
+    normalize();
+    for (final r in rows) {
+      r.insert(at.clamp(0, r.length), '');
+    }
+  }
+
+  void removeColumn(int at) {
+    normalize();
+    if (columns <= 1) return;
+    for (final r in rows) {
+      if (at >= 0 && at < r.length) r.removeAt(at);
+    }
+  }
+
+  TableData copy() => TableData.fromMap(toMap());
+
+  Map<String, Object?> toMap() => {
+    'rows': [for (final r in rows) List.of(r)],
+    'hdr': header,
+    'bc': borderColor.toARGB32(),
+    'hs': headerShade.toARGB32(),
+  };
+
+  factory TableData.fromMap(Map m) => TableData(
+    rows: [
+      for (final r in (m['rows'] as List? ?? const [])) [for (final c in (r as List)) c?.toString() ?? ''],
+    ],
+    header: m['hdr'] as bool? ?? true,
+    borderColor: Color(m['bc'] as int? ?? 0xFF90A4AE),
+    headerShade: Color(m['hs'] as int? ?? 0xFFE3EAF0),
+  )..normalize();
+}
+
+/// A drawn shape; its width is the block's [DocBlock.imageWidth].
+class ShapeData {
+  ShapeData({
+    this.kind = DocShapeKind.rectangle,
+    this.height = 80,
+    this.fill = const Color(0xFFBBDEFB),
+    this.stroke = const Color(0xFF1565C0),
+    this.strokeWidth = 1.5,
+  });
+
+  DocShapeKind kind;
+
+  /// Points.
+  double height;
+
+  /// Null = no fill.
+  Color? fill;
+  Color stroke;
+  double strokeWidth;
+
+  bool get isLine => kind == DocShapeKind.line || kind == DocShapeKind.arrow;
+
+  ShapeData copy() => ShapeData.fromMap(toMap());
+
+  Map<String, Object?> toMap() => {
+    'kind': kind.name,
+    'h': height,
+    if (fill != null) 'fill': fill!.toARGB32(),
+    'stroke': stroke.toARGB32(),
+    'sw': strokeWidth,
+  };
+
+  factory ShapeData.fromMap(Map m) => ShapeData(
+    kind: DocShapeKind.values.asNameMap()[m['kind']] ?? DocShapeKind.rectangle,
+    height: (m['h'] as num?)?.toDouble() ?? 80,
+    fill: m['fill'] == null ? null : Color(m['fill'] as int),
+    stroke: Color(m['stroke'] as int? ?? 0xFF1565C0),
+    strokeWidth: (m['sw'] as num?)?.toDouble() ?? 1.5,
   );
 }
 
@@ -136,6 +333,13 @@ class DocBlock {
     this.imagePath,
     this.imageWidth = 0.6,
     this.wrap = ImageWrap.none,
+    this.lineHeight,
+    this.spaceBefore,
+    this.spaceAfter,
+    this.shade,
+    this.boxBorder,
+    this.table,
+    this.shape,
   }) : runs = runs ?? [];
 
   final String id;
@@ -153,7 +357,28 @@ class DocBlock {
   /// Text wrapping around an image block.
   ImageWrap wrap;
 
+  /// Paragraph line spacing (multiple of the font size); null = document.
+  double? lineHeight;
+
+  /// Space above and below the paragraph in points; null = style default.
+  double? spaceBefore;
+  double? spaceAfter;
+
+  /// Paragraph background.
+  Color? shade;
+
+  /// Paragraph frame color (also a text box's outline).
+  Color? boxBorder;
+
+  TableData? table;
+  ShapeData? shape;
+
   String get plainText => runs.map((r) => r.text).join();
+
+  /// Text a search or word count sees: the runs, or a table's cells.
+  String get searchText => table == null ? plainText : [for (final r in table!.rows) r.join(' ')].join('\n');
+
+  bool get boxed => shade != null || boxBorder != null;
 
   DocBlock copyWith({required String id}) => DocBlock(
     id: id,
@@ -164,6 +389,13 @@ class DocBlock {
     imagePath: imagePath,
     imageWidth: imageWidth,
     wrap: wrap,
+    lineHeight: lineHeight,
+    spaceBefore: spaceBefore,
+    spaceAfter: spaceAfter,
+    shade: shade,
+    boxBorder: boxBorder,
+    table: table?.copy(),
+    shape: shape?.copy(),
   );
 
   Map<String, Object?> toMap() => {
@@ -175,6 +407,13 @@ class DocBlock {
     if (imagePath != null) 'image': imagePath,
     'imageWidth': imageWidth,
     if (wrap != ImageWrap.none) 'wrap': wrap.name,
+    if (lineHeight != null) 'lh': lineHeight,
+    if (spaceBefore != null) 'sb': spaceBefore,
+    if (spaceAfter != null) 'sa': spaceAfter,
+    if (shade != null) 'shd': shade!.toARGB32(),
+    if (boxBorder != null) 'bdr': boxBorder!.toARGB32(),
+    if (table != null) 'table': table!.toMap(),
+    if (shape != null) 'shape': shape!.toMap(),
   };
 
   factory DocBlock.fromMap(Map m) => DocBlock(
@@ -186,6 +425,13 @@ class DocBlock {
     imagePath: m['image'] as String?,
     imageWidth: (m['imageWidth'] as num?)?.toDouble() ?? 0.6,
     wrap: ImageWrap.values.asNameMap()[m['wrap']] ?? ImageWrap.none,
+    lineHeight: (m['lh'] as num?)?.toDouble(),
+    spaceBefore: (m['sb'] as num?)?.toDouble(),
+    spaceAfter: (m['sa'] as num?)?.toDouble(),
+    shade: m['shd'] == null ? null : Color(m['shd'] as int),
+    boxBorder: m['bdr'] == null ? null : Color(m['bdr'] as int),
+    table: m['table'] == null ? null : TableData.fromMap(m['table'] as Map),
+    shape: m['shape'] == null ? null : ShapeData.fromMap(m['shape'] as Map),
   );
 }
 
@@ -240,6 +486,7 @@ class PageSetup {
     this.footerAlign = BlockAlign.start,
     this.decorColor = const Color(0xFF616161),
     this.skipFirstPage = false,
+    this.headingColor,
   });
 
   /// ISO A4: 210 × 297 mm = 595.28 × 841.89 pt.
@@ -324,6 +571,9 @@ class PageSetup {
 
   /// No header, footer or number on the first page (a cover).
   bool skipFirstPage;
+
+  /// Color of the title and headings (Design); null = black.
+  Color? headingColor;
 
   bool get isCustomSize => sizeId == PageSizePreset.customId;
 
@@ -416,6 +666,7 @@ class PageSetup {
     if (footer.isNotEmpty) 'fa': footerAlign.name,
     'dc': decorColor.toARGB32(),
     if (skipFirstPage) 'skip1': true,
+    if (headingColor != null) 'hc': headingColor!.toARGB32(),
   };
 
   factory PageSetup.fromMap(Map m) {
@@ -455,6 +706,7 @@ class PageSetup {
       footerAlign: BlockAlign.values.asNameMap()[m['fa']] ?? BlockAlign.start,
       decorColor: Color(m['dc'] as int? ?? 0xFF616161),
       skipFirstPage: m['skip1'] as bool? ?? false,
+      headingColor: m['hc'] == null ? null : Color(m['hc'] as int),
     );
   }
 }
@@ -481,12 +733,32 @@ class BlockStyle {
   /// Start-side indent in points (lists, quotes).
   final double indent;
 
+  BlockStyle copyWith({double? spaceBefore, double? spaceAfter}) => BlockStyle(
+    size: size,
+    bold: bold,
+    italic: italic,
+    color: color,
+    spaceBefore: spaceBefore ?? this.spaceBefore,
+    spaceAfter: spaceAfter ?? this.spaceAfter,
+    indent: indent,
+  );
+
+  /// The type's style with the paragraph's own spacing.
+  static BlockStyle forBlock(DocBlock b, PageSetup s) =>
+      of(b.type, s).copyWith(spaceBefore: b.spaceBefore, spaceAfter: b.spaceAfter);
+
   static BlockStyle of(BlockType t, PageSetup s) {
     final b = s.fontSize;
+    final hc = s.headingColor ?? const Color(0xFF000000);
     return switch (t) {
-      BlockType.heading1 => BlockStyle(size: b * 2, bold: true, spaceBefore: b * 0.8, spaceAfter: b * 0.6),
-      BlockType.heading2 => BlockStyle(size: b * 1.6, bold: true, spaceBefore: b * 0.7, spaceAfter: b * 0.5),
-      BlockType.heading3 => BlockStyle(size: b * 1.3, bold: true, spaceBefore: b * 0.6, spaceAfter: b * 0.4),
+      BlockType.title => BlockStyle(size: b * 2.6, bold: true, color: hc, spaceBefore: 0, spaceAfter: b * 0.9),
+      BlockType.heading1 => BlockStyle(size: b * 2, bold: true, color: hc, spaceBefore: b * 0.8, spaceAfter: b * 0.6),
+      BlockType.heading2 => BlockStyle(size: b * 1.6, bold: true, color: hc, spaceBefore: b * 0.7, spaceAfter: b * 0.5),
+      BlockType.heading3 => BlockStyle(size: b * 1.3, bold: true, color: hc, spaceBefore: b * 0.6, spaceAfter: b * 0.4),
+      BlockType.textBox ||
+      BlockType.table ||
+      BlockType.shape => BlockStyle(size: b, spaceBefore: b * 0.3, spaceAfter: b * 0.6),
+      BlockType.toc => BlockStyle(size: b, spaceAfter: b * 0.8),
       BlockType.bullet || BlockType.numbered => BlockStyle(size: b, spaceAfter: b * 0.25, indent: b * 1.8),
       BlockType.quote => BlockStyle(
         size: b,
@@ -502,15 +774,25 @@ class BlockStyle {
 }
 
 class RichDoc {
-  RichDoc({required this.id, required this.title, required this.updated, PageSetup? setup, List<DocBlock>? blocks})
-    : setup = setup ?? PageSetup(),
-      blocks = blocks ?? [];
+  RichDoc({
+    required this.id,
+    required this.title,
+    required this.updated,
+    PageSetup? setup,
+    List<DocBlock>? blocks,
+    Map<String, String>? notes,
+  }) : setup = setup ?? PageSetup(),
+       blocks = blocks ?? [],
+       notes = notes ?? {};
 
   final String id;
   String title;
   DateTime updated;
   PageSetup setup;
   List<DocBlock> blocks;
+
+  /// Footnote texts by id; the references are runs with [RunStyle.note].
+  Map<String, String> notes;
 
   String get previewText {
     for (final b in blocks) {
@@ -526,6 +808,7 @@ class RichDoc {
     'updated': updated.millisecondsSinceEpoch,
     'setup': setup.toMap(),
     'blocks': [for (final b in blocks) b.toMap()],
+    if (notes.isNotEmpty) 'notes': Map.of(notes),
   };
 
   factory RichDoc.fromMap(Map m) => RichDoc(
@@ -534,5 +817,6 @@ class RichDoc {
     updated: DateTime.fromMillisecondsSinceEpoch(m['updated'] as int? ?? 0),
     setup: PageSetup.fromMap(m['setup'] as Map? ?? const {}),
     blocks: [for (final b in (m['blocks'] as List? ?? const [])) DocBlock.fromMap(b as Map)],
+    notes: {for (final e in ((m['notes'] as Map?) ?? const {}).entries) e.key.toString(): e.value?.toString() ?? ''},
   );
 }

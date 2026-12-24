@@ -49,6 +49,7 @@ Future<void> openTextInEditor(BuildContext context, String title, OfficeTextCont
       landscape: content.landscape,
     ),
     blocks: content.blocks.isEmpty ? [DocBlock(id: repo.newId())] : content.blocks,
+    notes: Map.of(content.notes),
   );
   await repo.save(doc);
   if (!context.mounted) return;

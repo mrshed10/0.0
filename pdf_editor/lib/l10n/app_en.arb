@@ -1221,5 +1221,161 @@
         "type": "String"
       }
     }
+  },
+  "caseLower": "lowercase",
+  "caseSentence": "Sentence case",
+  "caseTitle": "Capitalize Each Word",
+  "caseToggle": "tOGGLE cASE",
+  "caseUpper": "UPPERCASE",
+  "changeCase": "Change case",
+  "columnAfter": "Column after",
+  "columnBefore": "Column before",
+  "cut": "Cut",
+  "paste": "Paste",
+  "deleteColumn": "Delete column",
+  "deleteRow": "Delete row",
+  "docDirectionLtr": "Document: LTR",
+  "docDirectionRtl": "Document: RTL",
+  "docSaved": "Document saved",
+  "documentFont": "Document font",
+  "editLink": "Edit link",
+  "fillColor": "Fill color",
+  "findArabicHint": "Arabic search ignores diacritics and alef/yaa forms",
+  "findHint": "Find in document",
+  "findNext": "Next",
+  "findPrevious": "Previous",
+  "findNoMatches": "No matches",
+  "findReplace": "Find & replace",
+  "footnoteText": "Footnote text",
+  "formatPainter": "Format painter",
+  "formatPainterApply": "Apply copied format",
+  "formatPainterHint": "Format copied. Select text (or put the cursor in a word), then tap the brush again to apply it.",
+  "gridlines": "Gridlines",
+  "headerShade": "Header shading",
+  "headingColor": "Heading color",
+  "headingColorReset": "Black headings",
+  "highlightYellow": "Yellow highlight",
+  "insertFootnote": "Footnote",
+  "insertLink": "Hyperlink",
+  "insertShape": "Shape",
+  "insertSymbol": "Symbols",
+  "insertTable": "Table",
+  "insertTextBox": "Text box",
+  "insertToc": "Table of contents",
+  "linkAddress": "Address (web, e-mail or phone)",
+  "linkOpenFailed": "Could not open the link",
+  "linkText": "Text to display",
+  "matchCase": "Match case",
+  "navigationEmpty": "No headings yet. Use the Heading 1–3 styles to list them here.",
+  "navigationPane": "Navigation pane",
+  "noBorder": "No border",
+  "noShading": "No shading",
+  "openLink": "Open link",
+  "paragraphBorder": "Borders",
+  "paragraphSpacing": "Paragraph spacing",
+  "paragraphSpacingPreset": "Document spacing",
+  "readMode": "Read mode",
+  "removeLink": "Remove link",
+  "replaceAll": "Replace all",
+  "replaceHint": "Replace with",
+  "replaceOne": "Replace",
+  "rowAbove": "Row above",
+  "rowBelow": "Row below",
+  "selectTextFirst": "Select some text first",
+  "shading": "Shading",
+  "shapeDiamond": "Diamond",
+  "shapeRectangle": "Rectangle",
+  "shapeRounded": "Rounded rectangle",
+  "shapeStar": "Star",
+  "shapeTriangle": "Triangle",
+  "shorter": "Shorter",
+  "taller": "Taller",
+  "thinner": "Thinner line",
+  "thicker": "Thicker line",
+  "spaceAfter": "After paragraph",
+  "spaceBefore": "Before paragraph",
+  "spacingAuto": "Auto",
+  "spacingCompact": "Compact",
+  "spacingNormal": "Normal",
+  "spacingRelaxed": "Relaxed",
+  "statChars": "Characters (with spaces)",
+  "statCharsNoSpaces": "Characters (no spaces)",
+  "statFootnotes": "Footnotes",
+  "statPages": "Pages",
+  "statParagraphs": "Paragraphs",
+  "statSelection": "Words selected",
+  "statTables": "Tables",
+  "statWords": "Words",
+  "styleNormal": "Normal",
+  "styleTitle": "Title",
+  "subscript": "Subscript",
+  "superscript": "Superscript",
+  "symbolsArabic": "Arabic",
+  "symbolsArrows": "Arrows",
+  "symbolsCommon": "Common",
+  "symbolsCurrency": "Currency",
+  "symbolsMarks": "Marks",
+  "symbolsMath": "Math",
+  "tabFile": "File",
+  "tabHome": "Home",
+  "tabInsert": "Insert",
+  "tabDesign": "Design",
+  "tabLayout": "Layout",
+  "tabReferences": "References",
+  "tabView": "View",
+  "tabPicture": "Picture",
+  "tabShape": "Shape",
+  "tabTable": "Table",
+  "tabTextBox": "Text box",
+  "tabToc": "Contents",
+  "tableColumns": "Columns",
+  "tableRows": "Rows",
+  "tableHeaderRow": "Header row",
+  "tapInTextFirst": "Put the cursor in a paragraph first",
+  "tocEmpty": "Headings (Heading 1–3) will appear here with their pages.",
+  "tocTitle": "Contents",
+  "tocTitleLabel": "Contents title",
+  "tocUpdated": "Table of contents updated",
+  "updateToc": "Update contents",
+  "webLayout": "Phone layout",
+  "wholeWord": "Whole word",
+  "wordCount": "Word count",
+  "wrapInline": "In line with text",
+  "zoomIn": "Zoom in",
+  "zoomOut": "Zoom out",
+  "findPosition": "{a} of {b}",
+  "@findPosition": {
+    "placeholders": {
+      "a": {
+        "type": "String"
+      },
+      "b": {
+        "type": "String"
+      }
+    }
+  },
+  "points": "{n} pt",
+  "@points": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "spacingDefault": "Document default ({value})",
+  "@spacingDefault": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "replacedCount": "{count, plural, =0{Nothing replaced} =1{1 replacement} other{{count} replacements}}",
+  "@replacedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

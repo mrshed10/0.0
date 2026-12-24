@@ -83,6 +83,18 @@ class OoxmlPackage {
     };
   }
 
+  /// External targets (web links) of [part]'s relationships.
+  Map<String, String> externalRels(String part) {
+    final dir = p.posix.dirname(part);
+    final root = xml(p.posix.join(dir, '_rels', '${p.posix.basename(part)}.rels'));
+    if (root == null) return const {};
+    return {
+      for (final r in root.els('Relationship'))
+        if (r.at('Id') != null && r.at('Target') != null && r.at('TargetMode') == 'External')
+          r.at('Id')!: r.at('Target')!,
+    };
+  }
+
   static String _resolve(String dir, String target) =>
       target.startsWith('/') ? target.substring(1) : p.posix.normalize(p.posix.join(dir, target));
 

@@ -62,8 +62,7 @@ import 'app_localizations_en.dart';
 /// be consistent with the languages listed in the AppLocalizations.supportedLocales
 /// property.
 abstract class AppLocalizations {
-  AppLocalizations(String locale)
-    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+  AppLocalizations(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -71,8 +70,7 @@ abstract class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
   }
 
-  static const LocalizationsDelegate<AppLocalizations> delegate =
-      _AppLocalizationsDelegate();
+  static const LocalizationsDelegate<AppLocalizations> delegate = _AppLocalizationsDelegate();
 
   /// A list of this localizations delegate along with the default localizations
   /// delegates.
@@ -83,17 +81,13 @@ abstract class AppLocalizations {
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
   /// of delegates is preferred or required.
-  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
-      <LocalizationsDelegate<dynamic>>[
-        delegate,
-        ...GlobalMaterialLocalizations.delegates,
-      ];
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
+    delegate,
+    ...GlobalMaterialLocalizations.delegates,
+  ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[
-    Locale('ar'),
-    Locale('en'),
-  ];
+  static const List<Locale> supportedLocales = <Locale>[Locale('ar'), Locale('en')];
 
   /// No description provided for @appTitle.
   ///
@@ -4966,10 +4960,759 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pages after automatic layout — tap to preview'**
   String get docPagesTooltip;
+
+  /// No description provided for @caseLower.
+  ///
+  /// In en, this message translates to:
+  /// **'lowercase'**
+  String get caseLower;
+
+  /// No description provided for @caseSentence.
+  ///
+  /// In en, this message translates to:
+  /// **'Sentence case'**
+  String get caseSentence;
+
+  /// No description provided for @caseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Capitalize Each Word'**
+  String get caseTitle;
+
+  /// No description provided for @caseToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'tOGGLE cASE'**
+  String get caseToggle;
+
+  /// No description provided for @caseUpper.
+  ///
+  /// In en, this message translates to:
+  /// **'UPPERCASE'**
+  String get caseUpper;
+
+  /// No description provided for @changeCase.
+  ///
+  /// In en, this message translates to:
+  /// **'Change case'**
+  String get changeCase;
+
+  /// No description provided for @columnAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Column after'**
+  String get columnAfter;
+
+  /// No description provided for @columnBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Column before'**
+  String get columnBefore;
+
+  /// No description provided for @cut.
+  ///
+  /// In en, this message translates to:
+  /// **'Cut'**
+  String get cut;
+
+  /// No description provided for @paste.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste'**
+  String get paste;
+
+  /// No description provided for @deleteColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete column'**
+  String get deleteColumn;
+
+  /// No description provided for @deleteRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete row'**
+  String get deleteRow;
+
+  /// No description provided for @docDirectionLtr.
+  ///
+  /// In en, this message translates to:
+  /// **'Document: LTR'**
+  String get docDirectionLtr;
+
+  /// No description provided for @docDirectionRtl.
+  ///
+  /// In en, this message translates to:
+  /// **'Document: RTL'**
+  String get docDirectionRtl;
+
+  /// No description provided for @docSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Document saved'**
+  String get docSaved;
+
+  /// No description provided for @documentFont.
+  ///
+  /// In en, this message translates to:
+  /// **'Document font'**
+  String get documentFont;
+
+  /// No description provided for @editLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit link'**
+  String get editLink;
+
+  /// No description provided for @fillColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill color'**
+  String get fillColor;
+
+  /// No description provided for @findArabicHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Arabic search ignores diacritics and alef/yaa forms'**
+  String get findArabicHint;
+
+  /// No description provided for @findHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Find in document'**
+  String get findHint;
+
+  /// No description provided for @findNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get findNext;
+
+  /// No description provided for @findPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous'**
+  String get findPrevious;
+
+  /// No description provided for @findNoMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No matches'**
+  String get findNoMatches;
+
+  /// No description provided for @findReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Find & replace'**
+  String get findReplace;
+
+  /// No description provided for @footnoteText.
+  ///
+  /// In en, this message translates to:
+  /// **'Footnote text'**
+  String get footnoteText;
+
+  /// No description provided for @formatPainter.
+  ///
+  /// In en, this message translates to:
+  /// **'Format painter'**
+  String get formatPainter;
+
+  /// No description provided for @formatPainterApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply copied format'**
+  String get formatPainterApply;
+
+  /// No description provided for @formatPainterHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Format copied. Select text (or put the cursor in a word), then tap the brush again to apply it.'**
+  String get formatPainterHint;
+
+  /// No description provided for @gridlines.
+  ///
+  /// In en, this message translates to:
+  /// **'Gridlines'**
+  String get gridlines;
+
+  /// No description provided for @headerShade.
+  ///
+  /// In en, this message translates to:
+  /// **'Header shading'**
+  String get headerShade;
+
+  /// No description provided for @headingColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Heading color'**
+  String get headingColor;
+
+  /// No description provided for @headingColorReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Black headings'**
+  String get headingColorReset;
+
+  /// No description provided for @highlightYellow.
+  ///
+  /// In en, this message translates to:
+  /// **'Yellow highlight'**
+  String get highlightYellow;
+
+  /// No description provided for @insertFootnote.
+  ///
+  /// In en, this message translates to:
+  /// **'Footnote'**
+  String get insertFootnote;
+
+  /// No description provided for @insertLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Hyperlink'**
+  String get insertLink;
+
+  /// No description provided for @insertShape.
+  ///
+  /// In en, this message translates to:
+  /// **'Shape'**
+  String get insertShape;
+
+  /// No description provided for @insertSymbol.
+  ///
+  /// In en, this message translates to:
+  /// **'Symbols'**
+  String get insertSymbol;
+
+  /// No description provided for @insertTable.
+  ///
+  /// In en, this message translates to:
+  /// **'Table'**
+  String get insertTable;
+
+  /// No description provided for @insertTextBox.
+  ///
+  /// In en, this message translates to:
+  /// **'Text box'**
+  String get insertTextBox;
+
+  /// No description provided for @insertToc.
+  ///
+  /// In en, this message translates to:
+  /// **'Table of contents'**
+  String get insertToc;
+
+  /// No description provided for @linkAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address (web, e-mail or phone)'**
+  String get linkAddress;
+
+  /// No description provided for @linkOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the link'**
+  String get linkOpenFailed;
+
+  /// No description provided for @linkText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text to display'**
+  String get linkText;
+
+  /// No description provided for @matchCase.
+  ///
+  /// In en, this message translates to:
+  /// **'Match case'**
+  String get matchCase;
+
+  /// No description provided for @navigationEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No headings yet. Use the Heading 1–3 styles to list them here.'**
+  String get navigationEmpty;
+
+  /// No description provided for @navigationPane.
+  ///
+  /// In en, this message translates to:
+  /// **'Navigation pane'**
+  String get navigationPane;
+
+  /// No description provided for @noBorder.
+  ///
+  /// In en, this message translates to:
+  /// **'No border'**
+  String get noBorder;
+
+  /// No description provided for @noShading.
+  ///
+  /// In en, this message translates to:
+  /// **'No shading'**
+  String get noShading;
+
+  /// No description provided for @openLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Open link'**
+  String get openLink;
+
+  /// No description provided for @paragraphBorder.
+  ///
+  /// In en, this message translates to:
+  /// **'Borders'**
+  String get paragraphBorder;
+
+  /// No description provided for @paragraphSpacing.
+  ///
+  /// In en, this message translates to:
+  /// **'Paragraph spacing'**
+  String get paragraphSpacing;
+
+  /// No description provided for @paragraphSpacingPreset.
+  ///
+  /// In en, this message translates to:
+  /// **'Document spacing'**
+  String get paragraphSpacingPreset;
+
+  /// No description provided for @readMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Read mode'**
+  String get readMode;
+
+  /// No description provided for @removeLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove link'**
+  String get removeLink;
+
+  /// No description provided for @replaceAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace all'**
+  String get replaceAll;
+
+  /// No description provided for @replaceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace with'**
+  String get replaceHint;
+
+  /// No description provided for @replaceOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get replaceOne;
+
+  /// No description provided for @rowAbove.
+  ///
+  /// In en, this message translates to:
+  /// **'Row above'**
+  String get rowAbove;
+
+  /// No description provided for @rowBelow.
+  ///
+  /// In en, this message translates to:
+  /// **'Row below'**
+  String get rowBelow;
+
+  /// No description provided for @selectTextFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Select some text first'**
+  String get selectTextFirst;
+
+  /// No description provided for @shading.
+  ///
+  /// In en, this message translates to:
+  /// **'Shading'**
+  String get shading;
+
+  /// No description provided for @shapeDiamond.
+  ///
+  /// In en, this message translates to:
+  /// **'Diamond'**
+  String get shapeDiamond;
+
+  /// No description provided for @shapeRectangle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rectangle'**
+  String get shapeRectangle;
+
+  /// No description provided for @shapeRounded.
+  ///
+  /// In en, this message translates to:
+  /// **'Rounded rectangle'**
+  String get shapeRounded;
+
+  /// No description provided for @shapeStar.
+  ///
+  /// In en, this message translates to:
+  /// **'Star'**
+  String get shapeStar;
+
+  /// No description provided for @shapeTriangle.
+  ///
+  /// In en, this message translates to:
+  /// **'Triangle'**
+  String get shapeTriangle;
+
+  /// No description provided for @shorter.
+  ///
+  /// In en, this message translates to:
+  /// **'Shorter'**
+  String get shorter;
+
+  /// No description provided for @taller.
+  ///
+  /// In en, this message translates to:
+  /// **'Taller'**
+  String get taller;
+
+  /// No description provided for @thinner.
+  ///
+  /// In en, this message translates to:
+  /// **'Thinner line'**
+  String get thinner;
+
+  /// No description provided for @thicker.
+  ///
+  /// In en, this message translates to:
+  /// **'Thicker line'**
+  String get thicker;
+
+  /// No description provided for @spaceAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'After paragraph'**
+  String get spaceAfter;
+
+  /// No description provided for @spaceBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Before paragraph'**
+  String get spaceBefore;
+
+  /// No description provided for @spacingAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get spacingAuto;
+
+  /// No description provided for @spacingCompact.
+  ///
+  /// In en, this message translates to:
+  /// **'Compact'**
+  String get spacingCompact;
+
+  /// No description provided for @spacingNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get spacingNormal;
+
+  /// No description provided for @spacingRelaxed.
+  ///
+  /// In en, this message translates to:
+  /// **'Relaxed'**
+  String get spacingRelaxed;
+
+  /// No description provided for @statChars.
+  ///
+  /// In en, this message translates to:
+  /// **'Characters (with spaces)'**
+  String get statChars;
+
+  /// No description provided for @statCharsNoSpaces.
+  ///
+  /// In en, this message translates to:
+  /// **'Characters (no spaces)'**
+  String get statCharsNoSpaces;
+
+  /// No description provided for @statFootnotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Footnotes'**
+  String get statFootnotes;
+
+  /// No description provided for @statPages.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages'**
+  String get statPages;
+
+  /// No description provided for @statParagraphs.
+  ///
+  /// In en, this message translates to:
+  /// **'Paragraphs'**
+  String get statParagraphs;
+
+  /// No description provided for @statSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'Words selected'**
+  String get statSelection;
+
+  /// No description provided for @statTables.
+  ///
+  /// In en, this message translates to:
+  /// **'Tables'**
+  String get statTables;
+
+  /// No description provided for @statWords.
+  ///
+  /// In en, this message translates to:
+  /// **'Words'**
+  String get statWords;
+
+  /// No description provided for @styleNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get styleNormal;
+
+  /// No description provided for @styleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get styleTitle;
+
+  /// No description provided for @subscript.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscript'**
+  String get subscript;
+
+  /// No description provided for @superscript.
+  ///
+  /// In en, this message translates to:
+  /// **'Superscript'**
+  String get superscript;
+
+  /// No description provided for @symbolsArabic.
+  ///
+  /// In en, this message translates to:
+  /// **'Arabic'**
+  String get symbolsArabic;
+
+  /// No description provided for @symbolsArrows.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrows'**
+  String get symbolsArrows;
+
+  /// No description provided for @symbolsCommon.
+  ///
+  /// In en, this message translates to:
+  /// **'Common'**
+  String get symbolsCommon;
+
+  /// No description provided for @symbolsCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency'**
+  String get symbolsCurrency;
+
+  /// No description provided for @symbolsMarks.
+  ///
+  /// In en, this message translates to:
+  /// **'Marks'**
+  String get symbolsMarks;
+
+  /// No description provided for @symbolsMath.
+  ///
+  /// In en, this message translates to:
+  /// **'Math'**
+  String get symbolsMath;
+
+  /// No description provided for @tabFile.
+  ///
+  /// In en, this message translates to:
+  /// **'File'**
+  String get tabFile;
+
+  /// No description provided for @tabHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get tabHome;
+
+  /// No description provided for @tabInsert.
+  ///
+  /// In en, this message translates to:
+  /// **'Insert'**
+  String get tabInsert;
+
+  /// No description provided for @tabDesign.
+  ///
+  /// In en, this message translates to:
+  /// **'Design'**
+  String get tabDesign;
+
+  /// No description provided for @tabLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Layout'**
+  String get tabLayout;
+
+  /// No description provided for @tabReferences.
+  ///
+  /// In en, this message translates to:
+  /// **'References'**
+  String get tabReferences;
+
+  /// No description provided for @tabView.
+  ///
+  /// In en, this message translates to:
+  /// **'View'**
+  String get tabView;
+
+  /// No description provided for @tabPicture.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture'**
+  String get tabPicture;
+
+  /// No description provided for @tabShape.
+  ///
+  /// In en, this message translates to:
+  /// **'Shape'**
+  String get tabShape;
+
+  /// No description provided for @tabTable.
+  ///
+  /// In en, this message translates to:
+  /// **'Table'**
+  String get tabTable;
+
+  /// No description provided for @tabTextBox.
+  ///
+  /// In en, this message translates to:
+  /// **'Text box'**
+  String get tabTextBox;
+
+  /// No description provided for @tabToc.
+  ///
+  /// In en, this message translates to:
+  /// **'Contents'**
+  String get tabToc;
+
+  /// No description provided for @tableColumns.
+  ///
+  /// In en, this message translates to:
+  /// **'Columns'**
+  String get tableColumns;
+
+  /// No description provided for @tableRows.
+  ///
+  /// In en, this message translates to:
+  /// **'Rows'**
+  String get tableRows;
+
+  /// No description provided for @tableHeaderRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Header row'**
+  String get tableHeaderRow;
+
+  /// No description provided for @tapInTextFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Put the cursor in a paragraph first'**
+  String get tapInTextFirst;
+
+  /// No description provided for @tocEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Headings (Heading 1–3) will appear here with their pages.'**
+  String get tocEmpty;
+
+  /// No description provided for @tocTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Contents'**
+  String get tocTitle;
+
+  /// No description provided for @tocTitleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Contents title'**
+  String get tocTitleLabel;
+
+  /// No description provided for @tocUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Table of contents updated'**
+  String get tocUpdated;
+
+  /// No description provided for @updateToc.
+  ///
+  /// In en, this message translates to:
+  /// **'Update contents'**
+  String get updateToc;
+
+  /// No description provided for @webLayout.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone layout'**
+  String get webLayout;
+
+  /// No description provided for @wholeWord.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole word'**
+  String get wholeWord;
+
+  /// No description provided for @wordCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Word count'**
+  String get wordCount;
+
+  /// No description provided for @wrapInline.
+  ///
+  /// In en, this message translates to:
+  /// **'In line with text'**
+  String get wrapInline;
+
+  /// No description provided for @zoomIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in'**
+  String get zoomIn;
+
+  /// No description provided for @zoomOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom out'**
+  String get zoomOut;
+
+  /// No description provided for @findPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'{a} of {b}'**
+  String findPosition(String a, String b);
+
+  /// No description provided for @points.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} pt'**
+  String points(int n);
+
+  /// No description provided for @spacingDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Document default ({value})'**
+  String spacingDefault(String value);
+
+  /// No description provided for @replacedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Nothing replaced} =1{1 replacement} other{{count} replacements}}'**
+  String replacedCount(int count);
 }
 
-class _AppLocalizationsDelegate
-    extends LocalizationsDelegate<AppLocalizations> {
+class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
   const _AppLocalizationsDelegate();
 
   @override
@@ -4978,8 +5721,7 @@ class _AppLocalizationsDelegate
   }
 
   @override
-  bool isSupported(Locale locale) =>
-      <String>['ar', 'en'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>['ar', 'en'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;

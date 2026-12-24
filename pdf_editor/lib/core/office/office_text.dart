@@ -12,8 +12,15 @@ import 'xlsx_import.dart';
 
 /// Editable text of any library file, as document-editor blocks.
 class OfficeTextContent {
-  OfficeTextContent(this.blocks, {required this.rtl, this.fontSize = 12, this.landscape = false});
+  OfficeTextContent(
+    this.blocks, {
+    required this.rtl,
+    this.fontSize = 12,
+    this.landscape = false,
+    this.notes = const {},
+  });
   final List<DocBlock> blocks;
+  final Map<String, String> notes;
   final bool rtl;
   final double fontSize;
   final bool landscape;
@@ -41,6 +48,7 @@ class OfficeText {
           rtl: c.rtl,
           fontSize: c.fontSize,
           landscape: c.landscape,
+          notes: c.notes,
         );
       case FileKind.xlsx:
         return fromSheets(XlsxImporter().parse(bytes));

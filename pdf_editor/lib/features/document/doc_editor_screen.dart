@@ -2,16 +2,20 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/arabic/bidi.dart';
 import '../../core/arabic/text_spec.dart';
 import '../../core/document/doc_export.dart';
 import '../../core/document/doc_model.dart';
 import '../../core/document/doc_render_service.dart';
 import '../../core/document/doc_repository.dart';
+import '../../core/document/doc_text_tools.dart';
 import '../../core/fonts/font_manager.dart';
 import '../../core/storage/app_paths.dart';
 import '../../core/utils/format.dart';
@@ -27,9 +31,14 @@ import 'page_setup_sheet.dart';
 import 'rich_text_controller.dart';
 import '../../core/utils/safe_io.dart';
 
-/// WYSIWYG editor for A4 documents: headings, paragraphs, lists, quotes,
-/// images, dividers and page breaks, with inline Arabic/English styling.
-/// The draft is saved automatically; the PDF is produced on export.
+part 'doc_ribbon.dart';
+part 'doc_editor_tools.dart';
+
+/// WYSIWYG document editor (a simplified Word): styles, lists, tables,
+/// pictures, shapes, text boxes, links, footnotes and a table of contents,
+/// with inline Arabic/English styling and a tabbed ribbon (File, Home,
+/// Insert, Design, Layout, References, View). The draft is saved
+/// automatically; the PDF is produced on export.
 class DocEditorScreen extends StatefulWidget {
   const DocEditorScreen({super.key, required this.docId});
   final String docId;
@@ -49,9 +58,39 @@ class _DocEditorScreenState extends State<DocEditorScreen> {
   double _scale = 1;
   double _contentWidth = 300;
 
-  /// True: exact A4 proportions. False (phones): comfortable text size,
-  /// lines reflow to the screen; the PDF preview shows the real layout.
-  bool? _printLayout;
+  /// Print layout: exact page proportions. Web layout (phones): comfortable
+  /// text size, lines reflow to the screen. Read mode: no editing.
+  DocView? _view;
+  double _zoom = 1;
+  bool _grid = false;
+  RibbonTab _tab = RibbonTab.home;
+  final _scaffoldKey = GlobalKey<ScaffoldState>();
+
+  /// Style picked up by the format painter, waiting to be applied.
+  RunStyle? _painter;
+
+  /// Last copy inside the app, so paste keeps the formatting.
+  List<TextRun>? _clipRuns;
+  String? _clipText;
+
+  // Find & replace.
+  bool _finding = false;
+  final _findCtrl = TextEditingController();
+  final _replaceCtrl = TextEditingController();
+  bool _matchCase = false, _wholeWord = false;
+  List<_Hit> _hits = const [];
+  int _hit = -1;
+
+  /// Heading pages from the last layout (table of contents, navigation).
+  Map<String, int> _headingPages = const {};
+  final _blockKeys = <String, GlobalKey>{};
+
+  // Table being edited: its cell fields and the focused cell.
+  final _cellCtrls = <String, TextEditingController>{};
+  final _cellFocus = <String, FocusNode>{};
+  (int, int) _cell = (0, 0);
+
+  bool get _readOnly => _view == DocView.read;
   Timer? _saveTimer;
 
   // Live page count after automatic pagination (null while unknown).
@@ -78,16 +117,19 @@ class _DocEditorScreenState extends State<DocEditorScreen> {
       final snapshot = RichDoc.fromMap(_doc.toMap());
       final seq = ++_countSeq;
       setState(() => _counting = true);
-      int? pages;
+      DocMeasure? m;
       try {
-        pages = await DocRenderService.pageCount(snapshot);
+        m = await DocRenderService.measure(snapshot);
       } catch (_) {
-        pages = null;
+        m = null;
       }
       if (!mounted || seq != _countSeq) return;
       setState(() {
         _counting = false;
-        if (pages != null) _pages = pages;
+        if (m != null) {
+          _pages = m.pages;
+          _headingPages = m.headingPages;
+        }
       });
     });
   }
@@ -97,9 +139,15 @@ class _DocEditorScreenState extends State<DocEditorScreen> {
     _countTimer?.cancel();
     _saveTimer?.cancel();
     _syncAll();
+    DocText.pruneNotes(_doc);
     _repo.save(_doc);
-    for (final c in _ctrls.values) {
+    _findCtrl.dispose();
+    _replaceCtrl.dispose();
+    for (final c in [..._ctrls.values, ..._cellCtrls.values]) {
       c.dispose();
+    }
+    for (final f in _cellFocus.values) {
+      f.dispose();
     }
     for (final f in _focus.values) {
       f.dispose();
@@ -119,7 +167,32 @@ class _DocEditorScreenState extends State<DocEditorScreen> {
     }
   }
 
+  void _set(VoidCallback f) => setState(f);
+
+  // Programmatic changes (find highlights, footnote numbers) that must not
+  // count as edits of their own.
+  int _quietDepth = 0;
+  void _quiet(VoidCallback f) {
+    _quietDepth++;
+    try {
+      f();
+    } finally {
+      _quietDepth--;
+    }
+  }
+
+  Widget _keyed(DocBlock b, Widget w) => KeyedSubtree(key: _blockKeys.putIfAbsent(b.id, GlobalKey.new), child: w);
+
+  void _preview() {
+    _syncAll();
+    _repo.save(_doc);
+    Navigator.push(context, MaterialPageRoute(builder: (_) => DocPreviewScreen(doc: _doc)));
+  }
+
   void _changed() {
+    if (_quietDepth > 0) return;
+    _renumberNotes();
+    if (_finding) _refreshHits(keepCurrent: true);
     _saveTimer?.cancel();
     _saveTimer = Timer(const Duration(milliseconds: 700), () {
       _syncAll();
@@ -137,16 +210,18 @@ class _DocEditorScreenState extends State<DocEditorScreen> {
   TextStyle _textStyle(DocBlock b, RunStyle st) {
     final bs = BlockStyle.of(b.type, _doc.setup);
     final fm = FontManager.instance;
-    final decorations = [if (st.underline) TextDecoration.underline, if (st.strike) TextDecoration.lineThrough];
+    final link = st.link != null;
+    final small = st.script != TextScript.normal || st.note != null;
+    final decorations = [if (st.underline || link) TextDecoration.underline, if (st.strike) TextDecoration.lineThrough];
     return TextStyle(
       fontFamily: fm.byId(st.fontId ?? _doc.setup.fontId).family,
-      fontSize: (st.size ?? bs.size) * _scale,
-      color: st.color ?? bs.color,
+      fontSize: (st.size ?? bs.size) * _scale * (small ? 0.68 : 1),
+      color: st.color ?? (link || st.note != null ? DocRenderService.linkColor : bs.color),
       fontWeight: st.bold || bs.bold ? FontWeight.w700 : FontWeight.w400,
       fontStyle: st.italic || bs.italic ? FontStyle.italic : FontStyle.normal,
       decoration: decorations.isEmpty ? TextDecoration.none : TextDecoration.combine(decorations),
       backgroundColor: st.highlight,
-      height: _doc.setup.lineHeight,
+      height: b.lineHeight ?? _doc.setup.lineHeight,
     );
   }
 
@@ -161,7 +236,13 @@ class _DocEditorScreenState extends State<DocEditorScreen> {
   FocusNode _focusFor(DocBlock b) => _focus.putIfAbsent(b.id, () {
     final f = FocusNode();
     f.addListener(() {
-      if (f.hasFocus && _activeId != b.id) setState(() => _activeId = b.id);
+      if (f.hasFocus && (_activeId != b.id || _tab == RibbonTab.object)) {
+        setState(() {
+          _activeId = b.id;
+          if (_tab == RibbonTab.object && b.type != BlockType.textBox) _tab = RibbonTab.home;
+          if (b.type == BlockType.textBox) _tab = RibbonTab.object;
+        });
+      }
     });
     return f;
   });
@@ -256,7 +337,7 @@ class _DocEditorScreenState extends State<DocEditorScreen> {
 
   void _setType(BlockType t) {
     final b = _active;
-    if (b == null || !b.type.isText) return;
+    if (b == null || !b.type.isText || b.type == BlockType.textBox) return;
     setState(() => b.type = b.type == t && t != BlockType.paragraph ? BlockType.paragraph : t);
     _changed();
   }
@@ -372,10 +453,11 @@ class _DocEditorScreenState extends State<DocEditorScreen> {
     _changed();
   }
 
-  Future<void> _pageSetup() async {
+  Future<void> _pageSetup({int tab = 0}) async {
     await showPageSetupSheet(
       context,
       _doc.setup,
+      initialTab: tab,
       eyedropper: _eyedropper,
       onChanged: () {
         setState(() {});
@@ -455,20 +537,16 @@ class _DocEditorScreenState extends State<DocEditorScreen> {
     final l = AppLocalizations.of(context);
     context.watch<FontManager>();
     return Scaffold(
+      key: _scaffoldKey,
       backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+      drawer: _NavigationPane(state: this),
       appBar: AppBar(
         title: InkWell(
           onTap: _rename,
           child: Text(_doc.title, maxLines: 1, overflow: TextOverflow.ellipsis),
         ),
         actions: [
-          IconButton(
-            tooltip: l.printLayout,
-            isSelected: _printLayout ?? false,
-            icon: const Icon(Icons.phone_android),
-            selectedIcon: const Icon(Icons.article_outlined),
-            onPressed: () => setState(() => _printLayout = !(_printLayout ?? false)),
-          ),
+          IconButton(tooltip: l.findReplace, icon: const Icon(Icons.manage_search), onPressed: () => _toggleFind(true)),
           IconButton(tooltip: l.pageSetup, icon: const Icon(Icons.tune), onPressed: _pageSetup),
           Padding(
             padding: const EdgeInsetsDirectional.only(end: 8),
@@ -478,25 +556,25 @@ class _DocEditorScreenState extends State<DocEditorScreen> {
       ),
       body: Column(
         children: [
-          _PageCountBar(
-            pages: _pages,
-            counting: _counting,
-            details: pageDetailsText(l, _doc.setup),
-            onPreview: () {
-              _syncAll();
-              _repo.save(_doc);
-              Navigator.push(context, MaterialPageRoute(builder: (_) => DocPreviewScreen(doc: _doc)));
-            },
-            onSetup: _pageSetup,
-          ),
+          if (_finding) _FindBar(state: this),
+          if (!_finding)
+            _PageCountBar(
+              pages: _pages,
+              counting: _counting,
+              details: pageDetailsText(l, _doc.setup),
+              onPreview: _preview,
+              onSetup: _pageSetup,
+            ),
           Expanded(
             child: LayoutBuilder(
               builder: (context, cons) {
-                final print = _printLayout ??= cons.maxWidth >= 700;
-                final paperW = math.min(cons.maxWidth - 16, 820.0);
+                final view = _view ??= cons.maxWidth >= 700 ? DocView.print : DocView.web;
+                final print = view == DocView.print;
+                final fit = math.min(cons.maxWidth - 16, 820.0);
+                final paperW = print ? fit * _zoom : fit;
                 final s = _doc.setup;
                 final page = s.pageSize;
-                _scale = print ? paperW / page.width : 1.35;
+                _scale = print ? paperW / page.width : (view == DocView.read ? 1.5 : 1.35) * _zoom;
                 final pad = print
                     ? EdgeInsets.fromLTRB(
                         s.marginSide * _scale,
@@ -507,10 +585,17 @@ class _DocEditorScreenState extends State<DocEditorScreen> {
                     : const EdgeInsets.fromLTRB(18, 22, 18, 40);
                 _contentWidth = paperW - pad.horizontal;
                 final prefixes = DocRenderService.prefixes(_doc);
+                Widget scroller(Widget child) => paperW > cons.maxWidth - 16
+                    ? SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: child,
+                      )
+                    : Center(child: child);
                 return SingleChildScrollView(
                   padding: const EdgeInsets.symmetric(vertical: 16),
-                  child: Center(
-                    child: RepaintBoundary(
+                  child: scroller(
+                    RepaintBoundary(
                       key: _paperKey,
                       child: Container(
                         width: paperW,
@@ -524,9 +609,12 @@ class _DocEditorScreenState extends State<DocEditorScreen> {
                         child: Theme(
                           // The paper is always light, whatever the app theme.
                           data: ThemeData.light(useMaterial3: true),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: _buildBlocks(prefixes),
+                          child: CustomPaint(
+                            foregroundPainter: _grid ? _GridPainter(PageSetup.mm * 5 * _scale) : null,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [..._buildBlocks(prefixes), ..._buildNotes()],
+                            ),
                           ),
                         ),
                       ),
@@ -536,7 +624,7 @@ class _DocEditorScreenState extends State<DocEditorScreen> {
               },
             ),
           ),
-          _FormatBar(state: this),
+          _Ribbon(state: this),
         ],
       ),
     );
@@ -569,13 +657,19 @@ class _DocEditorScreenState extends State<DocEditorScreen> {
     var i = 0;
     while (i < blocks.length) {
       final b = blocks[i];
-      if (b.type != BlockType.image || b.wrap == ImageWrap.none) {
-        out.add(_buildBlock(b, i, prefixes[i]));
+      if (!(b.type == BlockType.image || b.type == BlockType.textBox) || b.wrap == ImageWrap.none) {
+        out.add(_keyed(b, _buildBlock(b, i, prefixes[i])));
         i++;
         continue;
       }
       final imgW = math.min(_doc.setup.contentWidth * b.imageWidth * _scale, _contentWidth * 0.7);
-      final imgH = imgW * _aspectOf(b.imagePath);
+      final imgH = b.type == BlockType.image
+          ? imgW * _aspectOf(b.imagePath)
+          : (b.plainText.length * _doc.setup.fontSize * _scale * 0.5 / imgW).ceil().clamp(1, 1000) *
+                    _doc.setup.fontSize *
+                    _scale *
+                    _doc.setup.lineHeight +
+                12 * _scale;
       final textW = math.max(40.0, _contentWidth - imgW - 10 * _scale);
       final beside = <Widget>[];
       var used = 0.0;
@@ -585,10 +679,10 @@ class _DocEditorScreenState extends State<DocEditorScreen> {
         final size = (BlockStyle.of(t.type, _doc.setup).size) * _scale;
         final lines = (t.plainText.length * size * 0.5 / textW).ceil().clamp(1, 1000);
         used += lines * size * _doc.setup.lineHeight + size * 0.5;
-        beside.add(_buildBlock(t, j, prefixes[j]));
+        beside.add(_keyed(t, _buildBlock(t, j, prefixes[j])));
         j++;
       }
-      final image = SizedBox(width: imgW, child: _buildBlock(b, i, null));
+      final image = SizedBox(width: imgW, child: _keyed(b, _buildBlock(b, i, null)));
       final text = Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: beside),
       );
@@ -696,7 +790,10 @@ class _DocEditorScreenState extends State<DocEditorScreen> {
       behavior: HitTestBehavior.opaque,
       onTap: () {
         FocusScope.of(context).unfocus();
-        setState(() => _activeId = b.id);
+        setState(() {
+          _activeId = b.id;
+          _tab = RibbonTab.object;
+        });
       },
       child: Container(
         decoration: BoxDecoration(border: Border.all(color: selected ? cs.primary : Colors.transparent, width: 2)),
@@ -721,6 +818,30 @@ class _DocEditorScreenState extends State<DocEditorScreen> {
             ),
           ),
         );
+      case BlockType.table:
+        return selectable(_buildTable(b, dir));
+      case BlockType.shape:
+        final sh = b.shape ??= ShapeData();
+        final w = math.min(_doc.setup.contentWidth * b.imageWidth * _scale, _contentWidth);
+        final h = (sh.isLine ? math.max(12.0, sh.strokeWidth * 8) : sh.height) * _scale;
+        return selectable(
+          Padding(
+            padding: EdgeInsets.symmetric(vertical: 4 * _scale),
+            child: Align(
+              alignment: switch (b.align) {
+                BlockAlign.center => Alignment.center,
+                BlockAlign.end => AlignmentDirectional.centerEnd.resolve(dir),
+                _ => AlignmentDirectional.centerStart.resolve(dir),
+              },
+              child: CustomPaint(
+                size: Size(w, h),
+                painter: _ShapePainter(sh, _scale, rtl: dir == TextDirection.rtl),
+              ),
+            ),
+          ),
+        );
+      case BlockType.toc:
+        return selectable(_buildToc(b, dir));
       case BlockType.divider:
         return selectable(
           Padding(
@@ -770,6 +891,8 @@ class _DocEditorScreenState extends State<DocEditorScreen> {
     final field = TextField(
       controller: c,
       focusNode: _focusFor(b),
+      readOnly: _readOnly,
+      showCursor: !_readOnly,
       maxLines: null,
       keyboardType: TextInputType.multiline,
       textInputAction: TextInputAction.newline,
@@ -839,359 +962,44 @@ class _DocEditorScreenState extends State<DocEditorScreen> {
         Expanded(child: content),
       ],
     );
-    return Padding(
-      padding: EdgeInsets.only(top: index == 0 ? 0 : bs.spaceBefore * _scale, bottom: bs.spaceAfter * _scale),
-      child: content,
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-
-/// Formatting toolbar for the focused block (stays above the keyboard).
-class _FormatBar extends StatelessWidget {
-  const _FormatBar({required this.state});
-  final _DocEditorScreenState state;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    final t = Theme.of(context);
-    final s = state;
-    final b = s._active;
-    final c = s._activeCtrl;
-    final text = b != null && b.type.isText && c != null;
-    final st = text ? c.currentStyle : RunStyle.plain;
-    final bs = b == null ? null : BlockStyle.of(b.type, s._doc.setup);
-    final fm = context.watch<FontManager>();
-    final rtl = b != null && s._dir(b) == TextDir.rtl;
-
-    Widget btn(IconData icon, String tip, VoidCallback? onTap, {bool active = false}) => IconButton(
-      tooltip: tip,
-      isSelected: active,
-      visualDensity: VisualDensity.compact,
-      icon: Icon(icon),
-      onPressed: onTap,
-    );
-    Widget sep() => const SizedBox(height: 28, child: VerticalDivider(width: 12));
-
-    final children = <Widget>[];
-    if (text) {
-      children.addAll([
-        Tooltip(
-          message: rtl ? l.switchToLtr : l.switchToRtl,
-          child: ActionChip(
-            visualDensity: VisualDensity.compact,
-            avatar: Icon(rtl ? Icons.format_textdirection_r_to_l : Icons.format_textdirection_l_to_r, size: 18),
-            label: Text(rtl ? 'ع RTL' : 'EN LTR', textDirection: TextDirection.ltr),
-            onPressed: s._toggleDirection,
+    final fbs = BlockStyle.forBlock(b, _doc.setup);
+    if (b.type == BlockType.textBox) {
+      final boxW = math.min(_doc.setup.contentWidth * b.imageWidth * _scale, _contentWidth);
+      final box = Container(
+        width: b.wrap == ImageWrap.none ? boxW : double.infinity,
+        padding: EdgeInsets.all(6 * _scale),
+        decoration: BoxDecoration(
+          color: b.shade,
+          border: Border.all(
+            color: b.boxBorder ?? (selected ? cs.primary : Colors.black12),
+            width: b.boxBorder == null ? 1 : 0.8 * _scale,
           ),
         ),
-        sep(),
-      ]);
-    }
-    if (text) {
-      final typeLabel = switch (b.type) {
-        BlockType.heading1 => l.heading1,
-        BlockType.heading2 => l.heading2,
-        BlockType.heading3 => l.heading3,
-        BlockType.quote => l.quote,
-        BlockType.bullet => l.bulletList,
-        BlockType.numbered => l.numberedList,
-        _ => l.paragraph,
-      };
-      children.addAll([
-        PopupMenuButton<BlockType>(
-          tooltip: l.blockStyle,
-          onSelected: s._setType,
-          itemBuilder: (_) => [
-            for (final (type, label) in [
-              (BlockType.paragraph, l.paragraph),
-              (BlockType.heading1, l.heading1),
-              (BlockType.heading2, l.heading2),
-              (BlockType.heading3, l.heading3),
-              (BlockType.quote, l.quote),
-              (BlockType.bullet, l.bulletList),
-              (BlockType.numbered, l.numberedList),
-            ])
-              CheckedPopupMenuItem(value: type, checked: b.type == type, child: Text(label)),
-          ],
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(typeLabel, style: t.textTheme.labelLarge),
-                const Icon(Icons.arrow_drop_down),
-              ],
-            ),
-          ),
-        ),
-        sep(),
-        btn(Icons.format_bold, l.bold, () => s._toggle((x) => x.bold, (x, v) => x.copyWith(bold: v)), active: st.bold),
-        btn(
-          Icons.format_italic,
-          l.italic,
-          () => s._toggle((x) => x.italic, (x, v) => x.copyWith(italic: v)),
-          active: st.italic,
-        ),
-        btn(
-          Icons.format_underlined,
-          l.toolUnderline,
-          () => s._toggle((x) => x.underline, (x, v) => x.copyWith(underline: v)),
-          active: st.underline,
-        ),
-        btn(
-          Icons.format_strikethrough,
-          l.toolStrike,
-          () => s._toggle((x) => x.strike, (x, v) => x.copyWith(strike: v)),
-          active: st.strike,
-        ),
-        sep(),
-        PopupMenuButton<String>(
-          tooltip: l.font,
-          onSelected: (id) => id.isEmpty ? s._openFonts() : s._style((x) => x.copyWith(fontId: id)),
-          itemBuilder: (_) => [
-            for (final f in fm.all)
-              CheckedPopupMenuItem(
-                value: f.id,
-                checked: f.id == (st.fontId ?? s._doc.setup.fontId),
-                child: Text(f.displayName, style: TextStyle(fontFamily: f.family, fontSize: 18)),
-              ),
-            const PopupMenuDivider(),
-            PopupMenuItem(
-              value: '',
-              child: ListTile(leading: const Icon(Icons.add), title: Text(l.addFonts)),
-            ),
-          ],
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 96),
-                  child: Text(
-                    fm.byId(st.fontId ?? s._doc.setup.fontId).displayName,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontFamily: fm.byId(st.fontId ?? s._doc.setup.fontId).family),
-                  ),
-                ),
-                const Icon(Icons.arrow_drop_down),
-              ],
-            ),
-          ),
-        ),
-        btn(
-          Icons.text_decrease,
-          l.fontSize,
-          () => s._style((x) => x.copyWith(size: math.max(6, (x.size ?? bs!.size) - 1))),
-        ),
-        PopupMenuButton<double>(
-          tooltip: l.fontSize,
-          initialValue: (st.size ?? bs!.size).roundToDouble(),
-          onSelected: (v) => s._style((x) => x.copyWith(size: v)),
-          itemBuilder: (_) => [
-            for (final v in const [
-              8.0,
-              9.0,
-              10.0,
-              11.0,
-              12.0,
-              14.0,
-              16.0,
-              18.0,
-              20.0,
-              24.0,
-              28.0,
-              32.0,
-              36.0,
-              48.0,
-              72.0,
-            ])
-              PopupMenuItem(value: v, child: Text('${v.round()}')),
-          ],
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              border: Border.all(color: t.colorScheme.outlineVariant),
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Text('${(st.size ?? bs!.size).round()}', style: t.textTheme.labelLarge),
-          ),
-        ),
-        btn(
-          Icons.text_increase,
-          l.fontSize,
-          () => s._style((x) => x.copyWith(size: math.min(96, (x.size ?? bs!.size) + 1))),
-        ),
-        IconButton(
-          tooltip: l.textColor,
-          visualDensity: VisualDensity.compact,
-          onPressed: () async {
-            final col = await showColorEditor(context, initial: st.color ?? bs!.color, eyedropper: s._eyedropper);
-            if (col != null) s._style((x) => x.copyWith(color: col));
-          },
-          icon: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.format_color_text, size: 20),
-              Container(width: 20, height: 4, color: st.color ?? bs!.color),
-            ],
-          ),
-        ),
-        PopupMenuButton<int>(
-          tooltip: l.highlightColor,
-          icon: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.border_color_outlined, size: 20),
-              Container(width: 20, height: 4, color: st.highlight ?? Colors.transparent),
-            ],
-          ),
-          onSelected: (v) async {
-            if (v == 0) {
-              s._style((x) => x.copyWith(clearHighlight: true));
-              return;
-            }
-            final col = await showColorEditor(
-              context,
-              initial: st.highlight ?? const Color(0xFFFFF176),
-              eyedropper: s._eyedropper,
+        child: content,
+      );
+      content = b.wrap != ImageWrap.none
+          ? box
+          : Align(
+              alignment: switch (b.align) {
+                BlockAlign.center => Alignment.center,
+                BlockAlign.end => AlignmentDirectional.centerEnd.resolve(dir),
+                _ => AlignmentDirectional.centerStart.resolve(dir),
+              },
+              child: box,
             );
-            if (col != null) s._style((x) => x.copyWith(highlight: col));
-          },
-          itemBuilder: (_) => [
-            PopupMenuItem(value: 1, child: Text(l.chooseColor)),
-            PopupMenuItem(value: 0, enabled: st.highlight != null, child: Text(l.removeHighlight)),
-          ],
+    } else if (b.boxed) {
+      content = Container(
+        padding: EdgeInsets.all(4 * _scale),
+        decoration: BoxDecoration(
+          color: b.shade,
+          border: b.boxBorder == null ? null : Border.all(color: b.boxBorder!, width: 0.8 * _scale),
         ),
-        btn(Icons.format_clear, l.clearFormatting, () => s._style((_) => RunStyle.plain)),
-        sep(),
-      ]);
+        child: content,
+      );
     }
-    if (b != null) {
-      final aligns = [
-        (BlockAlign.start, rtl ? Icons.format_align_right : Icons.format_align_left, l.alignStart),
-        (BlockAlign.center, Icons.format_align_center, l.alignCenter),
-        (BlockAlign.end, rtl ? Icons.format_align_left : Icons.format_align_right, l.alignEnd),
-        if (b.type.isText) (BlockAlign.justify, Icons.format_align_justify, l.alignJustify),
-      ];
-      for (final (a, icon, tip) in aligns) {
-        children.add(
-          btn(icon, tip, () {
-            b.align = a;
-            s._changed();
-          }, active: b.align == a),
-        );
-      }
-      if (b.type.isText) {
-        children.addAll([
-          btn(
-            Icons.format_list_bulleted,
-            l.bulletList,
-            () => s._setType(BlockType.bullet),
-            active: b.type == BlockType.bullet,
-          ),
-          btn(
-            Icons.format_list_numbered,
-            l.numberedList,
-            () => s._setType(BlockType.numbered),
-            active: b.type == BlockType.numbered,
-          ),
-        ]);
-      }
-      if (b.type == BlockType.image) {
-        children.addAll([
-          btn(Icons.crop_rotate, l.editImage, () => s._editImageBlock(b)),
-          PopupMenuButton<String>(
-            tooltip: l.textWrap,
-            icon: Icon(switch (b.wrap) {
-              ImageWrap.textRight => Icons.format_textdirection_l_to_r,
-              ImageWrap.textLeft => Icons.format_textdirection_r_to_l,
-              ImageWrap.none => Icons.wrap_text,
-            }),
-            onSelected: (v) => s._setTextPosition(b, v),
-            itemBuilder: (_) => [
-              for (final (v, icon, label) in [
-                ('above', Icons.vertical_align_top, l.textAboveImage),
-                ('below', Icons.vertical_align_bottom, l.textBelowImage),
-                ('right', Icons.format_textdirection_l_to_r, l.textRightOfImage),
-                ('left', Icons.format_textdirection_r_to_l, l.textLeftOfImage),
-              ])
-                PopupMenuItem(
-                  value: v,
-                  child: ListTile(leading: Icon(icon), title: Text(label)),
-                ),
-            ],
-          ),
-          btn(Icons.photo_size_select_small, l.smaller, () {
-            b.imageWidth = math.max(0.15, b.imageWidth - 0.1);
-            s._changed();
-          }),
-          Text('${(b.imageWidth * 100).round()}%', style: t.textTheme.labelLarge),
-          btn(Icons.photo_size_select_large, l.larger, () {
-            b.imageWidth = math.min(1, b.imageWidth + 0.1);
-            s._changed();
-          }),
-        ]);
-      }
-      children.add(sep());
-    }
-    children.addAll([
-      PopupMenuButton<String>(
-        tooltip: l.insert,
-        icon: const Icon(Icons.add_box_outlined),
-        onSelected: (v) => switch (v) {
-          'image' => s._insertImage(),
-          'signature' => s._insertSignature(),
-          'divider' => s._insertAfterActive(DocBlock(id: s._repo.newId(), type: BlockType.divider)),
-          _ => s._insertAfterActive(DocBlock(id: s._repo.newId(), type: BlockType.pageBreak)),
-        },
-        itemBuilder: (_) => [
-          PopupMenuItem(
-            value: 'image',
-            child: ListTile(leading: const Icon(Icons.image_outlined), title: Text(l.toolImage)),
-          ),
-          PopupMenuItem(
-            value: 'signature',
-            child: ListTile(leading: const Icon(Icons.draw_outlined), title: Text(l.insertSignature)),
-          ),
-          PopupMenuItem(
-            value: 'divider',
-            child: ListTile(leading: const Icon(Icons.horizontal_rule), title: Text(l.divider)),
-          ),
-          PopupMenuItem(
-            value: 'break',
-            child: ListTile(leading: const Icon(Icons.insert_page_break_outlined), title: Text(l.pageBreak)),
-          ),
-        ],
-      ),
-      if (b != null) ...[
-        btn(Icons.arrow_upward, l.moveUp, () => s._moveActive(-1)),
-        btn(Icons.arrow_downward, l.moveDown, () => s._moveActive(1)),
-        btn(Icons.delete_outline, l.deleteBlock, s._deleteActive),
-      ],
-    ]);
-
-    // Taps on the toolbar count as taps inside the text field, so the
-    // keyboard stays open while formatting.
-    return TextFieldTapRegion(
-      child: Material(
-        color: t.colorScheme.surfaceContainer,
-        elevation: 4,
-        child: SafeArea(
-          top: false,
-          child: SizedBox(
-            height: 52,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-              children: [for (final w in children) Center(child: w)],
-            ),
-          ),
-        ),
-      ),
+    return Padding(
+      padding: EdgeInsets.only(top: index == 0 ? 0 : fbs.spaceBefore * _scale, bottom: fbs.spaceAfter * _scale),
+      child: content,
     );
   }
 }

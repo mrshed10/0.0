@@ -180,6 +180,7 @@ class _OfficeImportScreenState extends State<OfficeImportScreen> {
           updated: DateTime.now(),
           setup: PageSetup(rtl: content.rtl, fontId: fontId, fontSize: content.fontSize, landscape: content.landscape),
           blocks: normalizeRunSizes(content.blocks, content.fontSize),
+          notes: Map.of(content.notes),
         );
         await repo.save(doc);
         if (!mounted) return;

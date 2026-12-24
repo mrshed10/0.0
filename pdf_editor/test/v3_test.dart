@@ -198,7 +198,10 @@ void main() {
       expect(b.where((x) => x.type == BlockType.heading2).single.plainText, 'Second heading');
       expect(b.where((x) => x.type == BlockType.bullet).map((x) => x.plainText), ['البند الأول', 'البند الثاني']);
       expect(b.where((x) => x.type == BlockType.numbered).length, 2);
-      expect(b.any((x) => x.plainText == 'الاسم  |  الكمية  |  السعر'), isTrue);
+      // Word tables stay tables (V4): cells, header row, RTL.
+      final table = b.firstWhere((x) => x.type == BlockType.table).table!;
+      expect(table.rows.first, ['الاسم', 'الكمية', 'السعر']);
+      expect(table.columns, 3);
       expect(b.where((x) => x.type == BlockType.image).length, 1);
       expect(File(b.firstWhere((x) => x.type == BlockType.image).imagePath!).existsSync(), isTrue);
       expect(b.firstWhere((x) => x.plainText == 'Centered English paragraph').align, BlockAlign.center);

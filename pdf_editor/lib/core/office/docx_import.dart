@@ -10,8 +10,17 @@ import 'ooxml.dart';
 
 /// Result of reading a Word file: blocks for the A4 document creator.
 class DocxContent {
-  DocxContent({required this.blocks, required this.rtl, required this.fontSize, required this.landscape});
+  DocxContent({
+    required this.blocks,
+    required this.rtl,
+    required this.fontSize,
+    required this.landscape,
+    this.notes = const {},
+  });
   final List<DocBlock> blocks;
+
+  /// Footnote texts referenced by runs ([RunStyle.note]).
+  final Map<String, String> notes;
   final bool rtl;
   final double fontSize;
   final bool landscape;
@@ -20,8 +29,7 @@ class DocxContent {
 /// Reads `.docx` locally into editable [DocBlock]s: headings (by style),
 /// bold / italic / underline / strike / color / size runs, alignment and
 /// right-to-left paragraphs, bullet and numbered lists, page breaks and
-/// inline images. Tables become one paragraph per row (cells separated by
-/// " | ") so no text is lost.
+/// inline images, tables, hyperlinks, superscript/subscript and footnotes.
 class DocxImporter {
   DocxImporter({required this.newId, required this.saveImage});
 
@@ -38,6 +46,11 @@ class DocxImporter {
   final _styleNum = <String, String>{};
   final _styleList = <String, bool>{};
   Map<String, String> _rels = const {};
+  Map<String, String> _links = const {};
+  final _titleStyles = <String>{};
+  // Footnotes of the file by Word id, and the ids given to those used.
+  final _footnotes = <String, String>{};
+  final _notes = <String, String>{};
   final _blocks = <DocBlock>[];
   final _sizes = <double, int>{};
 
@@ -48,6 +61,8 @@ class DocxImporter {
     _readStyles();
     _readNumbering();
     _rels = _pkg.rels('word/document.xml');
+    _links = _pkg.externalRels('word/document.xml');
+    _readFootnotes();
     final body = doc.el('body');
     if (body == null) throw const OfficeFormatException('empty document');
     await _container(body);
@@ -67,7 +82,20 @@ class DocxImporter {
       rtl: mostlyArabic(text),
       fontSize: common.clamp(9, 16).toDouble(),
       landscape: landscape,
+      notes: _notes,
     );
+  }
+
+  void _readFootnotes() {
+    final root = _pkg.xml('word/footnotes.xml');
+    if (root == null) return;
+    for (final f in root.els('footnote')) {
+      final id = f.at('id');
+      final type = f.at('type');
+      if (id == null || (type != null && type != 'normal')) continue;
+      final text = [for (final pp in f.all('p')) _plain(pp)].join(' ').trim();
+      if (text.isNotEmpty) _footnotes[id] = text;
+    }
   }
 
   void _readStyles() {
@@ -84,6 +112,7 @@ class DocxImporter {
         _ => 0,
       };
       if (level > 0) _headingLevel[id] = level;
+      if (name == 'title') _titleStyles.add(id);
       final num = s.el('pPr')?.el('numPr')?.val('numId');
       if (num != null) _styleNum[id] = num;
       if (name.startsWith('list bullet')) _styleList[id] = false;
@@ -124,24 +153,36 @@ class DocxImporter {
   }
 
   Future<void> _table(XmlElement tbl) async {
-    var first = true;
-    for (final tr in tbl.els('tr')) {
+    final rows = <List<String>>[];
+    var header = false;
+    for (final (i, tr) in tbl.els('tr').indexed) {
       final cells = <String>[];
       for (final tc in tr.els('tc')) {
-        final text = [for (final pp in tc.all('p')) _plain(pp)].where((t) => t.trim().isNotEmpty).join(' ');
+        final text = [for (final pp in tc.all('p')) _plain(pp)].where((t) => t.trim().isNotEmpty).join('\n');
         cells.add(text.trim());
+        // Merged cells across columns keep their place.
+        final span = int.tryParse(tc.el('tcPr')?.val('gridSpan') ?? '') ?? 1;
+        for (var k = 1; k < span; k++) {
+          cells.add('');
+        }
       }
-      if (cells.every((c) => c.isEmpty)) continue;
-      final line = cells.join('  |  ');
-      _blocks.add(
-        DocBlock(
-          id: newId(),
-          dir: mostlyArabic(line) ? TextDir.rtl : TextDir.auto,
-          runs: [TextRun(line, RunStyle(bold: first))],
-        ),
-      );
-      first = false;
+      if (i == 0) {
+        final bold = tr.all('r').isNotEmpty && tr.all('r').every((r) => r.el('rPr')?.flag('b') ?? false);
+        header = tr.el('trPr')?.el('tblHeader') != null || bold;
+      }
+      rows.add(cells);
     }
+    if (rows.every((r) => r.every((c) => c.isEmpty))) return;
+    final text = rows.expand((r) => r).join(' ');
+    final bidi = tbl.el('tblPr')?.el('bidiVisual') != null;
+    _blocks.add(
+      DocBlock(
+        id: newId(),
+        type: BlockType.table,
+        dir: bidi || mostlyArabic(text) ? TextDir.rtl : TextDir.auto,
+        table: TableData(rows: rows, header: header)..normalize(),
+      ),
+    );
   }
 
   String _plain(XmlElement p) => [for (final t in p.all('t')) t.innerText].join();
@@ -156,12 +197,14 @@ class DocxImporter {
     final bidi = ppr?.flag('bidi') ?? false;
     final jc = ppr?.val('jc');
 
-    var type = switch (level) {
-      1 => BlockType.heading1,
-      2 => BlockType.heading2,
-      3 => BlockType.heading3,
-      _ => BlockType.paragraph,
-    };
+    var type = styleId != null && _titleStyles.contains(styleId)
+        ? BlockType.title
+        : switch (level) {
+            1 => BlockType.heading1,
+            2 => BlockType.heading2,
+            3 => BlockType.heading3,
+            _ => BlockType.paragraph,
+          };
     if (type == BlockType.paragraph && numId != null && numId != '0') {
       type = (_listNumbered[numId] ?? _styleList[styleId] ?? false) ? BlockType.numbered : BlockType.bullet;
     } else if (type == BlockType.paragraph && styleId != null && _styleList.containsKey(styleId)) {
@@ -184,17 +227,25 @@ class DocxImporter {
       _blocks.add(DocBlock(id: newId(), type: BlockType.pageBreak));
     }
 
-    Future<void> walk(XmlElement node) async {
+    Future<void> walk(XmlElement node, {String? link}) async {
       for (final e in node.childElements) {
         switch (e.localName) {
           case 'r':
-            final style = _runStyle(e.el('rPr'));
+            var style = _runStyle(e.el('rPr'));
+            if (link != null) style = style.copyWith(link: link);
             for (final c in e.childElements) {
               switch (c.localName) {
                 case 't':
                   _addRun(runs, c.innerText, style);
                 case 'tab':
                   _addRun(runs, '    ', style);
+                case 'footnoteReference':
+                  final text = _footnotes[c.at('id') ?? ''];
+                  if (text != null) {
+                    final id = newId();
+                    _notes[id] = text;
+                    _addRun(runs, '${_notes.length}', style.copyWith(note: id, script: TextScript.sup));
+                  }
                 case 'br':
                   if (c.at('type') == 'page') {
                     pageBreakAfter = true;
@@ -212,8 +263,11 @@ class DocxImporter {
                   }
               }
             }
-          case 'hyperlink' || 'smartTag' || 'ins' || 'fldSimple':
-            await walk(e);
+          case 'hyperlink':
+            final target = _links[e.at('id') ?? ''];
+            await walk(e, link: target ?? link);
+          case 'smartTag' || 'ins' || 'fldSimple':
+            await walk(e, link: link);
           case 'sdt':
             final content = e.el('sdtContent');
             if (content != null) await walk(content);
@@ -260,6 +314,11 @@ class DocxImporter {
       strike: rpr.flag('strike') || rpr.flag('dstrike'),
       color: color == null || color == 0xFF000000 ? null : Color(color),
       size: size,
+      script: switch (rpr.val('vertAlign')) {
+        'superscript' => TextScript.sup,
+        'subscript' => TextScript.sub,
+        _ => TextScript.normal,
+      },
     );
   }
 }
@@ -279,6 +338,9 @@ List<DocBlock> normalizeRunSizes(List<DocBlock> blocks, double body) => [
                     underline: r.style.underline,
                     strike: r.style.strike,
                     color: r.style.color,
+                    script: r.style.script,
+                    link: r.style.link,
+                    note: r.style.note,
                   ),
                 )
               : r,

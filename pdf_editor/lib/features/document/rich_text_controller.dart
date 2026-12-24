@@ -72,7 +72,7 @@ class RichTextController extends TextEditingController {
       suf++;
     }
     final inserted = n.length - pre - suf;
-    final insertStyle = typingStyle ?? _styleBefore(pre);
+    final insertStyle = typingStyle ?? _styleBefore(pre).forTyping;
     _styles = [..._styles.sublist(0, pre), ...List.filled(inserted, insertStyle), ..._styles.sublist(o.length - suf)];
 
     var v = newValue;
@@ -139,6 +139,93 @@ class RichTextController extends TextEditingController {
       selection: TextSelection.collapsed(offset: (caret ?? t.length).clamp(1, t.length)),
     );
     _suppress = false;
+  }
+
+  /// Replaces characters [start, end) (sentinel-inclusive offsets) with
+  /// [runs]; the caret goes after them. A newline in the runs splits the
+  /// block through [onNewline].
+  void replaceRange(int start, int end, List<TextRun> runs, {bool select = false}) {
+    final t = text;
+    start = start.clamp(1, t.length);
+    end = end.clamp(start, t.length);
+    final ins = runs.map((r) => r.text).join();
+    _styles = [
+      ..._styles.sublist(0, start),
+      for (final r in runs) ...List.filled(r.text.length, r.style),
+      ..._styles.sublist(end),
+    ];
+    _suppress = true;
+    super.value = TextEditingValue(
+      text: t.substring(0, start) + ins + t.substring(end),
+      selection: select
+          ? TextSelection(baseOffset: start, extentOffset: start + ins.length)
+          : TextSelection.collapsed(offset: start + ins.length),
+    );
+    _suppress = false;
+    final nl = text.indexOf('\n');
+    if (nl != -1 && onNewline != null) {
+      final cb = onNewline!;
+      Future.microtask(() => cb(nl));
+    }
+  }
+
+  /// Puts [runs] in place of the selection (or at the caret).
+  void insertRuns(List<TextRun> runs) {
+    final s = selection;
+    final at = s.isValid ? s.start : text.length;
+    final end = s.isValid ? s.end : text.length;
+    replaceRange(at, end, runs);
+  }
+
+  /// Selected text and its runs (empty when collapsed).
+  String get selectedText {
+    final r = _range;
+    return r == null ? '' : text.substring(r.$1, r.$2);
+  }
+
+  List<TextRun> get selectedRuns {
+    final r = _range;
+    return r == null ? const [] : runsIn(r.$1, r.$2);
+  }
+
+  /// Style of character [i] (sentinel-inclusive).
+  RunStyle styleAt(int i) => i >= 0 && i < _styles.length ? _styles[i] : RunStyle.plain;
+
+  /// The selection, or the word around the caret (sentinel-inclusive).
+  (int, int) selectionOrWord() {
+    final r = _range;
+    if (r != null) return r;
+    final t = text;
+    var at = selection.isValid ? selection.start : t.length;
+    at = at.clamp(1, t.length);
+    bool word(int i) => i >= 1 && i < t.length && RegExp(r'[\p{L}\p{M}\p{N}_]', unicode: true).hasMatch(t[i]);
+    var a = at, b = at;
+    while (a > 1 && word(a - 1)) {
+      a--;
+    }
+    while (b < t.length && word(b)) {
+      b++;
+    }
+    return (a, b);
+  }
+
+  /// Applies [change] to characters [start, end) (sentinel-inclusive).
+  void applyRange(int start, int end, RunStyle Function(RunStyle) change) {
+    for (var i = start.clamp(1, _styles.length); i < end && i < _styles.length; i++) {
+      _styles[i] = change(_styles[i]);
+    }
+    notifyListeners();
+  }
+
+  // Find: matches in plain-text offsets (no sentinel); [currentHit] is
+  // drawn stronger.
+  List<(int, int)> searchHits = const [];
+  int currentHit = -1;
+
+  void setHits(List<(int, int)> hits, int current) {
+    searchHits = hits;
+    currentHit = current;
+    notifyListeners();
   }
 
   // ----------------------------------------------------------------- runs
@@ -210,6 +297,17 @@ class RichTextController extends TextEditingController {
 
   // ---------------------------------------------------------------- render
 
+  /// 0 = no match, 1 = a match, 2 = the current match.
+  int _hitAt(int i) {
+    if (searchHits.isEmpty) return 0;
+    final p = i - 1;
+    for (var k = 0; k < searchHits.length; k++) {
+      final h = searchHits[k];
+      if (p >= h.$1 && p < h.$2) return k == currentHit ? 2 : 1;
+    }
+    return 0;
+  }
+
   @override
   TextSpan buildTextSpan({required BuildContext context, TextStyle? style, required bool withComposing}) {
     final t = text;
@@ -222,10 +320,15 @@ class RichTextController extends TextEditingController {
       var j = i + 1;
       while (j < t.length &&
           (j < _styles.length ? _styles[j] : RunStyle.plain) == st &&
+          _hitAt(j) == _hitAt(i) &&
           (composing.isValid && j >= composing.start && j < composing.end) == comp) {
         j++;
       }
       var ts = styleOf(st);
+      final hit = _hitAt(i);
+      if (hit != 0) {
+        ts = ts.copyWith(backgroundColor: hit == 2 ? const Color(0xFFFF9800) : const Color(0x66FFEB3B));
+      }
       if (comp) {
         final deco = ts.decoration;
         ts = ts.copyWith(

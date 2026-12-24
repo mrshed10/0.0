@@ -17,6 +17,7 @@ Future<void> showPageSetupSheet(
   PageSetup s, {
   required VoidCallback onChanged,
   EyedropperSource? eyedropper,
+  int initialTab = 0,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -26,7 +27,7 @@ Future<void> showPageSetupSheet(
     constraints: const BoxConstraints(maxWidth: 640),
     builder: (ctx) => SizedBox(
       height: MediaQuery.sizeOf(ctx).height * 0.82,
-      child: PageSetupPanel(setup: s, onChanged: onChanged, eyedropper: eyedropper),
+      child: PageSetupPanel(setup: s, onChanged: onChanged, eyedropper: eyedropper, initialTab: initialTab),
     ),
   );
 }
@@ -58,10 +59,13 @@ class CustomPageMemory {
 }
 
 class PageSetupPanel extends StatefulWidget {
-  const PageSetupPanel({super.key, required this.setup, required this.onChanged, this.eyedropper});
+  const PageSetupPanel({super.key, required this.setup, required this.onChanged, this.eyedropper, this.initialTab = 0});
   final PageSetup setup;
   final VoidCallback onChanged;
   final EyedropperSource? eyedropper;
+
+  /// 0 paper, 1 margins, 2 text, 3 design, 4 header & footer.
+  final int initialTab;
 
   @override
   State<PageSetupPanel> createState() => _PageSetupPanelState();
@@ -573,6 +577,7 @@ class _PageSetupPanelState extends State<PageSetupPanel> {
     final theme = Theme.of(context);
     return DefaultTabController(
       length: 5,
+      initialIndex: widget.initialTab.clamp(0, 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

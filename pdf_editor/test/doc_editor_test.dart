@@ -128,4 +128,58 @@ void main() {
     expect(find.text('+ رقم الصفحة'), findsNWidgets(2));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('word mode ribbon: tabs, table, find bar and read mode', (tester) async {
+    final doc = repo.create(title: 'وورد', rtl: true, fontId: FontManager.defaultFontId);
+    await pumpEditor(tester, doc.id);
+    for (final t in ['ملف', 'الشريط الرئيسي', 'إدراج', 'تصميم', 'تخطيط', 'مراجع', 'عرض']) {
+      await tester.dragUntilVisible(find.text(t), find.byKey(const ValueKey('ribbon-tabs')), const Offset(-80, 0));
+      expect(find.text(t), findsOneWidget);
+    }
+    // Type in the first paragraph.
+    await tester.enterText(find.byType(TextField).at(1), '\u200Bمرحبا بالعالم');
+    await tester.pump();
+
+    // Insert a 2×2 table.
+    Future<void> openTab(String label) async {
+      await tester.ensureVisible(find.text(label));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+    }
+
+    await openTab('إدراج');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('tool-table')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'إدراج'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.pump(const Duration(seconds: 1));
+    final saved = repo.byId(doc.id)!;
+    final table = saved.blocks.firstWhere((b) => b.type == BlockType.table);
+    expect(table.table!.rows.length, greaterThanOrEqualTo(2));
+    expect(find.byType(Table), findsOneWidget);
+
+    // Find bar from the app bar.
+    await tester.tap(find.byIcon(Icons.manage_search));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('find-field')), 'بالعالم');
+    await tester.pumpAndSettle();
+    expect(find.text('١ من ١'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.close).first);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('find-field')), findsNothing);
+
+    // View → read mode hides the editing tabs.
+    await openTab('عرض');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('view-read')));
+    await tester.pumpAndSettle();
+    expect(find.text('إدراج'), findsNothing);
+    expect(find.text('عرض'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('view-grid')));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
 }

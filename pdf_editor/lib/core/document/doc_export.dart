@@ -1,5 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
+import 'dart:ui' show Color;
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
@@ -11,6 +13,8 @@ import '../office/office_text.dart';
 import '../office/ooxml.dart' show mostlyArabic;
 import 'doc_model.dart';
 import 'doc_render_service.dart';
+import 'doc_text_tools.dart';
+import 'page_decor.dart';
 
 /// Formats the document creator can save to besides PDF.
 enum DocExportFormat {
@@ -59,19 +63,43 @@ class DocExport {
 
   static String txt(RichDoc doc) {
     final prefixes = DocRenderService.prefixes(doc);
+    final marks = DocRenderService.noteMarks(doc);
     final b = StringBuffer();
+    String text(DocBlock block) => [
+      for (final r in block.runs)
+        if (r.style.note == null) r.text else if (marks[r.style.note] != null) '[${marks[r.style.note]}]',
+    ].join();
     for (final (i, block) in doc.blocks.indexed) {
       switch (block.type) {
         case BlockType.pageBreak:
           b.writeln();
         case BlockType.divider:
           b.writeln('────────────');
-        case BlockType.image:
+        case BlockType.image || BlockType.shape:
           break;
+        case BlockType.table:
+          for (final row in block.table?.rows ?? const <List<String>>[]) {
+            b.writeln(row.map((c) => c.replaceAll('\n', ' ')).join('\t'));
+          }
+          b.writeln();
+        case BlockType.toc:
+          if (block.plainText.trim().isNotEmpty) b.writeln(block.plainText.trim());
+          for (final e in DocText.toc(doc)) {
+            b.writeln('${'  ' * (e.level - 1)}${e.text}');
+          }
+          b.writeln();
         default:
           final prefix = prefixes[i];
-          b.writeln('${prefix == null ? '' : '$prefix '}${block.plainText}');
+          b.writeln('${prefix == null ? '' : '$prefix '}${text(block)}');
           if (block.type.isHeading) b.writeln();
+      }
+    }
+    if (marks.isNotEmpty) {
+      b
+        ..writeln()
+        ..writeln('──────');
+      for (final e in marks.entries) {
+        b.writeln('[${e.value}] ${doc.notes[e.key] ?? ''}');
       }
     }
     return '${b.toString().trimRight()}\n';
@@ -91,7 +119,11 @@ class DocExport {
         'line-height:${s.lineHeight};max-width:800px;margin:2em auto;padding:0 1em}'
         'blockquote{border-inline-start:3px solid #B0BEC5;margin:0;padding-inline-start:1em;color:#455A64}'
         'img{max-width:100%}.pb{page-break-after:always;border:0;border-top:1px dashed #ccc}'
-        '.clear{clear:both}</style>',
+        '.clear{clear:both}table{border-collapse:collapse;width:100%;margin:.5em 0}td,th{padding:4px 6px;vertical-align:top}'
+        'h1.title{font-size:2.2em}.toc{margin:1em 0}.toc a{text-decoration:none;color:inherit}.toc .l2{padding-inline-start:1.5em}'
+        '.toc .l3{padding-inline-start:3em}.notes{font-size:.85em;border-top:1px solid #9E9E9E;margin-top:2em;padding-top:.5em}'
+        '.box{padding:6px;margin:.5em 0}${s.headingColor == null ? '' : 'h1,h2,h3{color:#${_hex(s.headingColor!.toARGB32())}}'}'
+        '${s.pageColor == null ? '' : 'body{background:#${_hex(s.pageColor!.toARGB32())}}'}</style>',
       )
       ..writeln('</head><body>');
     String? openList;
@@ -100,16 +132,27 @@ class DocExport {
       openList = null;
     }
 
+    final marks = DocRenderService.noteMarks(doc);
+    final hasToc = doc.blocks.any((b) => b.type == BlockType.toc);
     for (final block in doc.blocks) {
       final rtl = _rtl(block, doc);
       final dir = 'dir="${rtl ? 'rtl' : 'ltr'}"';
+      final blockCss = [
+        if (block.shade != null && block.type != BlockType.textBox) 'background:#${_hex(block.shade!.toARGB32())}',
+        if (block.boxBorder != null && block.type != BlockType.textBox)
+          'border:1px solid #${_hex(block.boxBorder!.toARGB32())};padding:4px',
+        if (block.lineHeight != null) 'line-height:${block.lineHeight}',
+        if (block.spaceBefore != null) 'margin-top:${block.spaceBefore}pt',
+        if (block.spaceAfter != null) 'margin-bottom:${block.spaceAfter}pt',
+      ];
       final align = switch (block.align) {
         BlockAlign.center => 'center',
         BlockAlign.end => 'end',
         BlockAlign.justify => 'justify',
         BlockAlign.start => 'start',
       };
-      final style = block.align == BlockAlign.start ? '' : ' style="text-align:$align"';
+      final css = [if (block.align != BlockAlign.start) 'text-align:$align', ...blockCss];
+      final style = css.isEmpty ? '' : ' style="${css.join(';')}"';
       final listTag = switch (block.type) {
         BlockType.bullet => 'ul',
         BlockType.numbered => 'ol',
@@ -123,6 +166,54 @@ class DocExport {
           b.writeln('<hr class="pb">');
         case BlockType.divider:
           b.writeln('<hr>');
+        case BlockType.table:
+          final t = block.table;
+          if (t == null) continue;
+          final bc = '#${_hex(t.borderColor.toARGB32())}';
+          b.writeln('<table $dir>');
+          for (final (ri, row) in t.rows.indexed) {
+            final head = t.header && ri == 0;
+            final tag = head ? 'th' : 'td';
+            final bg = head ? 'background:#${_hex(t.headerShade.toARGB32())};' : '';
+            b.writeln(
+              '<tr>${[for (final c in row) '<$tag style="${bg}border:1px solid $bc;text-align:start" dir="auto">${_esc(c).replaceAll('\n', '<br>')}</$tag>'].join()}</tr>',
+            );
+          }
+          b.writeln('</table>');
+        case BlockType.shape:
+          final sh = block.shape ?? ShapeData();
+          final w = (s.contentWidth * block.imageWidth.clamp(0.05, 1.0)).round();
+          final h = sh.isLine ? 12 : sh.height.round();
+          final fill = sh.fill == null || sh.isLine ? 'none' : '#${_hex(sh.fill!.toARGB32())}';
+          final st = 'fill="$fill" stroke="#${_hex(sh.stroke.toARGB32())}" stroke-width="${sh.strokeWidth}"';
+          String pts(List<(double, double)> p) =>
+              [for (final (x, y) in p) '${(x * w).toStringAsFixed(1)},${(y * h).toStringAsFixed(1)}'].join(' ');
+          final shape = switch (sh.kind) {
+            DocShapeKind.rectangle => '<rect x="1" y="1" width="${w - 2}" height="${h - 2}" $st/>',
+            DocShapeKind.rounded =>
+              '<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="${(math.min(w, h) * 0.18).round()}" $st/>',
+            DocShapeKind.ellipse => '<ellipse cx="${w / 2}" cy="${h / 2}" rx="${w / 2 - 1}" ry="${h / 2 - 1}" $st/>',
+            DocShapeKind.triangle => '<polygon points="${pts([(0.5, 0), (1, 1), (0, 1)])}" $st/>',
+            DocShapeKind.diamond => '<polygon points="${pts([(0.5, 0), (1, 0.5), (0.5, 1), (0, 0.5)])}" $st/>',
+            DocShapeKind.star =>
+              '<polygon points="${pts([for (var k = 0; k < 10; k++) (0.5 + 0.5 * (k.isEven ? 1 : 0.42) * math.cos((-90 + k * 36) * math.pi / 180), 0.5 + 0.5 * (k.isEven ? 1 : 0.42) * math.sin((-90 + k * 36) * math.pi / 180))])}" $st/>',
+            DocShapeKind.line || DocShapeKind.arrow => '<line x1="0" y1="${h / 2}" x2="$w" y2="${h / 2}" $st/>',
+          };
+          final margin = switch (block.align) {
+            BlockAlign.center => 'auto',
+            BlockAlign.end => rtl ? '0 auto 0 0' : '0 0 0 auto',
+            _ => rtl ? '0 0 0 auto' : '0 auto 0 0',
+          };
+          b.writeln(
+            '<svg width="$w" height="$h" viewBox="0 0 $w $h" style="display:block;margin:$margin;max-width:100%">$shape</svg>',
+          );
+        case BlockType.toc:
+          b.writeln('<nav class="toc" $dir>');
+          if (block.plainText.trim().isNotEmpty) b.writeln('<h2>${_esc(block.plainText.trim())}</h2>');
+          for (final e in DocText.toc(doc)) {
+            b.writeln('<div class="l${e.level}"><a href="#h-${e.blockId}">${_esc(e.text)}</a></div>');
+          }
+          b.writeln('</nav>');
         case BlockType.image:
           final path = block.imagePath;
           if (path == null || !File(path).existsSync()) continue;
@@ -146,7 +237,22 @@ class DocExport {
           };
           b.writeln('<img src="data:$mime;base64,${base64Encode(bytes)}" style="$css" alt="">');
         default:
-          final inner = _htmlRuns(block);
+          final inner = _htmlRuns(block, marks);
+          if (block.type == BlockType.textBox) {
+            final w = '${(block.imageWidth * 100).round()}%';
+            final pos = switch (block.wrap) {
+              ImageWrap.textRight => 'float:left;margin:0 1em .5em 0;',
+              ImageWrap.textLeft => 'float:right;margin:0 0 .5em 1em;',
+              ImageWrap.none => block.align == BlockAlign.center ? 'margin:.5em auto;' : '',
+            };
+            final boxCss = [
+              'width:$w',
+              if (block.shade != null) 'background:#${_hex(block.shade!.toARGB32())}',
+              if (block.boxBorder != null) 'border:1px solid #${_hex(block.boxBorder!.toARGB32())}',
+            ].join(';');
+            b.writeln('<div class="box" $dir style="$pos$boxCss"><p$style>${inner.isEmpty ? '<br>' : inner}</p></div>');
+            continue;
+          }
           if (listTag != null) {
             if (openList == null) {
               b.writeln('<$listTag $dir>');
@@ -156,24 +262,39 @@ class DocExport {
             continue;
           }
           final tag = switch (block.type) {
+            BlockType.title => 'h1',
             BlockType.heading1 => 'h1',
             BlockType.heading2 => 'h2',
             BlockType.heading3 => 'h3',
             BlockType.quote => 'blockquote',
             _ => 'p',
           };
-          b.writeln('<$tag $dir$style>${inner.isEmpty ? '<br>' : inner}</$tag>');
+          final id = hasToc && block.type.outlineLevel > 0 ? ' id="h-${block.id}"' : '';
+          final cls = block.type == BlockType.title ? ' class="title"' : '';
+          b.writeln('<$tag$id$cls $dir$style>${inner.isEmpty ? '<br>' : inner}</$tag>');
       }
     }
     closeList();
+    if (marks.isNotEmpty) {
+      b.writeln('<section class="notes">');
+      for (final e in marks.entries) {
+        b.writeln('<p id="fn-${e.key}" dir="auto"><sup>${e.value}</sup> ${_esc(doc.notes[e.key] ?? '')}</p>');
+      }
+      b.writeln('</section>');
+    }
     b.writeln('</body></html>');
     return b.toString();
   }
 
-  static String _htmlRuns(DocBlock block) {
+  static String _htmlRuns(DocBlock block, [Map<String, String> marks = const {}]) {
     final b = StringBuffer();
     for (final r in block.runs) {
       if (r.text.isEmpty) continue;
+      if (r.style.note != null) {
+        final m = marks[r.style.note];
+        if (m != null) b.write('<sup><a href="#fn-${r.style.note}">$m</a></sup>');
+        continue;
+      }
       var t = _esc(r.text).replaceAll('\n', '<br>');
       final st = r.style;
       final css = [
@@ -185,7 +306,10 @@ class DocExport {
       if (st.italic) t = '<i>$t</i>';
       if (st.underline) t = '<u>$t</u>';
       if (st.strike) t = '<s>$t</s>';
+      if (st.script == TextScript.sup) t = '<sup>$t</sup>';
+      if (st.script == TextScript.sub) t = '<sub>$t</sub>';
       if (css.isNotEmpty) t = '<span style="${css.join(';')}">$t</span>';
+      if (st.link != null) t = '<a href="${_esc(DocRenderService.normalizeLink(st.link!))}">$t</a>';
       b.write(t);
     }
     return b.toString();
@@ -208,6 +332,14 @@ class DocExport {
     var numInstances = 0;
     final numInstanceFormat = <int>[]; // 1 = bullet, 2 = decimal
 
+    final marks = DocRenderService.noteMarks(doc);
+    final noteIds = {for (final (i, id) in marks.keys.indexed) id: i + 1};
+    final links = <String, String>{};
+    String linkId(String url) {
+      final target = DocRenderService.normalizeLink(url);
+      return links.putIfAbsent(target, () => 'rIdLink${links.length + 1}');
+    }
+
     String pPr(DocBlock block, {String? style, String extra = ''}) {
       final rtl = _rtl(block, doc);
       final jc = switch (block.align) {
@@ -216,8 +348,22 @@ class DocExport {
         BlockAlign.end => 'end',
         BlockAlign.start => 'start',
       };
+      final spacing = [
+        if (block.spaceBefore != null) 'w:before="${(block.spaceBefore! * 20).round()}"',
+        if (block.spaceAfter != null) 'w:after="${(block.spaceAfter! * 20).round()}"',
+        if (block.lineHeight != null) 'w:line="${(block.lineHeight! * 240).round()}" w:lineRule="auto"',
+      ];
+      final border = block.boxBorder == null || block.type == BlockType.textBox
+          ? ''
+          : '<w:pBdr>${[
+              for (final side in ['top', 'left', 'bottom', 'right']) '<w:$side w:val="single" w:sz="6" w:space="4" w:color="${_hex(block.boxBorder!.toARGB32())}"/>',
+            ].join()}</w:pBdr>';
+      final shade = block.shade == null || block.type == BlockType.textBox
+          ? ''
+          : '<w:shd w:val="clear" w:color="auto" w:fill="${_hex(block.shade!.toARGB32())}"/>';
       // With <w:bidi/>, start/end follow the paragraph direction.
-      return '<w:pPr>${style == null ? '' : '<w:pStyle w:val="$style"/>'}$extra${rtl ? '<w:bidi/>' : ''}'
+      return '<w:pPr>${style == null ? '' : '<w:pStyle w:val="$style"/>'}$extra$border$shade${rtl ? '<w:bidi/>' : ''}'
+          '${spacing.isEmpty ? '' : '<w:spacing ${spacing.join(' ')}/>'}'
           '<w:jc w:val="${jc == 'start' ? (rtl ? 'right' : 'left') : (jc == 'end' ? (rtl ? 'left' : 'right') : jc)}"/>'
           '</w:pPr>';
     }
@@ -225,9 +371,33 @@ class DocExport {
     String runs(DocBlock block) {
       final rtl = _rtl(block, doc);
       final out = StringBuffer();
+      String? openLink;
+      void closeLink() {
+        if (openLink != null) out.write('</w:hyperlink>');
+        openLink = null;
+      }
+
       for (final r in block.runs) {
         if (r.text.isEmpty) continue;
         final st = r.style;
+        if (st.note != null) {
+          closeLink();
+          final n = noteIds[st.note];
+          if (n == null) continue;
+          out.write(
+            '<w:r><w:rPr><w:rStyle w:val="FootnoteReference"/><w:vertAlign w:val="superscript"/></w:rPr>'
+            '<w:footnoteReference w:id="$n"/></w:r>',
+          );
+          continue;
+        }
+        final link = st.link == null ? null : linkId(st.link!);
+        if (link != openLink) {
+          closeLink();
+          if (link != null) {
+            out.write('<w:hyperlink r:id="$link" w:history="1">');
+            openLink = link;
+          }
+        }
         final rPr = StringBuffer()
           ..write(st.bold ? '<w:b/><w:bCs/>' : '')
           ..write(st.italic ? '<w:i/><w:iCs/>' : '')
@@ -238,7 +408,18 @@ class DocExport {
                 ? '<w:sz w:val="${(st.size! * 2).round()}"/><w:szCs w:val="${(st.size! * 2).round()}"/>'
                 : '',
           )
-          ..write(st.underline ? '<w:u w:val="single"/>' : '')
+          ..write(st.underline || link != null ? '<w:u w:val="single"/>' : '')
+          ..write(link != null && st.color == null ? '<w:color w:val="1565C0"/>' : '')
+          ..write(
+            st.highlight != null
+                ? '<w:shd w:val="clear" w:color="auto" w:fill="${_hex(st.highlight!.toARGB32())}"/>'
+                : '',
+          )
+          ..write(switch (st.script) {
+            TextScript.sup => '<w:vertAlign w:val="superscript"/>',
+            TextScript.sub => '<w:vertAlign w:val="subscript"/>',
+            TextScript.normal => '',
+          })
           ..write(rtl ? '<w:rtl/>' : '');
         out.write('<w:r>${rPr.isEmpty ? '' : '<w:rPr>$rPr</w:rPr>'}');
         for (final (i, line) in r.text.split('\n').indexed) {
@@ -247,7 +428,51 @@ class DocExport {
         }
         out.write('</w:r>');
       }
+      closeLink();
       return out.toString();
+    }
+
+    String tableXml(
+      List<List<String>> rows, {
+      required bool rtl,
+      bool header = false,
+      Color? border,
+      Color? headShade,
+    }) {
+      final cols = rows.fold(1, (m, r) => math.max(m, r.length));
+      final w = (s.contentWidth * 20).round();
+      final colW = w ~/ cols;
+      final bc = _hex((border ?? const Color(0xFF90A4AE)).toARGB32());
+      final b = StringBuffer(
+        '<w:tbl><w:tblPr><w:tblW w:w="$w" w:type="dxa"/>${rtl ? '<w:bidiVisual/>' : ''}<w:tblBorders>'
+        '${[
+          for (final side in ['top', 'left', 'bottom', 'right', 'insideH', 'insideV']) '<w:$side w:val="single" w:sz="4" w:space="0" w:color="$bc"/>',
+        ].join()}'
+        '</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr>'
+        '<w:tblGrid>${'<w:gridCol w:w="$colW"/>' * cols}</w:tblGrid>',
+      );
+      for (final (ri, row) in rows.indexed) {
+        final head = header && ri == 0;
+        b.write('<w:tr>${head ? '<w:trPr><w:tblHeader/></w:trPr>' : ''}');
+        for (var ci = 0; ci < cols; ci++) {
+          final t = ci < row.length ? row[ci] : '';
+          final cellRtl = mostlyArabic(t) || (t.trim().isEmpty && rtl);
+          b.write(
+            '<w:tc><w:tcPr><w:tcW w:w="$colW" w:type="dxa"/>'
+            '${head && headShade != null ? '<w:shd w:val="clear" w:color="auto" w:fill="${_hex(headShade.toARGB32())}"/>' : ''}</w:tcPr>',
+          );
+          for (final line in t.split('\n')) {
+            b.write(
+              '<w:p><w:pPr>${cellRtl ? '<w:bidi/>' : ''}<w:spacing w:after="0"/><w:jc w:val="${cellRtl ? 'right' : 'left'}"/></w:pPr>'
+              '<w:r><w:rPr>${head ? '<w:b/><w:bCs/>' : ''}${cellRtl ? '<w:rtl/>' : ''}</w:rPr><w:t xml:space="preserve">${_esc(line)}</w:t></w:r></w:p>',
+            );
+          }
+          b.write('</w:tc>');
+        }
+        b.write('</w:tr>');
+      }
+      b.write('</w:tbl><w:p><w:pPr><w:spacing w:after="0"/></w:pPr></w:p>');
+      return b.toString();
     }
 
     for (final block in doc.blocks) {
@@ -302,6 +527,94 @@ class DocExport {
               '<wp:docPr id="$id" name="Picture $id"/>$graphic</wp:anchor></w:drawing></w:r></w:p>',
             );
           }
+        case BlockType.table:
+          final t = block.table;
+          if (t == null) continue;
+          body.write(
+            tableXml(t.rows, rtl: _rtl(block, doc), header: t.header, border: t.borderColor, headShade: t.headerShade),
+          );
+        case BlockType.textBox:
+          // A one-cell framed table: Word keeps it with the text flow.
+          final rtl = _rtl(block, doc);
+          final w = (s.contentWidth * block.imageWidth.clamp(0.15, 1.0) * 20).round();
+          final bc = block.boxBorder == null ? 'nil' : 'single';
+          final color = _hex((block.boxBorder ?? const Color(0xFF000000)).toARGB32());
+          final jc = switch (block.wrap) {
+            ImageWrap.textRight => 'left',
+            ImageWrap.textLeft => 'right',
+            ImageWrap.none => switch (block.align) {
+              BlockAlign.center => 'center',
+              BlockAlign.end => rtl ? 'left' : 'right',
+              _ => rtl ? 'right' : 'left',
+            },
+          };
+          body.write(
+            '<w:tbl><w:tblPr><w:tblW w:w="$w" w:type="dxa"/><w:jc w:val="$jc"/>${rtl ? '<w:bidiVisual/>' : ''}<w:tblBorders>'
+            '${[
+              for (final side in ['top', 'left', 'bottom', 'right']) '<w:$side w:val="$bc" w:sz="6" w:space="0" w:color="$color"/>',
+            ].join()}'
+            '</w:tblBorders><w:tblCellMar><w:top w:w="100" w:type="dxa"/><w:left w:w="120" w:type="dxa"/>'
+            '<w:bottom w:w="100" w:type="dxa"/><w:right w:w="120" w:type="dxa"/></w:tblCellMar></w:tblPr>'
+            '<w:tblGrid><w:gridCol w:w="$w"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w="$w" w:type="dxa"/>'
+            '${block.shade == null ? '' : '<w:shd w:val="clear" w:color="auto" w:fill="${_hex(block.shade!.toARGB32())}"/>'}</w:tcPr>'
+            '<w:p>${pPr(block)}${runs(block)}</w:p></w:tc></w:tr></w:tbl><w:p><w:pPr><w:spacing w:after="0"/></w:pPr></w:p>',
+          );
+        case BlockType.shape:
+          final sh = block.shape ?? ShapeData();
+          final rtl = _rtl(block, doc);
+          final wPt = s.contentWidth * block.imageWidth.clamp(0.05, 1.0);
+          final hPt = sh.isLine ? 1.0 : sh.height;
+          final fill = sh.fill == null || sh.isLine ? 'filled="f"' : 'fillcolor="#${_hex(sh.fill!.toARGB32())}"';
+          final stroke = 'strokecolor="#${_hex(sh.stroke.toARGB32())}" strokeweight="${sh.strokeWidth}pt"';
+          final style = 'width:${wPt.toStringAsFixed(1)}pt;height:${hPt.toStringAsFixed(1)}pt';
+          String poly(List<(double, double)> pts) =>
+              '<v:polyline points="${[
+                for (final (x, y) in [...pts, pts.first]) '${(x * wPt).toStringAsFixed(1)}pt,${(y * hPt).toStringAsFixed(1)}pt',
+              ].join(' ')}" '
+              'style="$style" $fill $stroke/>';
+          final shape = switch (sh.kind) {
+            DocShapeKind.rectangle => '<v:rect style="$style" $fill $stroke/>',
+            DocShapeKind.rounded => '<v:roundrect arcsize="18%" style="$style" $fill $stroke/>',
+            DocShapeKind.ellipse => '<v:oval style="$style" $fill $stroke/>',
+            DocShapeKind.triangle => poly([(0.5, 0), (1, 1), (0, 1)]),
+            DocShapeKind.diamond => poly([(0.5, 0), (1, 0.5), (0.5, 1), (0, 0.5)]),
+            DocShapeKind.star => poly([
+              for (var k = 0; k < 10; k++)
+                (
+                  0.5 + 0.5 * (k.isEven ? 1 : 0.42) * math.cos((-90 + k * 36) * math.pi / 180),
+                  0.5 + 0.5 * (k.isEven ? 1 : 0.42) * math.sin((-90 + k * 36) * math.pi / 180),
+                ),
+            ]),
+            DocShapeKind.line || DocShapeKind.arrow =>
+              '<v:line from="${rtl ? '${wPt.toStringAsFixed(1)}pt' : '0'},0" to="${rtl ? '0' : '${wPt.toStringAsFixed(1)}pt'},0" $stroke>'
+                  '${sh.kind == DocShapeKind.arrow ? '<v:stroke endarrow="block"/>' : ''}</v:line>',
+          };
+          body.write('<w:p>${pPr(block)}<w:r><w:pict>$shape</w:pict></w:r></w:p>');
+        case BlockType.toc:
+          final rtl = _rtl(block, doc);
+          final title = block.plainText.trim();
+          if (title.isNotEmpty) {
+            body.write(
+              '<w:p><w:pPr><w:pStyle w:val="TOCHeading"/>${rtl ? '<w:bidi/>' : ''}</w:pPr>'
+              '<w:r><w:rPr>${rtl ? '<w:rtl/>' : ''}</w:rPr><w:t xml:space="preserve">${_esc(title)}</w:t></w:r></w:p>',
+            );
+          }
+          // A TOC field Word refreshes when the file opens; the entries are
+          // written already so other readers see them too.
+          final entries = DocText.toc(doc);
+          body.write(
+            '<w:p><w:pPr>${rtl ? '<w:bidi/>' : ''}</w:pPr><w:r><w:fldChar w:fldCharType="begin" w:dirty="true"/></w:r>'
+            '<w:r><w:instrText xml:space="preserve"> TOC \\o "1-3" \\h \\z \\u </w:instrText></w:r>'
+            '<w:r><w:fldChar w:fldCharType="separate"/></w:r></w:p>',
+          );
+          for (final e in entries) {
+            final eRtl = mostlyArabic(e.text) || rtl;
+            body.write(
+              '<w:p><w:pPr><w:pStyle w:val="TOC${e.level}"/>${eRtl ? '<w:bidi/>' : ''}</w:pPr>'
+              '<w:r><w:rPr>${eRtl ? '<w:rtl/>' : ''}</w:rPr><w:t xml:space="preserve">${_esc(e.text)}</w:t></w:r></w:p>',
+            );
+          }
+          body.write('<w:p><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>');
         case BlockType.bullet || BlockType.numbered:
           final bullet = block.type == BlockType.bullet;
           if (bullet) {
@@ -323,6 +636,7 @@ class DocExport {
           continue;
         default:
           final style = switch (block.type) {
+            BlockType.title => 'Title',
             BlockType.heading1 => 'Heading1',
             BlockType.heading2 => 'Heading2',
             BlockType.heading3 => 'Heading3',
@@ -336,18 +650,91 @@ class DocExport {
 
     final page = s.pageSize;
     int tw(double pt) => (pt * 20).round();
+    // Header and footer: {page} and {pages} become PAGE / NUMPAGES fields.
+    final slots = PageDecor.slots(s);
+    String band(bool top) {
+      final b = StringBuffer();
+      final size = (PageDecor.size(s) * 2).round();
+      final color = _hex(s.decorColor.toARGB32());
+      for (final slot in slots.where((x) => x.top == top)) {
+        final jc = switch (slot.side) {
+          SlotSide.left => 'left',
+          SlotSide.center => 'center',
+          SlotSide.right => 'right',
+        };
+        final rPr =
+            '<w:rPr><w:color w:val="$color"/><w:sz w:val="$size"/><w:szCs w:val="$size"/>${slot.rtl ? '<w:rtl/>' : ''}</w:rPr>';
+        b.write('<w:p><w:pPr>${slot.rtl ? '<w:bidi/>' : ''}<w:spacing w:after="0"/><w:jc w:val="$jc"/></w:pPr>');
+        for (final part in slot.text.split(RegExp(r'(?=\{pages?\})|(?<=\{pages?\})'))) {
+          if (part == '{page}' || part == '{pages}') {
+            final f = part == '{page}' ? 'PAGE' : 'NUMPAGES';
+            b.write(
+              '<w:r>$rPr<w:fldChar w:fldCharType="begin"/></w:r><w:r>$rPr<w:instrText xml:space="preserve"> $f </w:instrText></w:r>'
+              '<w:r>$rPr<w:fldChar w:fldCharType="separate"/></w:r><w:r>$rPr<w:t>1</w:t></w:r><w:r>$rPr<w:fldChar w:fldCharType="end"/></w:r>',
+            );
+          } else if (part.isNotEmpty) {
+            b.write('<w:r>$rPr<w:t xml:space="preserve">${_esc(part)}</w:t></w:r>');
+          }
+        }
+        b.write('</w:p>');
+      }
+      final tag = top ? 'hdr' : 'ftr';
+      return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:$tag xmlns:w="$_w" xmlns:r="$_r">'
+          '${b.isEmpty ? '<w:p/>' : b}</w:$tag>';
+    }
+
+    final hasHeader = slots.any((x) => x.top), hasFooter = slots.any((x) => !x.top);
+    final border = !s.hasBorder
+        ? ''
+        : () {
+            final val = switch (s.borderStyle) {
+              PageBorderStyle.double => 'double',
+              PageBorderStyle.dashed => 'dashed',
+              _ => 'single',
+            };
+            final sz = (s.borderWidth * 8).round().clamp(2, 96);
+            final space = (s.borderInsetMm * PageSetup.mm).round().clamp(0, 31);
+            final color = _hex(s.borderColor.toARGB32());
+            return '<w:pgBorders w:offsetFrom="page">${[
+              for (final side in ['top', 'left', 'bottom', 'right']) '<w:$side w:val="$val" w:sz="$sz" w:space="$space" w:color="$color"/>',
+            ].join()}</w:pgBorders>';
+          }();
     body.write(
-      '<w:sectPr><w:pgSz w:w="${tw(page.width)}" w:h="${tw(page.height)}"${s.landscape ? ' w:orient="landscape"' : ''}/>'
+      '<w:sectPr>${hasHeader ? '<w:headerReference w:type="default" r:id="rIdHeader"/>' : ''}'
+      '${hasFooter ? '<w:footerReference w:type="default" r:id="rIdFooter"/>' : ''}'
+      '${(hasHeader || hasFooter) && s.skipFirstPage ? '${hasHeader ? '<w:headerReference w:type="first" r:id="rIdHeaderEmpty"/>' : ''}${hasFooter ? '<w:footerReference w:type="first" r:id="rIdFooterEmpty"/>' : ''}' : ''}'
+      '<w:pgSz w:w="${tw(page.width)}" w:h="${tw(page.height)}"${s.landscape ? ' w:orient="landscape"' : ''}/>'
       '<w:pgMar w:top="${tw(s.marginTop)}" w:right="${tw(s.marginSide)}" w:bottom="${tw(s.marginBottom)}" '
-      'w:left="${tw(s.marginSide)}" w:header="720" w:footer="720" w:gutter="0"/>'
+      'w:left="${tw(s.marginSide)}" w:header="${tw(s.marginTop * 0.4)}" w:footer="${tw(s.marginBottom * 0.4)}" w:gutter="0"/>'
+      '$border${(hasHeader || hasFooter) && s.skipFirstPage ? '<w:titlePg/>' : ''}'
       '${s.rtl ? '<w:bidi/>' : ''}</w:sectPr>',
     );
 
     final document =
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
         '<w:document xmlns:w="$_w" xmlns:r="$_r" '
-        'xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">'
+        'xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" '
+        'xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">'
+        '${s.pageColor == null ? '' : '<w:background w:color="${_hex(s.pageColor!.toARGB32())}"/>'}'
         '<w:body>$body</w:body></w:document>';
+
+    // Footnotes (ids 0 and 1 are Word's separators).
+    final footnotes = StringBuffer(
+      '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:footnotes xmlns:w="$_w" xmlns:r="$_r">'
+      '<w:footnote w:type="separator" w:id="-1"><w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:separator/></w:r></w:p></w:footnote>'
+      '<w:footnote w:type="continuationSeparator" w:id="0"><w:p><w:pPr><w:spacing w:after="0"/></w:pPr><w:r><w:continuationSeparator/></w:r></w:p></w:footnote>',
+    );
+    for (final e in noteIds.entries) {
+      final t = doc.notes[e.key] ?? '';
+      final rtl = mostlyArabic(t) || (t.trim().isEmpty && s.rtl);
+      footnotes.write(
+        '<w:footnote w:id="${e.value}"><w:p><w:pPr><w:pStyle w:val="FootnoteText"/>${rtl ? '<w:bidi/>' : ''}</w:pPr>'
+        '<w:r><w:rPr><w:rStyle w:val="FootnoteReference"/><w:vertAlign w:val="superscript"/></w:rPr><w:footnoteRef/></w:r>'
+        '<w:r><w:rPr>${rtl ? '<w:rtl/>' : ''}</w:rPr><w:t xml:space="preserve"> ${_esc(t)}</w:t></w:r></w:p></w:footnote>',
+      );
+    }
+    footnotes.write('</w:footnotes>');
+    final hasNotes = noteIds.isNotEmpty;
 
     final numbering = StringBuffer(
       '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:numbering xmlns:w="$_w">'
@@ -367,11 +754,12 @@ class DocExport {
     final useNumbering = hasBullets || hasNumbers;
 
     final font = s.rtl ? 'Arial' : 'Calibri';
+    final headColor = s.headingColor == null ? '' : '<w:color w:val="${_hex(s.headingColor!.toARGB32())}"/>';
     int hs(double factor) => (s.fontSize * factor * 2).round();
     String heading(String id, String name, double factor) =>
         '<w:style w:type="paragraph" w:styleId="$id"><w:name w:val="$name"/><w:basedOn w:val="Normal"/>'
         '<w:next w:val="Normal"/><w:uiPriority w:val="9"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="120"/>'
-        '<w:outlineLvl w:val="${int.parse(id.substring(7)) - 1}"/></w:pPr><w:rPr><w:b/><w:bCs/>'
+        '<w:outlineLvl w:val="${int.parse(id.substring(7)) - 1}"/></w:pPr><w:rPr><w:b/><w:bCs/>$headColor'
         '<w:sz w:val="${hs(factor)}"/><w:szCs w:val="${hs(factor)}"/></w:rPr></w:style>';
     final styles =
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="$_w">'
@@ -384,7 +772,22 @@ class DocExport {
         '<w:style w:type="paragraph" w:styleId="Quote"><w:name w:val="Quote"/><w:basedOn w:val="Normal"/><w:qFormat/>'
         '<w:pPr><w:ind w:left="720" w:right="720"/></w:pPr><w:rPr><w:i/><w:iCs/><w:color w:val="455A64"/></w:rPr></w:style>'
         '<w:style w:type="paragraph" w:styleId="ListParagraph"><w:name w:val="List Paragraph"/><w:basedOn w:val="Normal"/>'
-        '<w:qFormat/><w:pPr><w:spacing w:after="40"/><w:contextualSpacing/></w:pPr></w:style></w:styles>';
+        '<w:qFormat/><w:pPr><w:spacing w:after="40"/><w:contextualSpacing/></w:pPr></w:style>'
+        '<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/>'
+        '<w:qFormat/><w:pPr><w:spacing w:after="240"/></w:pPr><w:rPr><w:b/><w:bCs/>$headColor<w:sz w:val="${hs(2.6)}"/>'
+        '<w:szCs w:val="${hs(2.6)}"/></w:rPr></w:style>'
+        '<w:style w:type="paragraph" w:styleId="TOCHeading"><w:name w:val="TOC Heading"/><w:basedOn w:val="Normal"/>'
+        '<w:next w:val="Normal"/><w:pPr><w:spacing w:after="120"/></w:pPr><w:rPr><w:b/><w:bCs/>$headColor<w:sz w:val="${hs(1.6)}"/>'
+        '<w:szCs w:val="${hs(1.6)}"/></w:rPr></w:style>'
+        '${[
+          for (final lv in [1, 2, 3]) '<w:style w:type="paragraph" w:styleId="TOC$lv"><w:name w:val="toc $lv"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:uiPriority w:val="39"/><w:pPr><w:spacing w:after="60"/><w:ind w:start="${(lv - 1) * 240}"/></w:pPr>${lv == 1 ? '<w:rPr><w:b/><w:bCs/></w:rPr>' : ''}</w:style>',
+        ].join()}'
+        '<w:style w:type="paragraph" w:styleId="FootnoteText"><w:name w:val="footnote text"/><w:basedOn w:val="Normal"/>'
+        '<w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:rPr><w:sz w:val="${hs(0.8)}"/><w:szCs w:val="${hs(0.8)}"/></w:rPr></w:style>'
+        '<w:style w:type="character" w:styleId="FootnoteReference"><w:name w:val="footnote reference"/>'
+        '<w:rPr><w:vertAlign w:val="superscript"/></w:rPr></w:style>'
+        '<w:style w:type="character" w:styleId="Hyperlink"><w:name w:val="Hyperlink"/><w:rPr><w:color w:val="1565C0"/>'
+        '<w:u w:val="single"/></w:rPr></w:style></w:styles>';
 
     final types = StringBuffer(
       '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
@@ -397,6 +800,10 @@ class DocExport {
       '<Override PartName="/word/styles.xml" '
       'ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>'
       '${useNumbering ? '<Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/>' : ''}'
+      '${hasNotes ? '<Override PartName="/word/footnotes.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml"/>' : ''}'
+      '${hasHeader ? '<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/><Override PartName="/word/header2.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>' : ''}'
+      '${hasFooter ? '<Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/><Override PartName="/word/footer2.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>' : ''}'
+      '<Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/>'
       '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>'
       '</Types>',
     );
@@ -405,7 +812,20 @@ class DocExport {
         '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
         '<Relationship Id="rIdStyles" Type="$_r/styles" Target="styles.xml"/>'
         '${useNumbering ? '<Relationship Id="rIdNum" Type="$_r/numbering" Target="numbering.xml"/>' : ''}'
+        '${hasNotes ? '<Relationship Id="rIdNotes" Type="$_r/footnotes" Target="footnotes.xml"/>' : ''}'
+        '${hasHeader ? '<Relationship Id="rIdHeader" Type="$_r/header" Target="header1.xml"/><Relationship Id="rIdHeaderEmpty" Type="$_r/header" Target="header2.xml"/>' : ''}'
+        '${hasFooter ? '<Relationship Id="rIdFooter" Type="$_r/footer" Target="footer1.xml"/><Relationship Id="rIdFooterEmpty" Type="$_r/footer" Target="footer2.xml"/>' : ''}'
+        '<Relationship Id="rIdSettings" Type="$_r/settings" Target="settings.xml"/>'
+        '${[for (final e in links.entries) '<Relationship Id="${e.value}" Type="$_r/hyperlink" Target="${_esc(e.key)}" TargetMode="External"/>'].join()}'
         '${rels.join()}</Relationships>';
+    final settings =
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:settings xmlns:w="$_w">'
+        '${s.pageColor == null ? '' : '<w:displayBackgroundShape/>'}'
+        '${doc.blocks.any((b) => b.type == BlockType.toc) ? '<w:updateFields w:val="true"/>' : ''}'
+        '${hasNotes ? '<w:footnotePr><w:footnote w:id="-1"/><w:footnote w:id="0"/></w:footnotePr>' : ''}'
+        '</w:settings>';
+    String emptyBand(String tag) =>
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:$tag xmlns:w="$_w"><w:p/></w:$tag>';
 
     final a = Archive()
       ..add(_file('[Content_Types].xml', types.toString()))
@@ -415,6 +835,18 @@ class DocExport {
       ..add(_file('word/styles.xml', styles))
       ..add(_file('word/_rels/document.xml.rels', docRels));
     if (useNumbering) a.add(_file('word/numbering.xml', numbers.toString()));
+    a.add(_file('word/settings.xml', settings));
+    if (hasNotes) a.add(_file('word/footnotes.xml', footnotes.toString()));
+    if (hasHeader) {
+      a
+        ..add(_file('word/header1.xml', band(true)))
+        ..add(_file('word/header2.xml', emptyBand('hdr')));
+    }
+    if (hasFooter) {
+      a
+        ..add(_file('word/footer1.xml', band(false)))
+        ..add(_file('word/footer2.xml', emptyBand('ftr')));
+    }
     for (final e in media.entries) {
       a.add(ArchiveFile.bytes('word/media/${e.key}', e.value));
     }
@@ -458,6 +890,12 @@ class DocExport {
     for (final block in doc.blocks) {
       if (block.type == BlockType.pageBreak) {
         if (sheets.last.isNotEmpty) sheets.add([]);
+        continue;
+      }
+      if (block.type == BlockType.table && block.table != null) {
+        for (final (ri, row) in block.table!.rows.indexed) {
+          sheets.last.add(([for (final c in row) c.replaceAll('\n', ' ')], block.table!.header && ri == 0));
+        }
         continue;
       }
       if (!block.type.isText) continue;
