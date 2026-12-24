@@ -19,6 +19,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../shared/dialogs.dart';
 import '../document/doc_editor_screen.dart';
 import '../editor/studio_project.dart';
+import '../sheet/sheets_screen.dart';
 import '../tools/tool_widgets.dart';
 import 'edit_text.dart';
 import '../../shared/error_text.dart';
@@ -68,6 +69,7 @@ class OfficeImportScreen extends StatefulWidget {
 class _OfficeImportScreenState extends State<OfficeImportScreen> {
   static const _uuid = Uuid();
   String? _name;
+  String? _path;
   _Parsed? _parsed;
 
   String _newId() => _uuid.v4();
@@ -140,6 +142,7 @@ class _OfficeImportScreenState extends State<OfficeImportScreen> {
     setState(() {
       _accent = accent;
       _name = name;
+      _path = path;
       _parsed = parsed;
     });
   }
@@ -169,6 +172,14 @@ class _OfficeImportScreenState extends State<OfficeImportScreen> {
   String get _title => p.basenameWithoutExtension(_name ?? 'office');
 
   Future<void> _open() async {
+    if (_parsed is _ParsedSheets && _path != null) {
+      await SheetsScreen.openXlsx(context, _path!, _name ?? p.basename(_path!));
+      return;
+    }
+    await _openInStudio();
+  }
+
+  Future<void> _openInStudio() async {
     final l = AppLocalizations.of(context);
     final fontId = context.read<SettingsController>().defaultFontId;
     switch (_parsed) {
@@ -217,7 +228,9 @@ class _OfficeImportScreenState extends State<OfficeImportScreen> {
     final parsed = _parsed;
     return ToolPage(
       title: l.toolOfficeImport,
-      actionLabel: parsed is _ParsedDoc ? l.editTextDirectly : l.officeOpenStudio,
+      actionLabel: parsed is _ParsedDoc
+          ? l.editTextDirectly
+          : (parsed is _ParsedSheets ? l.sheetEditSpreadsheet : l.officeOpenStudio),
       onAction: parsed == null ? null : _open,
       children: [
         Card(
@@ -234,6 +247,14 @@ class _OfficeImportScreenState extends State<OfficeImportScreen> {
             onTap: _pick,
           ),
         ),
+        if (parsed is _ParsedSheets) ...[
+          const SizedBox(height: 12),
+          FilledButton.tonalIcon(
+            onPressed: _openInStudio,
+            icon: const Icon(Icons.design_services_outlined),
+            label: Text(l.officeOpenStudio),
+          ),
+        ],
         if (parsed != null && parsed is! _ParsedDoc) ...[
           const SizedBox(height: 12),
           FilledButton.tonalIcon(

@@ -27,8 +27,36 @@ import '../../core/utils/safe_io.dart';
 /// will print, with export (library, device, share), print, and export as
 /// 300 DPI PNG images (2480 × 3508 px per portrait page).
 class DocPreviewScreen extends StatefulWidget {
-  const DocPreviewScreen({super.key, required this.doc});
-  final RichDoc doc;
+  const DocPreviewScreen({super.key, required RichDoc this.doc})
+    : customTitle = null,
+      customId = null,
+      customRender = null,
+      customDetails = null,
+      customPageSize = null;
+
+  /// Preview of any PDF made by [render] (spreadsheets).
+  const DocPreviewScreen.custom({
+    super.key,
+    required String title,
+    required String id,
+    required Future<Uint8List> Function() render,
+    required String details,
+    required Size pageSize,
+  }) : doc = null,
+       customTitle = title,
+       customId = id,
+       customRender = render,
+       customDetails = details,
+       customPageSize = pageSize;
+
+  final RichDoc? doc;
+  final String? customTitle;
+  final String? customId;
+  final Future<Uint8List> Function()? customRender;
+  final String? customDetails;
+  final Size? customPageSize;
+
+  String get title => doc?.title ?? customTitle!;
 
   @override
   State<DocPreviewScreen> createState() => _DocPreviewScreenState();
@@ -48,7 +76,7 @@ class _DocPreviewScreenState extends State<DocPreviewScreen> {
 
   Future<void> _render() async {
     try {
-      final bytes = await DocRenderService.render(widget.doc);
+      final bytes = await (widget.customRender?.call() ?? DocRenderService.render(widget.doc!));
       final pdf = sf.PdfDocument(inputBytes: bytes);
       final count = pdf.pages.count;
       pdf.dispose();
@@ -64,7 +92,7 @@ class _DocPreviewScreenState extends State<DocPreviewScreen> {
   }
 
   String get _fileName {
-    final t = sanitizeFileName(widget.doc.title.trim());
+    final t = sanitizeFileName(widget.title.trim());
     return '${t.isEmpty ? 'document' : t}.pdf';
   }
 
@@ -86,7 +114,7 @@ class _DocPreviewScreenState extends State<DocPreviewScreen> {
     if (!mounted) return;
     // Exactly 2480 × 3508 px for A4 at 300 DPI; big posters get a lower DPI
     // so the images stay within phone memory.
-    final page = widget.doc.setup.pageSize;
+    final page = widget.customPageSize ?? widget.doc!.setup.pageSize;
     final dpi = PageSetup.exportDpiFor(page);
     final px = PageSetup.pixelSize(page, dpi);
     final files = await runWithProgress(
@@ -167,7 +195,7 @@ class _DocPreviewScreenState extends State<DocPreviewScreen> {
           ),
           IconButton(
             tooltip: l.actionPrint,
-            onPressed: ready ? () => Printing.layoutPdf(onLayout: (_) async => _bytes!, name: widget.doc.title) : null,
+            onPressed: ready ? () => Printing.layoutPdf(onLayout: (_) async => _bytes!, name: widget.title) : null,
             icon: const Icon(Icons.print_outlined),
           ),
           PopupMenuButton<String>(
@@ -180,7 +208,7 @@ class _DocPreviewScreenState extends State<DocPreviewScreen> {
                 final o = await showExportOptionsSheet(context, pageCount: _pageCount);
                 if (o == null || !context.mounted) return;
                 final path = await _tempFile();
-                if (context.mounted) await runExport(context, PdfInput(path), o, widget.doc.title, _pageCount);
+                if (context.mounted) await runExport(context, PdfInput(path), o, widget.title, _pageCount);
               } else if (v == 'device') {
                 final path = await _tempFile();
                 if (context.mounted) await FileActions.saveToDevice(context, path);
@@ -235,7 +263,7 @@ class _DocPreviewScreenState extends State<DocPreviewScreen> {
                 Expanded(
                   child: rx.PdfViewer.data(
                     _bytes!,
-                    sourceName: 'doc-${widget.doc.id}-${_bytes.hashCode}',
+                    sourceName: 'doc-${widget.doc?.id ?? widget.customId}-${_bytes.hashCode}',
                     params: const rx.PdfViewerParams(backgroundColor: Color(0xFF9E9E9E)),
                   ),
                 ),
@@ -254,8 +282,9 @@ class _DocPreviewScreenState extends State<DocPreviewScreen> {
                             child: Text(
                               l.printPreviewInfo(
                                 l.pages(_pageCount),
-                                '${widget.doc.setup.landscape ? l.landscape : l.portrait} · '
-                                '${pageDetailsText(l, widget.doc.setup)}',
+                                widget.customDetails ??
+                                    '${widget.doc!.setup.landscape ? l.landscape : l.portrait} · '
+                                        '${pageDetailsText(l, widget.doc!.setup)}',
                               ),
                               style: Theme.of(context).textTheme.bodySmall,
                             ),

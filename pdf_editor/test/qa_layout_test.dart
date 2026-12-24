@@ -8,6 +8,7 @@ import 'package:arabic_pdf_editor/app/modules.dart';
 import 'package:arabic_pdf_editor/app/settings_controller.dart';
 import 'package:arabic_pdf_editor/core/cv/cv_repository.dart';
 import 'package:arabic_pdf_editor/core/document/doc_repository.dart';
+import 'package:arabic_pdf_editor/core/sheet/sheet_repository.dart';
 import 'package:arabic_pdf_editor/core/fonts/app_font.dart';
 import 'package:arabic_pdf_editor/core/fonts/font_manager.dart';
 import 'package:arabic_pdf_editor/core/storage/app_paths.dart';
@@ -43,6 +44,7 @@ Widget _providers(Widget child) => MultiProvider(
     ChangeNotifierProvider(create: (_) => LibraryRepository()),
     ChangeNotifierProvider(create: (_) => SignatureRepository()),
     ChangeNotifierProvider(create: (_) => DocRepository()),
+    ChangeNotifierProvider(create: (_) => SheetRepository()),
     ChangeNotifierProvider(create: (_) => CvRepository()),
     ChangeNotifierProvider(create: (_) => UserTemplateRepository()),
     ChangeNotifierProvider.value(value: FontManager.instance),
@@ -96,6 +98,7 @@ void main() {
       Hive.openBox<Map>(HiveStore.documentsBox),
       Hive.openBox<Map>(HiveStore.editProjectsBox),
       Hive.openBox<Map>(HiveStore.cvBox),
+      Hive.openBox<Map>(HiveStore.workbooksBox),
     ]);
     await HiveStore.settings.put('consentVersion', 999);
     FontManager.instance.debugSetFonts([

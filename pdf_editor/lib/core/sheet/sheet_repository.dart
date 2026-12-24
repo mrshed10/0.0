@@ -22,6 +22,14 @@ class SheetRepository extends ChangeNotifier {
   }
 
   /// A new workbook with one empty sheet named [sheetName].
+  /// The workbook last opened from the library file at [path].
+  Workbook? bySource(String path) {
+    for (final w in all) {
+      if (w.source == path) return w;
+    }
+    return null;
+  }
+
   Workbook create({required String title, required String sheetName, required bool rtl}) {
     final b = Workbook(
       id: newId(),

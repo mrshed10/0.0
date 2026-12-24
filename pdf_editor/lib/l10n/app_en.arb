@@ -1377,5 +1377,191 @@
         "type": "int"
       }
     }
-  }
+  },
+  "toolSpreadsheets": "Spreadsheets",
+  "toolSpreadsheetsDesc": "Simple Excel: formulas, formats, sort, filter, export XLSX and PDF",
+  "newSpreadsheet": "New spreadsheet",
+  "openXlsx": "Open Excel file",
+  "untitledSheet": "Untitled spreadsheet",
+  "sheetDefaultName": "Sheet{n}",
+  "@sheetDefaultName": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "sheetNamePrefix": "Sheet",
+  "sheetsEmpty": "No spreadsheets yet. Create one, or open an Excel (.xlsx) file to edit it.",
+  "sheetSummary": "{sheets, plural, =1{1 sheet} other{{sheets} sheets}} · {cells} cells",
+  "@sheetSummary": {
+    "placeholders": {
+      "sheets": {
+        "type": "int"
+      },
+      "cells": {
+        "type": "int"
+      }
+    }
+  },
+  "deleteSheetConfirm": "Delete this spreadsheet?",
+  "sheetDeleteConfirm": "Delete the sheet \"{name}\"?",
+  "@sheetDeleteConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sheetNameTaken": "Another sheet already has this name",
+  "sheetAdd": "Add sheet",
+  "sheetGoTo": "Go to cell or range",
+  "sheetBadReference": "Not a valid reference (e.g. B7 or A1:C5)",
+  "sheetNotInList": "This cell accepts only a value from its list",
+  "sheetPickValue": "Choose a value for {cell}",
+  "@sheetPickValue": {
+    "placeholders": {
+      "cell": {
+        "type": "String"
+      }
+    }
+  },
+  "sheetCopied": "Copied {range}",
+  "@sheetCopied": {
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "sheetSaved": "Spreadsheet saved",
+  "sheetExporting": "Exporting…",
+  "sheetTabFormulas": "Formulas",
+  "sheetTabData": "Data",
+  "sheetExportXlsx": "Export Excel",
+  "sheetPdfAllSheets": "PDF of all sheets",
+  "sheetAutomatic": "Automatic",
+  "sheetNoFill": "No fill",
+  "sheetBorders": "Borders",
+  "sheetHAlign": "Horizontal alignment",
+  "sheetVAlign": "Vertical alignment",
+  "sheetAlignGeneral": "General (by value)",
+  "sheetAlignTop": "Top",
+  "sheetAlignMiddle": "Middle",
+  "sheetAlignBottom": "Bottom",
+  "sheetWrap": "Wrap text",
+  "sheetMergeCenter": "Merge & center",
+  "sheetNumberFormat": "Number format",
+  "sheetFormatGeneral": "General",
+  "sheetFormatNumber": "Number",
+  "sheetFormatCurrency": "Currency",
+  "sheetFormatPercent": "Percent",
+  "sheetFormatDate": "Date",
+  "sheetFormatTime": "Time",
+  "sheetFormatDateTime": "Date & time",
+  "sheetFormatText": "Text",
+  "sheetDecimalPlaces": "Decimal places",
+  "sheetThousands": "Thousands separator",
+  "sheetMoreDecimals": "Increase decimals",
+  "sheetFewerDecimals": "Decrease decimals",
+  "sheetClear": "Clear",
+  "sheetClearAll": "Clear all",
+  "sheetClearContents": "Clear contents",
+  "sheetInsertRowAbove": "Row above",
+  "sheetInsertRowBelow": "Row below",
+  "sheetInsertColBefore": "Column before",
+  "sheetInsertColAfter": "Column after",
+  "sheetDeleteRows": "Delete rows",
+  "sheetDeleteCols": "Delete columns",
+  "sheetColumnWidth": "Column width",
+  "sheetRowHeight": "Row height",
+  "sheetAutoFit": "Fit width",
+  "sheetPoints": "pt",
+  "sheetSizeRange": "8 – 600 points; you can also drag the header edge",
+  "sheetAutoSum": "AutoSum",
+  "sheetFunctions": "Functions",
+  "sheetFunctionsHelp": "Formulas start with =. Separate arguments with a comma (, or ،). Tap cells while typing a formula to add their references.",
+  "sheetShowFormulas": "Show formulas",
+  "sheetSortAsc": "Sort A→Z",
+  "sheetSortDesc": "Sort Z→A",
+  "sheetSortMerged": "Unmerge the merged cells across rows before sorting",
+  "sheetClearFilters": "Clear filters",
+  "sheetFilterHint": "Tap the filter button in a header cell to choose what to show",
+  "sheetFilterTitle": "Filter: {column}",
+  "@sheetFilterTitle": {
+    "placeholders": {
+      "column": {
+        "type": "String"
+      }
+    }
+  },
+  "sheetBlanks": "(Blanks)",
+  "searchHint": "Search",
+  "sheetRemoveDuplicates": "Remove duplicates",
+  "sheetDuplicatesHelp": "Rows that repeat an earlier row in the chosen columns are removed.",
+  "sheetHasHeader": "My data has a header row",
+  "sheetColumnN": "Column {name}",
+  "@sheetColumnN": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sheetDuplicatesRemoved": "{count, plural, =0{No duplicate rows found} =1{1 duplicate row removed} other{{count} duplicate rows removed}}",
+  "@sheetDuplicatesRemoved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sheetValidation": "Drop-down list",
+  "sheetValidationHelp": "Allowed values for {range}, one per line:",
+  "@sheetValidationHelp": {
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "sheetValidationHint": "Paid\nPending\nCancelled",
+  "sheetFreezeRow": "Freeze first row",
+  "sheetFreezeCol": "Freeze first column",
+  "sheetFitWidth": "Fit to page width",
+  "sheetFitWidthHelp": "Scale all columns down to fit one page across",
+  "sheetRepeatHeader": "Repeat header row",
+  "sheetRepeatHeaderHelp": "Print the first row at the top of every page",
+  "sheetPrintGridlines": "Print gridlines",
+  "sheetPageNumbers": "Page numbers",
+  "sheetScale": "Scale {percent}%",
+  "@sheetScale": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "fnSum": "Adds numbers",
+  "fnAverage": "Average of numbers",
+  "fnCount": "Counts cells that hold numbers",
+  "fnCounta": "Counts cells that are not empty",
+  "fnMin": "Smallest number",
+  "fnMax": "Largest number",
+  "fnIf": "One value if a condition is true, another if not",
+  "fnRound": "Rounds to a number of decimal places",
+  "fnSumif": "Adds the cells that meet a condition",
+  "fnCountif": "Counts the cells that meet a condition",
+  "fnAverageif": "Average of the cells that meet a condition",
+  "fnIferror": "A fallback value when a formula gives an error",
+  "fnAbs": "Absolute value",
+  "fnAnd": "TRUE when all conditions are true",
+  "fnOr": "TRUE when any condition is true",
+  "fnNot": "Reverses TRUE and FALSE",
+  "fnConcat": "Joins texts",
+  "fnToday": "Today's date",
+  "sheetOpenAgain": "You edited this file before. Continue with your saved copy, or reload it from the file?",
+  "sheetReloadFile": "Reload file",
+  "sheetContinueEditing": "Continue editing",
+  "sheetEditSpreadsheet": "Edit as spreadsheet"
 }

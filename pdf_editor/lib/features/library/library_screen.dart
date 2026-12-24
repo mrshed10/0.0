@@ -16,6 +16,7 @@ import '../../shared/file_actions.dart';
 import '../editor/blank_canvas_sheet.dart';
 import '../editor/editor_screen.dart';
 import '../document/documents_screen.dart';
+import '../sheet/sheets_screen.dart';
 import '../forms/form_fill_screen.dart';
 import '../office/edit_text.dart';
 import '../office/office_import_screen.dart';
@@ -96,6 +97,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
             tooltip: l.toolCreateDocument,
             icon: const Icon(Icons.edit_document),
             onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DocumentsScreen())),
+          ),
+          IconButton(
+            key: const ValueKey('open-sheets'),
+            tooltip: l.toolSpreadsheets,
+            icon: const Icon(Icons.table_chart_outlined),
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SheetsScreen())),
           ),
           IconButton(tooltip: l.blankCanvas, icon: const Icon(Icons.design_services_outlined), onPressed: _newCanvas),
           IconButton(
@@ -191,6 +198,8 @@ Future<void> openLibraryItem(BuildContext context, LibraryItem item) async {
   if (item.isPdf) return FileActions.openInViewer(context, item);
   await context.read<LibraryRepository>().touch(item);
   if (!context.mounted) return;
+  // Excel files open in the spreadsheet editor.
+  if (item.kind == FileKind.xlsx) return SheetsScreen.openXlsx(context, item.path, item.name);
   await Navigator.of(context).push(MaterialPageRoute(builder: (_) => OfficeImportScreen(initialPath: item.path)));
 }
 

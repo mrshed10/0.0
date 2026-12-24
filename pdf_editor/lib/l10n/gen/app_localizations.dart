@@ -62,8 +62,7 @@ import 'app_localizations_en.dart';
 /// be consistent with the languages listed in the AppLocalizations.supportedLocales
 /// property.
 abstract class AppLocalizations {
-  AppLocalizations(String locale)
-    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+  AppLocalizations(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -71,8 +70,7 @@ abstract class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
   }
 
-  static const LocalizationsDelegate<AppLocalizations> delegate =
-      _AppLocalizationsDelegate();
+  static const LocalizationsDelegate<AppLocalizations> delegate = _AppLocalizationsDelegate();
 
   /// A list of this localizations delegate along with the default localizations
   /// delegates.
@@ -83,17 +81,13 @@ abstract class AppLocalizations {
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
   /// of delegates is preferred or required.
-  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
-      <LocalizationsDelegate<dynamic>>[
-        delegate,
-        ...GlobalMaterialLocalizations.delegates,
-      ];
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
+    delegate,
+    ...GlobalMaterialLocalizations.delegates,
+  ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[
-    Locale('ar'),
-    Locale('en'),
-  ];
+  static const List<Locale> supportedLocales = <Locale>[Locale('ar'), Locale('en')];
 
   /// No description provided for @appTitle.
   ///
@@ -5716,10 +5710,687 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =0{Nothing replaced} =1{1 replacement} other{{count} replacements}}'**
   String replacedCount(int count);
+
+  /// No description provided for @toolSpreadsheets.
+  ///
+  /// In en, this message translates to:
+  /// **'Spreadsheets'**
+  String get toolSpreadsheets;
+
+  /// No description provided for @toolSpreadsheetsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Simple Excel: formulas, formats, sort, filter, export XLSX and PDF'**
+  String get toolSpreadsheetsDesc;
+
+  /// No description provided for @newSpreadsheet.
+  ///
+  /// In en, this message translates to:
+  /// **'New spreadsheet'**
+  String get newSpreadsheet;
+
+  /// No description provided for @openXlsx.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Excel file'**
+  String get openXlsx;
+
+  /// No description provided for @untitledSheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Untitled spreadsheet'**
+  String get untitledSheet;
+
+  /// No description provided for @sheetDefaultName.
+  ///
+  /// In en, this message translates to:
+  /// **'Sheet{n}'**
+  String sheetDefaultName(int n);
+
+  /// No description provided for @sheetNamePrefix.
+  ///
+  /// In en, this message translates to:
+  /// **'Sheet'**
+  String get sheetNamePrefix;
+
+  /// No description provided for @sheetsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No spreadsheets yet. Create one, or open an Excel (.xlsx) file to edit it.'**
+  String get sheetsEmpty;
+
+  /// No description provided for @sheetSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{sheets, plural, =1{1 sheet} other{{sheets} sheets}} · {cells} cells'**
+  String sheetSummary(int sheets, int cells);
+
+  /// No description provided for @deleteSheetConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this spreadsheet?'**
+  String get deleteSheetConfirm;
+
+  /// No description provided for @sheetDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the sheet \"{name}\"?'**
+  String sheetDeleteConfirm(String name);
+
+  /// No description provided for @sheetNameTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Another sheet already has this name'**
+  String get sheetNameTaken;
+
+  /// No description provided for @sheetAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add sheet'**
+  String get sheetAdd;
+
+  /// No description provided for @sheetGoTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to cell or range'**
+  String get sheetGoTo;
+
+  /// No description provided for @sheetBadReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a valid reference (e.g. B7 or A1:C5)'**
+  String get sheetBadReference;
+
+  /// No description provided for @sheetNotInList.
+  ///
+  /// In en, this message translates to:
+  /// **'This cell accepts only a value from its list'**
+  String get sheetNotInList;
+
+  /// No description provided for @sheetPickValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a value for {cell}'**
+  String sheetPickValue(String cell);
+
+  /// No description provided for @sheetCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied {range}'**
+  String sheetCopied(String range);
+
+  /// No description provided for @sheetSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Spreadsheet saved'**
+  String get sheetSaved;
+
+  /// No description provided for @sheetExporting.
+  ///
+  /// In en, this message translates to:
+  /// **'Exporting…'**
+  String get sheetExporting;
+
+  /// No description provided for @sheetTabFormulas.
+  ///
+  /// In en, this message translates to:
+  /// **'Formulas'**
+  String get sheetTabFormulas;
+
+  /// No description provided for @sheetTabData.
+  ///
+  /// In en, this message translates to:
+  /// **'Data'**
+  String get sheetTabData;
+
+  /// No description provided for @sheetExportXlsx.
+  ///
+  /// In en, this message translates to:
+  /// **'Export Excel'**
+  String get sheetExportXlsx;
+
+  /// No description provided for @sheetPdfAllSheets.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF of all sheets'**
+  String get sheetPdfAllSheets;
+
+  /// No description provided for @sheetAutomatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get sheetAutomatic;
+
+  /// No description provided for @sheetNoFill.
+  ///
+  /// In en, this message translates to:
+  /// **'No fill'**
+  String get sheetNoFill;
+
+  /// No description provided for @sheetBorders.
+  ///
+  /// In en, this message translates to:
+  /// **'Borders'**
+  String get sheetBorders;
+
+  /// No description provided for @sheetHAlign.
+  ///
+  /// In en, this message translates to:
+  /// **'Horizontal alignment'**
+  String get sheetHAlign;
+
+  /// No description provided for @sheetVAlign.
+  ///
+  /// In en, this message translates to:
+  /// **'Vertical alignment'**
+  String get sheetVAlign;
+
+  /// No description provided for @sheetAlignGeneral.
+  ///
+  /// In en, this message translates to:
+  /// **'General (by value)'**
+  String get sheetAlignGeneral;
+
+  /// No description provided for @sheetAlignTop.
+  ///
+  /// In en, this message translates to:
+  /// **'Top'**
+  String get sheetAlignTop;
+
+  /// No description provided for @sheetAlignMiddle.
+  ///
+  /// In en, this message translates to:
+  /// **'Middle'**
+  String get sheetAlignMiddle;
+
+  /// No description provided for @sheetAlignBottom.
+  ///
+  /// In en, this message translates to:
+  /// **'Bottom'**
+  String get sheetAlignBottom;
+
+  /// No description provided for @sheetWrap.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrap text'**
+  String get sheetWrap;
+
+  /// No description provided for @sheetMergeCenter.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge & center'**
+  String get sheetMergeCenter;
+
+  /// No description provided for @sheetNumberFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Number format'**
+  String get sheetNumberFormat;
+
+  /// No description provided for @sheetFormatGeneral.
+  ///
+  /// In en, this message translates to:
+  /// **'General'**
+  String get sheetFormatGeneral;
+
+  /// No description provided for @sheetFormatNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Number'**
+  String get sheetFormatNumber;
+
+  /// No description provided for @sheetFormatCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency'**
+  String get sheetFormatCurrency;
+
+  /// No description provided for @sheetFormatPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'Percent'**
+  String get sheetFormatPercent;
+
+  /// No description provided for @sheetFormatDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get sheetFormatDate;
+
+  /// No description provided for @sheetFormatTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get sheetFormatTime;
+
+  /// No description provided for @sheetFormatDateTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Date & time'**
+  String get sheetFormatDateTime;
+
+  /// No description provided for @sheetFormatText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get sheetFormatText;
+
+  /// No description provided for @sheetDecimalPlaces.
+  ///
+  /// In en, this message translates to:
+  /// **'Decimal places'**
+  String get sheetDecimalPlaces;
+
+  /// No description provided for @sheetThousands.
+  ///
+  /// In en, this message translates to:
+  /// **'Thousands separator'**
+  String get sheetThousands;
+
+  /// No description provided for @sheetMoreDecimals.
+  ///
+  /// In en, this message translates to:
+  /// **'Increase decimals'**
+  String get sheetMoreDecimals;
+
+  /// No description provided for @sheetFewerDecimals.
+  ///
+  /// In en, this message translates to:
+  /// **'Decrease decimals'**
+  String get sheetFewerDecimals;
+
+  /// No description provided for @sheetClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get sheetClear;
+
+  /// No description provided for @sheetClearAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all'**
+  String get sheetClearAll;
+
+  /// No description provided for @sheetClearContents.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear contents'**
+  String get sheetClearContents;
+
+  /// No description provided for @sheetInsertRowAbove.
+  ///
+  /// In en, this message translates to:
+  /// **'Row above'**
+  String get sheetInsertRowAbove;
+
+  /// No description provided for @sheetInsertRowBelow.
+  ///
+  /// In en, this message translates to:
+  /// **'Row below'**
+  String get sheetInsertRowBelow;
+
+  /// No description provided for @sheetInsertColBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Column before'**
+  String get sheetInsertColBefore;
+
+  /// No description provided for @sheetInsertColAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Column after'**
+  String get sheetInsertColAfter;
+
+  /// No description provided for @sheetDeleteRows.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete rows'**
+  String get sheetDeleteRows;
+
+  /// No description provided for @sheetDeleteCols.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete columns'**
+  String get sheetDeleteCols;
+
+  /// No description provided for @sheetColumnWidth.
+  ///
+  /// In en, this message translates to:
+  /// **'Column width'**
+  String get sheetColumnWidth;
+
+  /// No description provided for @sheetRowHeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Row height'**
+  String get sheetRowHeight;
+
+  /// No description provided for @sheetAutoFit.
+  ///
+  /// In en, this message translates to:
+  /// **'Fit width'**
+  String get sheetAutoFit;
+
+  /// No description provided for @sheetPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'pt'**
+  String get sheetPoints;
+
+  /// No description provided for @sheetSizeRange.
+  ///
+  /// In en, this message translates to:
+  /// **'8 – 600 points; you can also drag the header edge'**
+  String get sheetSizeRange;
+
+  /// No description provided for @sheetAutoSum.
+  ///
+  /// In en, this message translates to:
+  /// **'AutoSum'**
+  String get sheetAutoSum;
+
+  /// No description provided for @sheetFunctions.
+  ///
+  /// In en, this message translates to:
+  /// **'Functions'**
+  String get sheetFunctions;
+
+  /// No description provided for @sheetFunctionsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Formulas start with =. Separate arguments with a comma (, or ،). Tap cells while typing a formula to add their references.'**
+  String get sheetFunctionsHelp;
+
+  /// No description provided for @sheetShowFormulas.
+  ///
+  /// In en, this message translates to:
+  /// **'Show formulas'**
+  String get sheetShowFormulas;
+
+  /// No description provided for @sheetSortAsc.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort A→Z'**
+  String get sheetSortAsc;
+
+  /// No description provided for @sheetSortDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort Z→A'**
+  String get sheetSortDesc;
+
+  /// No description provided for @sheetSortMerged.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmerge the merged cells across rows before sorting'**
+  String get sheetSortMerged;
+
+  /// No description provided for @sheetClearFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get sheetClearFilters;
+
+  /// No description provided for @sheetFilterHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the filter button in a header cell to choose what to show'**
+  String get sheetFilterHint;
+
+  /// No description provided for @sheetFilterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter: {column}'**
+  String sheetFilterTitle(String column);
+
+  /// No description provided for @sheetBlanks.
+  ///
+  /// In en, this message translates to:
+  /// **'(Blanks)'**
+  String get sheetBlanks;
+
+  /// No description provided for @searchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get searchHint;
+
+  /// No description provided for @sheetRemoveDuplicates.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove duplicates'**
+  String get sheetRemoveDuplicates;
+
+  /// No description provided for @sheetDuplicatesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Rows that repeat an earlier row in the chosen columns are removed.'**
+  String get sheetDuplicatesHelp;
+
+  /// No description provided for @sheetHasHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'My data has a header row'**
+  String get sheetHasHeader;
+
+  /// No description provided for @sheetColumnN.
+  ///
+  /// In en, this message translates to:
+  /// **'Column {name}'**
+  String sheetColumnN(String name);
+
+  /// No description provided for @sheetDuplicatesRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No duplicate rows found} =1{1 duplicate row removed} other{{count} duplicate rows removed}}'**
+  String sheetDuplicatesRemoved(int count);
+
+  /// No description provided for @sheetValidation.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop-down list'**
+  String get sheetValidation;
+
+  /// No description provided for @sheetValidationHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed values for {range}, one per line:'**
+  String sheetValidationHelp(String range);
+
+  /// No description provided for @sheetValidationHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid\nPending\nCancelled'**
+  String get sheetValidationHint;
+
+  /// No description provided for @sheetFreezeRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Freeze first row'**
+  String get sheetFreezeRow;
+
+  /// No description provided for @sheetFreezeCol.
+  ///
+  /// In en, this message translates to:
+  /// **'Freeze first column'**
+  String get sheetFreezeCol;
+
+  /// No description provided for @sheetFitWidth.
+  ///
+  /// In en, this message translates to:
+  /// **'Fit to page width'**
+  String get sheetFitWidth;
+
+  /// No description provided for @sheetFitWidthHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Scale all columns down to fit one page across'**
+  String get sheetFitWidthHelp;
+
+  /// No description provided for @sheetRepeatHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat header row'**
+  String get sheetRepeatHeader;
+
+  /// No description provided for @sheetRepeatHeaderHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Print the first row at the top of every page'**
+  String get sheetRepeatHeaderHelp;
+
+  /// No description provided for @sheetPrintGridlines.
+  ///
+  /// In en, this message translates to:
+  /// **'Print gridlines'**
+  String get sheetPrintGridlines;
+
+  /// No description provided for @sheetPageNumbers.
+  ///
+  /// In en, this message translates to:
+  /// **'Page numbers'**
+  String get sheetPageNumbers;
+
+  /// No description provided for @sheetScale.
+  ///
+  /// In en, this message translates to:
+  /// **'Scale {percent}%'**
+  String sheetScale(int percent);
+
+  /// No description provided for @fnSum.
+  ///
+  /// In en, this message translates to:
+  /// **'Adds numbers'**
+  String get fnSum;
+
+  /// No description provided for @fnAverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Average of numbers'**
+  String get fnAverage;
+
+  /// No description provided for @fnCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Counts cells that hold numbers'**
+  String get fnCount;
+
+  /// No description provided for @fnCounta.
+  ///
+  /// In en, this message translates to:
+  /// **'Counts cells that are not empty'**
+  String get fnCounta;
+
+  /// No description provided for @fnMin.
+  ///
+  /// In en, this message translates to:
+  /// **'Smallest number'**
+  String get fnMin;
+
+  /// No description provided for @fnMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Largest number'**
+  String get fnMax;
+
+  /// No description provided for @fnIf.
+  ///
+  /// In en, this message translates to:
+  /// **'One value if a condition is true, another if not'**
+  String get fnIf;
+
+  /// No description provided for @fnRound.
+  ///
+  /// In en, this message translates to:
+  /// **'Rounds to a number of decimal places'**
+  String get fnRound;
+
+  /// No description provided for @fnSumif.
+  ///
+  /// In en, this message translates to:
+  /// **'Adds the cells that meet a condition'**
+  String get fnSumif;
+
+  /// No description provided for @fnCountif.
+  ///
+  /// In en, this message translates to:
+  /// **'Counts the cells that meet a condition'**
+  String get fnCountif;
+
+  /// No description provided for @fnAverageif.
+  ///
+  /// In en, this message translates to:
+  /// **'Average of the cells that meet a condition'**
+  String get fnAverageif;
+
+  /// No description provided for @fnIferror.
+  ///
+  /// In en, this message translates to:
+  /// **'A fallback value when a formula gives an error'**
+  String get fnIferror;
+
+  /// No description provided for @fnAbs.
+  ///
+  /// In en, this message translates to:
+  /// **'Absolute value'**
+  String get fnAbs;
+
+  /// No description provided for @fnAnd.
+  ///
+  /// In en, this message translates to:
+  /// **'TRUE when all conditions are true'**
+  String get fnAnd;
+
+  /// No description provided for @fnOr.
+  ///
+  /// In en, this message translates to:
+  /// **'TRUE when any condition is true'**
+  String get fnOr;
+
+  /// No description provided for @fnNot.
+  ///
+  /// In en, this message translates to:
+  /// **'Reverses TRUE and FALSE'**
+  String get fnNot;
+
+  /// No description provided for @fnConcat.
+  ///
+  /// In en, this message translates to:
+  /// **'Joins texts'**
+  String get fnConcat;
+
+  /// No description provided for @fnToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s date'**
+  String get fnToday;
+
+  /// No description provided for @sheetOpenAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'You edited this file before. Continue with your saved copy, or reload it from the file?'**
+  String get sheetOpenAgain;
+
+  /// No description provided for @sheetReloadFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Reload file'**
+  String get sheetReloadFile;
+
+  /// No description provided for @sheetContinueEditing.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue editing'**
+  String get sheetContinueEditing;
+
+  /// No description provided for @sheetEditSpreadsheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit as spreadsheet'**
+  String get sheetEditSpreadsheet;
 }
 
-class _AppLocalizationsDelegate
-    extends LocalizationsDelegate<AppLocalizations> {
+class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
   const _AppLocalizationsDelegate();
 
   @override
@@ -5728,8 +6399,7 @@ class _AppLocalizationsDelegate
   }
 
   @override
-  bool isSupported(Locale locale) =>
-      <String>['ar', 'en'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>['ar', 'en'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;

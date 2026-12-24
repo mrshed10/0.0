@@ -593,13 +593,23 @@ class Sheet {
 
 /// A spreadsheet file.
 class Workbook {
-  Workbook({required this.id, required this.title, required this.updated, required this.sheets, this.active = 0});
+  Workbook({
+    required this.id,
+    required this.title,
+    required this.updated,
+    required this.sheets,
+    this.active = 0,
+    this.source,
+  });
 
   final String id;
   String title;
   DateTime updated;
   final List<Sheet> sheets;
   int active;
+
+  /// The library file this workbook was opened from, if any.
+  String? source;
 
   Sheet get sheet => sheets[active.clamp(0, sheets.length - 1)];
 
@@ -619,6 +629,7 @@ class Workbook {
     'updated': updated.toIso8601String(),
     'active': active,
     'sheets': [for (final s in sheets) s.toMap()],
+    'source': ?source,
   };
 
   static Workbook fromMap(Map m) => Workbook(
@@ -627,5 +638,6 @@ class Workbook {
     updated: DateTime.tryParse(m['updated'] as String? ?? '') ?? DateTime.now(),
     active: (m['active'] as num?)?.toInt() ?? 0,
     sheets: [for (final s in (m['sheets'] as List? ?? const [])) Sheet.fromMap(s as Map)],
+    source: m['source'] as String?,
   );
 }
