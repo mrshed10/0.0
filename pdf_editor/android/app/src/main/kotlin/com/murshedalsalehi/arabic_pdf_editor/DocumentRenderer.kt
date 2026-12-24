@@ -144,7 +144,11 @@ class DocumentRenderer(private val typeface: (String?, Boolean) -> Typeface) {
                 .setEllipsize(android.text.TextUtils.TruncateAt.END)
                 .build()
             val h = layout.height / k
-            val center = if (slot["top"] == true) marginTopPt / 2 else pageH - marginBottomPt / 2
+            val center = if (slot["top"] == true) {
+                (d["topCenter"] as? Number)?.toFloat() ?: (marginTopPt / 2)
+            } else {
+                (d["bottomCenter"] as? Number)?.toFloat() ?: (pageH - marginBottomPt / 2)
+            }
             val ly = center - h / 2
             val c = canvas
             c.save()

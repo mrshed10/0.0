@@ -228,6 +228,8 @@ class DocRenderService {
           'color': s.decorColor.toARGB32(),
           'arabicDigits': s.arabicDigits,
           'skipFirst': s.skipFirstPage,
+          'topCenter': PageDecor.bandCenter(s, true),
+          'bottomCenter': PageDecor.bandCenter(s, false),
           'slots': [for (final e in slots) e.toMap()],
         },
     };

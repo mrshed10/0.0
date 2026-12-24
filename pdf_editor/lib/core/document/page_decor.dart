@@ -80,6 +80,18 @@ class PageDecor {
   /// Font size of header, footer and page numbers.
   static double size(PageSetup s) => (s.fontSize - 2).clamp(7.0, 14.0);
 
-  /// Baseline-independent vertical centre of the top/bottom band.
-  static double bandCenter(PageSetup s, bool top) => top ? s.marginTop / 2 : s.pageSize.height - s.marginBottom / 2;
+  /// Vertical centre of the header (top) or footer band: the middle of
+  /// the margin, or of the room between a page border and the text.
+  static double bandCenter(PageSetup s, bool top) {
+    final margin = top ? s.marginTop : s.marginBottom;
+    var edge = 0.0;
+    if (s.hasBorder) {
+      final inset = s.borderInsetMm * PageSetup.mm;
+      final inner = inset + s.borderWidth / 2 + (s.borderStyle == PageBorderStyle.double ? s.borderWidth * 2.5 : 0);
+      // Only when the border runs through the margin, not through the text.
+      if (inner < margin - 4) edge = inner;
+    }
+    final fromEdge = (edge + margin) / 2;
+    return top ? fromEdge : s.pageSize.height - fromEdge;
+  }
 }

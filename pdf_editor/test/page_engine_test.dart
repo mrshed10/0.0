@@ -192,6 +192,23 @@ void main() {
       expect(PageDecor.slots(s).last.forPage(3, 10, arabicDigits: true), 'صفحة ٣ من ١٠');
     });
 
+    test('header and footer stay clear of a page border', () {
+      final s = PageSetup();
+      expect(PageDecor.bandCenter(s, true), closeTo(s.marginTop / 2, 0.01));
+      s
+        ..borderStyle = PageBorderStyle.double
+        ..borderInsetMm = 10
+        ..borderWidth = 1;
+      final inner = 10 * PageSetup.mm + 0.5 + 2.5;
+      final top = PageDecor.bandCenter(s, true);
+      expect(top, closeTo((inner + s.marginTop) / 2, 0.01));
+      expect(top - PageDecor.size(s) * 0.6, greaterThan(inner));
+      expect(s.pageSize.height - PageDecor.bandCenter(s, false), closeTo(top, 0.01));
+      // A border inside the text area does not move them.
+      s.borderInsetMm = 30;
+      expect(PageDecor.bandCenter(s, true), closeTo(s.marginTop / 2, 0.01));
+    });
+
     test('rendered pages carry header, footer and "page of pages"', () async {
       final para = 'Automatic pagination keeps flowing text onto the next page when the safe area is full. ' * 14;
       final doc = _doc(
