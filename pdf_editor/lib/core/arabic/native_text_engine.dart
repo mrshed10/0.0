@@ -105,6 +105,11 @@ class NativeTextEngine implements TextEngine {
   @override
   Future<Size> draw(PdfGraphics graphics, TextSpec spec, Offset topLeft, StampSession session) async {
     final block = await _render(spec, session);
+    // Android's PDF output leaves black text without a colour of its own,
+    // so the template would take the last fill colour used on the page
+    // (a shaded table cell, say). Set black first with a speck outside the
+    // page, which still sets the fill colour but never shows.
+    graphics.drawRectangle(brush: PdfSolidBrush(PdfColor(0, 0, 0)), bounds: const Rect.fromLTWH(-40, -40, 1, 1));
     graphics.drawPdfTemplate(block.template, topLeft, block.size);
     // Invisible, correctly ordered text over the lines: copy/search/export.
     TextLayer.draw(graphics, block.lines, topLeft, session);

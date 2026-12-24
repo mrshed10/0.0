@@ -45,7 +45,13 @@ void main() {
       s.setRaw(r, 2, '${r % 9 + 1}');
       s.setRaw(r, 3, SheetOps.numText((r % 4) * 3.25 + 2));
       s.setRaw(r, 4, '=C${r + 1}*D${r + 1}');
-      s.setStyle(r, 4, const CellStyle(format: NumFormat(kind: NumKind.currency, symbol: 'ر.س')));
+      s.setStyle(
+        r,
+        4,
+        const CellStyle(
+          format: NumFormat(kind: NumKind.currency, symbol: 'ر.س'),
+        ),
+      );
       s.setRaw(r, 5, r % 3 == 0 ? 'آجل' : 'مدفوع');
       s.setRaw(r, 6, 'مندوب ${r % 5 + 1}');
       s.setRaw(r, 7, r.isOdd ? 'صنعاء' : 'عدن');
@@ -99,7 +105,11 @@ void main() {
     expect(all, contains('Pen Blue'));
 
     // XLSX round trip keeps formulas and their values.
-    final again = SheetXlsx.read(SheetXlsx.export(b, calc: calc), id: 'x', title: 'x');
+    final again = SheetXlsx.read(
+      SheetXlsx.export(b, calc: calc),
+      id: 'x',
+      title: 'x',
+    );
     expect(again.sheets.single.raw(91, 4), '=SUM(E2:E91)');
     expect(Calc(again).display(0, 91, 4), total);
 
