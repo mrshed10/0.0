@@ -7,6 +7,7 @@ import 'package:arabic_pdf_editor/core/fonts/font_manager.dart';
 import 'package:arabic_pdf_editor/core/storage/app_paths.dart';
 import 'package:arabic_pdf_editor/core/storage/hive_store.dart';
 import 'package:arabic_pdf_editor/features/document/doc_editor_screen.dart';
+import 'package:arabic_pdf_editor/features/document/page_setup_sheet.dart';
 import 'package:arabic_pdf_editor/l10n/gen/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
@@ -78,5 +79,53 @@ void main() {
     expect(saved.blocks.first.plainText, 'تقرير');
     expect(saved.blocks[1].plainText, 'الفقرة');
     expect(saved.blocks[1].type, BlockType.paragraph);
+  });
+
+  testWidgets('page setup sheet: tabs, paper sizes, custom size and design', (tester) async {
+    final doc = repo.create(title: 'مقاسات', rtl: true, fontId: FontManager.defaultFontId);
+    await pumpEditor(tester, doc.id);
+    await tester.tap(find.byIcon(Icons.tune));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    for (final tab in ['الورق', 'الهوامش', 'النص', 'التصميم', 'الرأس والتذييل']) {
+      expect(find.text(tab), findsOneWidget, reason: tab);
+    }
+    // Paper sizes from every family are offered.
+    final list = find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).last;
+    for (final label in ['A0', 'B5', 'DL', 'Letter', '4R', 'Business Card', 'ARCH E']) {
+      await tester.scrollUntilVisible(find.text(label), 150, scrollable: list);
+      expect(find.text(label), findsOneWidget, reason: label);
+    }
+    await tester.scrollUntilVisible(find.text('A5'), -150, scrollable: list);
+    await tester.tap(find.text('A5'));
+    await tester.pumpAndSettle();
+    expect(repo.byId(doc.id)!.setup.sizeId, 'a5');
+    expect(find.textContaining('A5 ·'), findsWidgets);
+
+    // Custom size in centimetres.
+    await tester.scrollUntilVisible(find.text('cm'), 200, scrollable: list);
+    await tester.tap(find.text('cm'));
+    await tester.pumpAndSettle();
+    final fields = find.descendant(of: find.byType(PageSetupPanel), matching: find.byType(TextField));
+    await tester.enterText(fields.at(0), '12');
+    await tester.enterText(fields.at(1), '18');
+    await tester.tap(find.text('تطبيق'));
+    await tester.pumpAndSettle();
+    final s = repo.byId(doc.id)!.setup;
+    expect(s.isCustomSize, isTrue);
+    expect(s.customWidthMm, closeTo(120, 0.01));
+    expect(s.customHeightMm, closeTo(180, 0.01));
+
+    // Design and header/footer tabs build without overflow.
+    await tester.tap(find.text('التصميم'));
+    await tester.pumpAndSettle();
+    expect(find.text('حدود الصفحة'), findsOneWidget);
+    await tester.tap(find.text('مزدوج'));
+    await tester.pumpAndSettle();
+    expect(repo.byId(doc.id)!.setup.borderStyle, PageBorderStyle.double);
+    await tester.tap(find.text('الرأس والتذييل'));
+    await tester.pumpAndSettle();
+    expect(find.text('+ رقم الصفحة'), findsNWidgets(2));
+    expect(tester.takeException(), isNull);
   });
 }

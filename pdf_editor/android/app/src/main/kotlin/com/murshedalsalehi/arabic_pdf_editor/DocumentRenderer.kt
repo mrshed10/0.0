@@ -76,79 +76,205 @@ class DocumentRenderer(private val typeface: (String?, Boolean) -> Typeface) {
         if (floatWidth > 0f && y < floatBottom) y = floatBottom
         floatWidth = 0f
     }
-    private var numbers: Map<*, *>? = null
+    // Page decorations (see PageDecor in Dart).
+    private var background: Int? = null
+    private var border: Map<*, *>? = null
+    private var watermark: Map<*, *>? = null
+    private var slots: List<Map<*, *>> = emptyList()
+    private var decor: Map<*, *>? = null
+    private var marginTopPt = 0f
+    private var marginBottomPt = 0f
+    private var totalPages = 0
 
-    private val canvas: Canvas get() = page!!.canvas
+    // Measuring only (page count): nothing is drawn or written.
+    private var dry = false
+    private var open = false
+    private val blank by lazy { Canvas() }
+
+    private val canvas: Canvas get() = if (dry) blank else page!!.canvas
 
     private fun finishPage() {
-        val p = page ?: return
-        numbers?.let { drawPageNumber(it) }
-        doc.finishPage(p)
+        if (!open) return
+        if (!dry) {
+            drawSlots()
+            doc.finishPage(page!!)
+        }
         page = null
+        open = false
         lines.add(pageLines)
         pageLines = ArrayList()
     }
 
-    /** Footer page number, drawn with the document's font so it is embedded once. */
-    private fun drawPageNumber(o: Map<*, *>) {
-        var label = pageNo.toString()
-        if (o["arabicDigits"] == true) label = label.map { if (it in '0'..'9') '\u0660' + (it - '0') else it }.joinToString("")
+    /** Arabic-Indic digits on right-to-left lines when the document asks for them. */
+    private fun digits(n: Int, rtl: Boolean): String {
+        val s = n.toString()
+        return if (rtl && decor?.get("arabicDigits") == true) s.map { '\u0660' + (it - '0') }.joinToString("") else s
+    }
+
+    /** Header, footer and page number lines in the top and bottom margins. */
+    private fun drawSlots() {
+        val d = decor ?: return
+        if (slots.isEmpty() || (pageNo == 1 && d["skipFirst"] == true)) return
+        val size = (d["size"] as Number).toFloat()
+        val paint = TextPaint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
+            textSize = size * k
+            typeface = typeface(d["fontPath"] as? String, false)
+            color = (d["color"] as Number).toLong().toInt()
+        }
+        val widthPt = pageW - 2 * side
+        for (slot in slots) {
+            val rtl = slot["rtl"] == true
+            val text = (slot["text"] as String).replace("{pages}", digits(totalPages, rtl)).replace("{page}", digits(pageNo, rtl))
+            val align = when (slot["side"] as? String) {
+                "left" -> if (rtl) "end" else "start"
+                "right" -> if (rtl) "start" else "end"
+                else -> "center"
+            }
+            val layout = StaticLayout.Builder.obtain(text, 0, text.length, paint, max(1, (widthPt * k).toInt()))
+                .setAlignment(
+                    when (align) {
+                        "center" -> Layout.Alignment.ALIGN_CENTER
+                        "end" -> Layout.Alignment.ALIGN_OPPOSITE
+                        else -> Layout.Alignment.ALIGN_NORMAL
+                    },
+                )
+                .setTextDirection(if (rtl) TextDirectionHeuristics.RTL else TextDirectionHeuristics.LTR)
+                .setIncludePad(false)
+                .setMaxLines(1)
+                .setEllipsize(android.text.TextUtils.TruncateAt.END)
+                .build()
+            val h = layout.height / k
+            val center = if (slot["top"] == true) marginTopPt / 2 else pageH - marginBottomPt / 2
+            val ly = center - h / 2
+            val c = canvas
+            c.save()
+            c.translate(side, ly)
+            c.scale(1 / k, 1 / k)
+            layout.draw(c)
+            c.restore()
+            TextLines.add(pageLines, layout, 0, layout.lineCount - 1, side, ly, k)
+        }
+    }
+
+    /** Paper color, watermark and border, under the content. */
+    private fun drawBackground() {
+        val c = canvas
+        background?.let { c.drawColor(it) }
+        watermark?.let { drawWatermark(c, it) }
+        border?.let { drawBorder(c, it) }
+    }
+
+    private fun drawWatermark(c: Canvas, w: Map<*, *>) {
+        val text = (w["text"] as? String)?.trim().orEmpty()
+        if (text.isEmpty()) return
+        val angle = (w["angle"] as Number).toFloat()
+        var size = (w["size"] as Number).toFloat()
         val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            textSize = (o["size"] as Number).toFloat() * k
-            typeface = typeface(o["fontPath"] as? String, false)
-            color = (o["color"] as Number).toLong().toInt()
+            typeface = typeface(w["fontPath"] as? String, false)
+            color = (w["color"] as Number).toLong().toInt()
+            textSize = size * k
         }
-        val w = paint.measureText(label) / k
-        val margin = (o["margin"] as Number).toFloat()
-        val x = when (o["position"] as? String) {
-            "left" -> side
-            "right" -> pageW - side - w
-            else -> (pageW - w) / 2
+        // Fit the line inside the page along the chosen angle.
+        val rad = Math.toRadians(angle.toDouble())
+        val cos = kotlin.math.abs(kotlin.math.cos(rad)).toFloat()
+        val sin = kotlin.math.abs(kotlin.math.sin(rad)).toFloat()
+        val room = 0.85f * minOf(if (cos > 0.01f) pageW / cos else Float.MAX_VALUE, if (sin > 0.01f) pageH / sin else Float.MAX_VALUE)
+        val natural = paint.measureText(text) / k
+        if (natural > room) {
+            size *= room / natural
+            paint.textSize = size * k
         }
-        val baseline = pageH - margin
-        val size = (o["size"] as Number).toFloat()
-        pageLines.add(TextLines.line(label, x, baseline - size, w, size * 1.3f, false))
-        canvas.save()
-        canvas.translate(x, baseline)
-        canvas.scale(1 / k, 1 / k)
-        canvas.drawText(label, 0f, 0f, paint)
-        canvas.restore()
+        val widthPx = ceil(paint.measureText(text)).toInt() + 2
+        val rtl = w["rtl"] == true
+        val layout = StaticLayout.Builder.obtain(text, 0, text.length, paint, max(1, widthPx))
+            .setAlignment(Layout.Alignment.ALIGN_CENTER)
+            .setTextDirection(if (rtl) TextDirectionHeuristics.RTL else TextDirectionHeuristics.LTR)
+            .setIncludePad(false)
+            .build()
+        c.save()
+        c.translate(pageW / 2, pageH / 2)
+        c.rotate(angle)
+        c.scale(1 / k, 1 / k)
+        c.translate(-layout.width / 2f, -layout.height / 2f)
+        layout.draw(c)
+        c.restore()
+    }
+
+    private fun drawBorder(c: Canvas, b: Map<*, *>) {
+        val width = (b["width"] as Number).toFloat()
+        val inset = (b["inset"] as Number).toFloat()
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = width
+            color = (b["color"] as Number).toLong().toInt()
+        }
+        when (b["style"] as? String) {
+            "dashed" -> paint.pathEffect = android.graphics.DashPathEffect(floatArrayOf(width * 4, width * 3), 0f)
+            "double" -> {
+                val gap = width * 2.5f
+                c.drawRect(inset + gap, inset + gap, pageW - inset - gap, pageH - inset - gap, paint)
+            }
+        }
+        c.drawRect(inset, inset, pageW - inset, pageH - inset, paint)
     }
 
     private fun newPage() {
         floatWidth = 0f
         finishPage()
         pageNo++
-        page = doc.startPage(
-            // Whole points only: A4 595.28 × 841.89 → the standard 595 × 842.
-            PdfDocument.PageInfo.Builder(pageW.roundToInt(), pageH.roundToInt(), pageNo).create(),
-        )
+        if (!dry) {
+            page = doc.startPage(
+                // Whole points only: A4 595.28 × 841.89 → the standard 595 × 842.
+                PdfDocument.PageInfo.Builder(pageW.roundToInt(), pageH.roundToInt(), pageNo).create(),
+            )
+        }
+        open = true
+        if (!dry) drawBackground()
         y = top
-    }
-
-    private fun ensurePage() {
-        if (page == null) newPage()
     }
 
     private val atPageTop get() = y <= top + 0.01f
 
+    /**
+     * Lays the document out and writes the PDF to `outPath`; with `measure`
+     * only counts the pages. A `{pages}` field in a header or footer takes
+     * a measuring pass first.
+     */
     fun render(args: Map<*, *>): Map<String, Any> {
         pageW = (args["pageWidth"] as Number).toFloat()
         pageH = (args["pageHeight"] as Number).toFloat()
-        top = (args["marginTop"] as Number).toFloat()
-        bottom = pageH - (args["marginBottom"] as Number).toFloat()
+        marginTopPt = (args["marginTop"] as Number).toFloat()
+        marginBottomPt = (args["marginBottom"] as Number).toFloat()
+        top = marginTopPt
+        bottom = pageH - marginBottomPt
         side = (args["marginSide"] as Number).toFloat()
-        val lineHeight = (args["lineHeight"] as Number).toFloat()
-        val outPath = args["outPath"] as String
-        val blocks = (args["blocks"] as List<*>).map { it as Map<*, *> }
+        background = (args["background"] as? Number)?.toLong()?.toInt()
+        border = args["border"] as? Map<*, *>
+        watermark = args["watermark"] as? Map<*, *>
+        decor = args["decor"] as? Map<*, *>
+        slots = (decor?.get("slots") as? List<*>)?.map { it as Map<*, *> } ?: emptyList()
+        val measure = args["measure"] == true
+        totalPages = 0
+        if (measure || slots.any { (it["text"] as? String)?.contains("{pages}") == true }) {
+            totalPages = pass(args, true)
+            if (measure) return mapOf("pages" to totalPages)
+        }
+        pass(args, false)
+        return mapOf("pages" to pageNo, "images" to images.toList(), "lines" to lines.toList())
+    }
 
-        doc = PdfDocument()
+    private fun pass(args: Map<*, *>, measuring: Boolean): Int {
+        val lineHeight = (args["lineHeight"] as Number).toFloat()
+        val blocks = (args["blocks"] as List<*>).map { it as Map<*, *> }
+        dry = measuring
+        if (!dry) doc = PdfDocument()
         page = null
+        open = false
         pageNo = 0
+        floatWidth = 0f
         images.clear()
         lines.clear()
         pageLines = ArrayList()
-        numbers = args["pageNumbers"] as? Map<*, *>
         try {
             newPage()
             blocks.forEachIndexed { index, b ->
@@ -162,10 +288,10 @@ class DocumentRenderer(private val typeface: (String?, Boolean) -> Typeface) {
                 }
             }
             finishPage()
-            FileOutputStream(File(outPath)).use { doc.writeTo(it) }
-            return mapOf("pages" to pageNo, "images" to images.toList(), "lines" to lines.toList())
+            if (!dry) FileOutputStream(File(args["outPath"] as String)).use { doc.writeTo(it) }
+            return pageNo
         } finally {
-            doc.close()
+            if (!dry) doc.close()
         }
     }
 

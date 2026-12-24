@@ -62,7 +62,8 @@ import 'app_localizations_en.dart';
 /// be consistent with the languages listed in the AppLocalizations.supportedLocales
 /// property.
 abstract class AppLocalizations {
-  AppLocalizations(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -70,7 +71,8 @@ abstract class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
   }
 
-  static const LocalizationsDelegate<AppLocalizations> delegate = _AppLocalizationsDelegate();
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
 
   /// A list of this localizations delegate along with the default localizations
   /// delegates.
@@ -81,13 +83,17 @@ abstract class AppLocalizations {
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
   /// of delegates is preferred or required.
-  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
-    delegate,
-    ...GlobalMaterialLocalizations.delegates,
-  ];
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[Locale('ar'), Locale('en')];
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('ar'),
+    Locale('en'),
+  ];
 
   /// No description provided for @appTitle.
   ///
@@ -860,7 +866,7 @@ abstract class AppLocalizations {
   /// No description provided for @numberFormat.
   ///
   /// In en, this message translates to:
-  /// **'Format'**
+  /// **'Number style'**
   String get numberFormat;
 
   /// No description provided for @arabicDigits.
@@ -872,7 +878,7 @@ abstract class AppLocalizations {
   /// No description provided for @skipFirstPage.
   ///
   /// In en, this message translates to:
-  /// **'Skip first page'**
+  /// **'Hide header, footer and number on the first page (cover)'**
   String get skipFirstPage;
 
   /// No description provided for @watermarkText.
@@ -4702,9 +4708,268 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The file is damaged or not a valid PDF.'**
   String get errorDamaged;
+
+  /// No description provided for @pageTabPaper.
+  ///
+  /// In en, this message translates to:
+  /// **'Paper'**
+  String get pageTabPaper;
+
+  /// No description provided for @pageTabMargins.
+  ///
+  /// In en, this message translates to:
+  /// **'Margins'**
+  String get pageTabMargins;
+
+  /// No description provided for @pageTabText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get pageTabText;
+
+  /// No description provided for @pageTabDesign.
+  ///
+  /// In en, this message translates to:
+  /// **'Design'**
+  String get pageTabDesign;
+
+  /// No description provided for @pageTabHeaderFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Header & footer'**
+  String get pageTabHeaderFooter;
+
+  /// No description provided for @paperGroupIsoA.
+  ///
+  /// In en, this message translates to:
+  /// **'ISO A'**
+  String get paperGroupIsoA;
+
+  /// No description provided for @paperGroupIsoB.
+  ///
+  /// In en, this message translates to:
+  /// **'ISO B'**
+  String get paperGroupIsoB;
+
+  /// No description provided for @paperGroupIsoC.
+  ///
+  /// In en, this message translates to:
+  /// **'ISO C & envelopes'**
+  String get paperGroupIsoC;
+
+  /// No description provided for @paperGroupAnsi.
+  ///
+  /// In en, this message translates to:
+  /// **'North American (ANSI)'**
+  String get paperGroupAnsi;
+
+  /// No description provided for @paperGroupPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos & cards'**
+  String get paperGroupPhoto;
+
+  /// No description provided for @paperGroupArch.
+  ///
+  /// In en, this message translates to:
+  /// **'Architectural (ARCH)'**
+  String get paperGroupArch;
+
+  /// No description provided for @paperGroupCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom size'**
+  String get paperGroupCustom;
+
+  /// No description provided for @paperCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get paperCustom;
+
+  /// No description provided for @paperWidth.
+  ///
+  /// In en, this message translates to:
+  /// **'Width'**
+  String get paperWidth;
+
+  /// No description provided for @paperHeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Height'**
+  String get paperHeight;
+
+  /// No description provided for @paperUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit'**
+  String get paperUnit;
+
+  /// No description provided for @paperCustomRange.
+  ///
+  /// In en, this message translates to:
+  /// **'From {min} to {max}. Your last custom size is remembered on this device.'**
+  String paperCustomRange(String min, String max);
+
+  /// No description provided for @paperApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get paperApply;
+
+  /// No description provided for @pageDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} · {size} · {pt} pt'**
+  String pageDetails(String name, String size, String pt);
+
+  /// No description provided for @marginsFitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Margins were reduced to fit the small page.'**
+  String get marginsFitted;
+
+  /// No description provided for @pageColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Page color'**
+  String get pageColor;
+
+  /// No description provided for @pageColorWhite.
+  ///
+  /// In en, this message translates to:
+  /// **'White'**
+  String get pageColorWhite;
+
+  /// No description provided for @pageBorder.
+  ///
+  /// In en, this message translates to:
+  /// **'Page border'**
+  String get pageBorder;
+
+  /// No description provided for @borderNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get borderNone;
+
+  /// No description provided for @borderSingle.
+  ///
+  /// In en, this message translates to:
+  /// **'Single'**
+  String get borderSingle;
+
+  /// No description provided for @borderDouble.
+  ///
+  /// In en, this message translates to:
+  /// **'Double'**
+  String get borderDouble;
+
+  /// No description provided for @borderDashed.
+  ///
+  /// In en, this message translates to:
+  /// **'Dashed'**
+  String get borderDashed;
+
+  /// No description provided for @borderWidth.
+  ///
+  /// In en, this message translates to:
+  /// **'Thickness'**
+  String get borderWidth;
+
+  /// No description provided for @borderInset.
+  ///
+  /// In en, this message translates to:
+  /// **'Distance from edge'**
+  String get borderInset;
+
+  /// No description provided for @borderColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Border color'**
+  String get borderColor;
+
+  /// No description provided for @watermarkNoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave empty for no watermark.'**
+  String get watermarkNoneHint;
+
+  /// No description provided for @watermarkAngle.
+  ///
+  /// In en, this message translates to:
+  /// **'Angle'**
+  String get watermarkAngle;
+
+  /// No description provided for @headerText.
+  ///
+  /// In en, this message translates to:
+  /// **'Header text'**
+  String get headerText;
+
+  /// No description provided for @footerText.
+  ///
+  /// In en, this message translates to:
+  /// **'Footer text'**
+  String get footerText;
+
+  /// No description provided for @insertPageNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'+ Page number'**
+  String get insertPageNumber;
+
+  /// No description provided for @insertPageCount.
+  ///
+  /// In en, this message translates to:
+  /// **'+ Page count'**
+  String get insertPageCount;
+
+  /// No description provided for @decorTokensHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{a} = page number, {b} = page count.'**
+  String decorTokensHint(String a, String b);
+
+  /// No description provided for @decorColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Header & footer color'**
+  String get decorColor;
+
+  /// No description provided for @bandTop.
+  ///
+  /// In en, this message translates to:
+  /// **'Top'**
+  String get bandTop;
+
+  /// No description provided for @bandBottom.
+  ///
+  /// In en, this message translates to:
+  /// **'Bottom'**
+  String get bandBottom;
+
+  /// No description provided for @docPagesLive.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 page} other{{count} pages}}'**
+  String docPagesLive(int count);
+
+  /// No description provided for @docPagesCounting.
+  ///
+  /// In en, this message translates to:
+  /// **'Counting pages…'**
+  String get docPagesCounting;
+
+  /// No description provided for @docPagesTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages after automatic layout — tap to preview'**
+  String get docPagesTooltip;
 }
 
-class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
   const _AppLocalizationsDelegate();
 
   @override
@@ -4713,7 +4978,8 @@ class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> 
   }
 
   @override
-  bool isSupported(Locale locale) => <String>['ar', 'en'].contains(locale.languageCode);
+  bool isSupported(Locale locale) =>
+      <String>['ar', 'en'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;

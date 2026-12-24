@@ -1,6 +1,10 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import '../arabic/text_spec.dart';
+import 'page_size.dart';
+
+export 'page_size.dart';
 
 /// Rich-text document model for the A4 document creator.
 ///
@@ -185,9 +189,23 @@ class DocBlock {
   );
 }
 
-enum NumberPosition { bottomCenter, bottomStart, bottomEnd }
+enum NumberPosition { bottomCenter, bottomStart, bottomEnd, topCenter, topStart, topEnd }
 
-/// Page and default text settings. A4 portrait in points.
+extension NumberPositionX on NumberPosition {
+  bool get top => index >= NumberPosition.topCenter.index;
+  BlockAlign get align => switch (this) {
+    NumberPosition.bottomStart || NumberPosition.topStart => BlockAlign.start,
+    NumberPosition.bottomEnd || NumberPosition.topEnd => BlockAlign.end,
+    _ => BlockAlign.center,
+  };
+}
+
+/// How the page number reads: "3", "3 / 10" or "Page 3 of 10".
+enum PageNumberFormat { plain, slashTotal, pageOfTotal }
+
+enum PageBorderStyle { none, single, double, dashed }
+
+/// Page, decoration and default text settings, in PDF points.
 class PageSetup {
   PageSetup({
     this.marginTop = defaultMargin,
@@ -200,7 +218,28 @@ class PageSetup {
     this.pageNumbers = false,
     this.arabicDigits = true,
     this.numberPosition = NumberPosition.bottomCenter,
+    this.numberFormat = PageNumberFormat.plain,
     this.landscape = false,
+    this.sizeId = 'a4',
+    this.customWidthMm = 210,
+    this.customHeightMm = 297,
+    this.unit = PageUnit.mm,
+    this.pageColor,
+    this.borderStyle = PageBorderStyle.none,
+    this.borderColor = const Color(0xFF37474F),
+    this.borderWidth = 1,
+    this.borderInsetMm = 10,
+    this.watermark = '',
+    this.watermarkColor = const Color(0xFF9E9E9E),
+    this.watermarkOpacity = 0.18,
+    this.watermarkSize = 64,
+    this.watermarkAngle = -45,
+    this.header = '',
+    this.headerAlign = BlockAlign.center,
+    this.footer = '',
+    this.footerAlign = BlockAlign.start,
+    this.decorColor = const Color(0xFF616161),
+    this.skipFirstPage = false,
   });
 
   /// ISO A4: 210 × 297 mm = 595.28 × 841.89 pt.
@@ -210,11 +249,18 @@ class PageSetup {
   /// Safe default margin for home and office printers: 20 mm.
   static const defaultMargin = 20 * mm;
 
-  /// Pixel size of one A4 page exported as an image at [exportDpi]
-  /// (2480 × 3508 px at 300 DPI, portrait).
+  /// Pixel size of one page exported as an image at [exportDpi]
+  /// (2480 × 3508 px for A4 portrait at 300 DPI).
   static const exportDpi = 300.0;
   static ({int width, int height}) pixelSize(Size page, [double dpi = exportDpi]) =>
       (width: (page.width * dpi / 72).round(), height: (page.height * dpi / 72).round());
+
+  /// The DPI for exporting [page] as images: 300, lowered for big posters so
+  /// the longest side stays within [maxPixels] (memory on phones).
+  static double exportDpiFor(Size page, {int maxPixels = 7016}) {
+    final longest = math.max(page.width, page.height);
+    return math.min(exportDpi, maxPixels * 72 / longest);
+  }
 
   /// Margin presets in millimetres (the default is 20 mm).
   static const marginPresetsMm = [15.0, 20.0, 25.0];
@@ -233,12 +279,108 @@ class PageSetup {
   bool pageNumbers;
   bool arabicDigits;
   NumberPosition numberPosition;
+  PageNumberFormat numberFormat;
   bool landscape;
 
+  /// A [PageSizePreset] id, or [PageSizePreset.customId].
+  String sizeId;
+
+  /// The user-defined size (portrait or not, as entered), in millimetres.
+  double customWidthMm;
+  double customHeightMm;
+
+  /// Unit the sizes and margins are shown in.
+  PageUnit unit;
+
+  /// Paper color; null = white.
+  Color? pageColor;
+  PageBorderStyle borderStyle;
+  Color borderColor;
+
+  /// Line width in points.
+  double borderWidth;
+
+  /// Distance of the border from the paper edge.
+  double borderInsetMm;
+
+  /// Diagonal text behind the content; empty = none.
+  String watermark;
+  Color watermarkColor;
+  double watermarkOpacity;
+  double watermarkSize;
+
+  /// Degrees; negative rises to the right.
+  double watermarkAngle;
+
+  /// Running header and footer. `{page}` and `{pages}` are replaced by the
+  /// page number and the page count.
+  String header;
+  BlockAlign headerAlign;
+  String footer;
+  BlockAlign footerAlign;
+
+  /// Header, footer and page number color.
+  Color decorColor;
+
+  /// No header, footer or number on the first page (a cover).
+  bool skipFirstPage;
+
+  bool get isCustomSize => sizeId == PageSizePreset.customId;
+
+  PageSizePreset? get preset => isCustomSize ? null : (PageSizePreset.byId(sizeId) ?? PageSizePreset.a4);
+
+  /// The paper as entered (millimetres), before the orientation is applied.
+  Size get paperMm {
+    final p = preset;
+    if (p != null) return Size(p.widthMm, p.heightMm);
+    double clamp(double v) => v.clamp(PageSizePreset.customMinMm, PageSizePreset.customMaxMm).toDouble();
+    return Size(clamp(customWidthMm), clamp(customHeightMm));
+  }
+
   /// The page in points, in the chosen orientation.
-  Size get pageSize => landscape ? a4.flipped : a4;
+  Size get pageSize {
+    final mmSize = paperMm;
+    final pt = Size(mmSize.width * mm, mmSize.height * mm);
+    final isWide = pt.width > pt.height;
+    return landscape != isWide ? pt.flipped : pt;
+  }
+
+  /// "A4", "Letter", "ARCH C" or "Custom" (null).
+  String? get sizeLabel => preset?.label;
 
   double get contentWidth => pageSize.width - 2 * marginSide;
+
+  bool get hasBorder => borderStyle != PageBorderStyle.none;
+  bool get hasWatermark => watermark.trim().isNotEmpty;
+
+  /// Largest sensible margin for the current page: a quarter of its side.
+  double maxMarginFor(bool vertical) => (vertical ? pageSize.height : pageSize.width) * 0.25;
+
+  /// Shrinks margins that leave too little room on a small page (cards,
+  /// photos). Returns true when something changed.
+  bool fitMargins() {
+    final v = maxMarginFor(true), h = maxMarginFor(false);
+    final before = (marginTop, marginBottom, marginSide);
+    marginTop = math.min(marginTop, v);
+    marginBottom = math.min(marginBottom, v);
+    marginSide = math.min(marginSide, h);
+    return before != (marginTop, marginBottom, marginSide);
+  }
+
+  /// Picks a paper size and, for sizes used sideways (cards), the
+  /// orientation; margins are fitted to the new page.
+  void selectSize(String id) {
+    sizeId = id;
+    final p = preset;
+    if (p != null) {
+      landscape = p.wide;
+      if (p.inches != null && unit == PageUnit.mm) unit = PageUnit.inch;
+      if (p.inches == null && unit == PageUnit.inch) unit = PageUnit.mm;
+    }
+    fitMargins();
+  }
+
+  PageSetup copy() => PageSetup.fromMap(toMap());
 
   Map<String, Object?> toMap() => {
     'mt': marginTop,
@@ -251,22 +393,70 @@ class PageSetup {
     'pn': pageNumbers,
     'ad': arabicDigits,
     'np': numberPosition.name,
+    if (numberFormat != PageNumberFormat.plain) 'nf': numberFormat.name,
     if (landscape) 'land': true,
+    if (sizeId != 'a4') 'paper': sizeId,
+    if (isCustomSize) 'cw': customWidthMm,
+    if (isCustomSize) 'ch': customHeightMm,
+    if (unit != PageUnit.mm) 'unit': unit.name,
+    if (pageColor != null) 'bg': pageColor!.toARGB32(),
+    if (hasBorder)
+      'border': {'style': borderStyle.name, 'color': borderColor.toARGB32(), 'w': borderWidth, 'inset': borderInsetMm},
+    if (hasWatermark)
+      'wm': {
+        'text': watermark,
+        'color': watermarkColor.toARGB32(),
+        'op': watermarkOpacity,
+        'size': watermarkSize,
+        'angle': watermarkAngle,
+      },
+    if (header.isNotEmpty) 'hd': header,
+    if (header.isNotEmpty) 'ha': headerAlign.name,
+    if (footer.isNotEmpty) 'ft': footer,
+    if (footer.isNotEmpty) 'fa': footerAlign.name,
+    'dc': decorColor.toARGB32(),
+    if (skipFirstPage) 'skip1': true,
   };
 
-  factory PageSetup.fromMap(Map m) => PageSetup(
-    marginTop: (m['mt'] as num?)?.toDouble() ?? defaultMargin,
-    marginBottom: (m['mb'] as num?)?.toDouble() ?? defaultMargin,
-    marginSide: (m['ms'] as num?)?.toDouble() ?? defaultMargin,
-    fontId: m['font'] as String? ?? 'naskh',
-    fontSize: (m['size'] as num?)?.toDouble() ?? 12,
-    lineHeight: (m['lh'] as num?)?.toDouble() ?? 1.4,
-    rtl: m['rtl'] as bool? ?? true,
-    pageNumbers: m['pn'] as bool? ?? false,
-    arabicDigits: m['ad'] as bool? ?? true,
-    numberPosition: NumberPosition.values.asNameMap()[m['np']] ?? NumberPosition.bottomCenter,
-    landscape: m['land'] as bool? ?? false,
-  );
+  factory PageSetup.fromMap(Map m) {
+    final border = m['border'] as Map? ?? const {};
+    final wm = m['wm'] as Map? ?? const {};
+    double d(Object? v, double or) => (v as num?)?.toDouble() ?? or;
+    return PageSetup(
+      marginTop: d(m['mt'], defaultMargin),
+      marginBottom: d(m['mb'], defaultMargin),
+      marginSide: d(m['ms'], defaultMargin),
+      fontId: m['font'] as String? ?? 'naskh',
+      fontSize: d(m['size'], 12),
+      lineHeight: d(m['lh'], 1.4),
+      rtl: m['rtl'] as bool? ?? true,
+      pageNumbers: m['pn'] as bool? ?? false,
+      arabicDigits: m['ad'] as bool? ?? true,
+      numberPosition: NumberPosition.values.asNameMap()[m['np']] ?? NumberPosition.bottomCenter,
+      numberFormat: PageNumberFormat.values.asNameMap()[m['nf']] ?? PageNumberFormat.plain,
+      landscape: m['land'] as bool? ?? false,
+      sizeId: m['paper'] as String? ?? 'a4',
+      customWidthMm: d(m['cw'], 210),
+      customHeightMm: d(m['ch'], 297),
+      unit: PageUnit.values.asNameMap()[m['unit']] ?? PageUnit.mm,
+      pageColor: m['bg'] == null ? null : Color(m['bg'] as int),
+      borderStyle: PageBorderStyle.values.asNameMap()[border['style']] ?? PageBorderStyle.none,
+      borderColor: Color(border['color'] as int? ?? 0xFF37474F),
+      borderWidth: d(border['w'], 1),
+      borderInsetMm: d(border['inset'], 10),
+      watermark: wm['text'] as String? ?? '',
+      watermarkColor: Color(wm['color'] as int? ?? 0xFF9E9E9E),
+      watermarkOpacity: d(wm['op'], 0.18),
+      watermarkSize: d(wm['size'], 64),
+      watermarkAngle: d(wm['angle'], -45),
+      header: m['hd'] as String? ?? '',
+      headerAlign: BlockAlign.values.asNameMap()[m['ha']] ?? BlockAlign.center,
+      footer: m['ft'] as String? ?? '',
+      footerAlign: BlockAlign.values.asNameMap()[m['fa']] ?? BlockAlign.start,
+      decorColor: Color(m['dc'] as int? ?? 0xFF616161),
+      skipFirstPage: m['skip1'] as bool? ?? false,
+    );
+  }
 }
 
 /// Visual defaults of a block type.

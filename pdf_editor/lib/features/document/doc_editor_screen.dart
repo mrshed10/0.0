@@ -54,15 +54,47 @@ class _DocEditorScreenState extends State<DocEditorScreen> {
   bool? _printLayout;
   Timer? _saveTimer;
 
+  // Live page count after automatic pagination (null while unknown).
+  Timer? _countTimer;
+  int? _pages;
+  bool _counting = false;
+  int _countSeq = 0;
+
   @override
   void initState() {
     super.initState();
     _doc = _repo.byId(widget.docId)!;
     if (_doc.blocks.isEmpty) _doc.blocks.add(DocBlock(id: _repo.newId()));
+    _scheduleCount(immediate: true);
+  }
+
+  /// Re-counts the pages shortly after the last edit, on a snapshot of the
+  /// document; older answers are ignored.
+  void _scheduleCount({bool immediate = false}) {
+    _countTimer?.cancel();
+    _countTimer = Timer(immediate ? const Duration(milliseconds: 300) : const Duration(milliseconds: 900), () async {
+      if (!mounted) return;
+      _syncAll();
+      final snapshot = RichDoc.fromMap(_doc.toMap());
+      final seq = ++_countSeq;
+      setState(() => _counting = true);
+      int? pages;
+      try {
+        pages = await DocRenderService.pageCount(snapshot);
+      } catch (_) {
+        pages = null;
+      }
+      if (!mounted || seq != _countSeq) return;
+      setState(() {
+        _counting = false;
+        if (pages != null) _pages = pages;
+      });
+    });
   }
 
   @override
   void dispose() {
+    _countTimer?.cancel();
     _saveTimer?.cancel();
     _syncAll();
     _repo.save(_doc);
@@ -93,6 +125,7 @@ class _DocEditorScreenState extends State<DocEditorScreen> {
       _syncAll();
       _repo.save(_doc);
     });
+    _scheduleCount();
     if (mounted) setState(() {});
   }
 
@@ -343,6 +376,7 @@ class _DocEditorScreenState extends State<DocEditorScreen> {
     await showPageSetupSheet(
       context,
       _doc.setup,
+      eyedropper: _eyedropper,
       onChanged: () {
         setState(() {});
         _changed();
@@ -444,6 +478,17 @@ class _DocEditorScreenState extends State<DocEditorScreen> {
       ),
       body: Column(
         children: [
+          _PageCountBar(
+            pages: _pages,
+            counting: _counting,
+            details: pageDetailsText(l, _doc.setup),
+            onPreview: () {
+              _syncAll();
+              _repo.save(_doc);
+              Navigator.push(context, MaterialPageRoute(builder: (_) => DocPreviewScreen(doc: _doc)));
+            },
+            onSetup: _pageSetup,
+          ),
           Expanded(
             child: LayoutBuilder(
               builder: (context, cons) {
@@ -471,7 +516,7 @@ class _DocEditorScreenState extends State<DocEditorScreen> {
                         width: paperW,
                         constraints: BoxConstraints(minHeight: print ? page.height * _scale : cons.maxHeight - 32),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: s.pageColor ?? Colors.white,
                           boxShadow: const [BoxShadow(blurRadius: 8, color: Color(0x33000000), offset: Offset(0, 2))],
                           borderRadius: BorderRadius.circular(2),
                         ),
@@ -1145,6 +1190,62 @@ class _FormatBar extends StatelessWidget {
               children: [for (final w in children) Center(child: w)],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "3 pages · A4 · 210 × 297 mm": the live result of automatic pagination.
+class _PageCountBar extends StatelessWidget {
+  const _PageCountBar({
+    required this.pages,
+    required this.counting,
+    required this.details,
+    required this.onPreview,
+    required this.onSetup,
+  });
+
+  final int? pages;
+  final bool counting;
+  final String details;
+  final VoidCallback onPreview;
+  final VoidCallback onSetup;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return Material(
+      color: theme.colorScheme.surfaceContainer,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        child: Row(
+          children: [
+            Tooltip(
+              message: l.docPagesTooltip,
+              child: ActionChip(
+                visualDensity: VisualDensity.compact,
+                avatar: counting && pages == null
+                    ? const SizedBox.square(dimension: 14, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.auto_stories_outlined, size: 18),
+                label: Text(pages == null ? l.docPagesCounting : l.docPagesLive(pages!)),
+                onPressed: onPreview,
+              ),
+            ),
+            if (counting && pages != null)
+              const Padding(
+                padding: EdgeInsetsDirectional.only(start: 6),
+                child: SizedBox.square(dimension: 12, child: CircularProgressIndicator(strokeWidth: 1.5)),
+              ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: InkWell(
+                onTap: onSetup,
+                child: Text(details, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall),
+              ),
+            ),
+          ],
         ),
       ),
     );

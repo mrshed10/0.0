@@ -13,18 +13,18 @@ import '../arabic/text_spec.dart';
 import '../arabic/text_engine.dart' show StampSession;
 import '../fonts/font_manager.dart';
 import '../fonts/font_name_reader.dart';
-import '../pdf/pdf_input.dart';
-import '../pdf/pdf_stamp_service.dart';
 import '../pdf/text_layer.dart';
 import '../storage/app_paths.dart';
 import '../utils/format.dart';
 import 'doc_model.dart';
+import 'page_decor.dart';
 
-/// Turns a [RichDoc] into an A4 PDF.
+/// Turns a [RichDoc] into a PDF of the chosen paper size.
 ///
 /// On Android the text is laid out natively (HarfBuzz + ICU BiDi, the same
 /// engine as the annotation text) and paginated by `DocumentRenderer.kt`;
-/// images are then placed as JPEG streams and page numbers stamped here.
+/// images are then placed as JPEG streams here. Paper color, border,
+/// watermark, header, footer and page numbers are drawn by the renderer.
 /// Elsewhere (unit tests) a simpler Syncfusion layout is used.
 class DocRenderService {
   static const _channel = MethodChannel('arabic_pdf/text_engine');
@@ -33,12 +33,30 @@ class DocRenderService {
   static bool forceFallback = false;
 
   static Future<Uint8List> render(RichDoc doc) async {
+    doc.setup.fitMargins();
     final images = await _prepareImages(doc);
     final native = !forceFallback && await NativeTextEngine().isAvailable();
-    var bytes = native ? await _renderNative(doc, images) : await _renderFallback(doc, images);
-    // The native renderer draws page numbers itself (one embedded font).
-    if (doc.setup.pageNumbers && !native) bytes = await _pageNumbers(doc, bytes);
+    final bytes = native ? await _renderNative(doc, images) : await _renderFallback(doc, images);
     return _withInfo(bytes, doc);
+  }
+
+  /// Number of pages the document fills, for the live count in the editor.
+  /// Natively this only lays the text out (no PDF is written).
+  static Future<int> pageCount(RichDoc doc) async {
+    final images = await _prepareImages(doc);
+    if (!forceFallback && await NativeTextEngine().isAvailable()) {
+      final res = await _channel.invokeMapMethod<String, Object?>('renderDocument', {
+        ..._nativeArgs(doc, images),
+        'measure': true,
+      });
+      return (res?['pages'] as int?) ?? 1;
+    }
+    final pdf = sf.PdfDocument(inputBytes: await _renderFallback(doc, images));
+    try {
+      return pdf.pages.count;
+    } finally {
+      pdf.dispose();
+    }
   }
 
   // ------------------------------------------------------------ resolving
@@ -82,13 +100,27 @@ class DocRenderService {
 
   // --------------------------------------------------------------- images
 
+  // Encoded pictures by path + size + date, so the live page count does not
+  // re-encode them on every keystroke.
+  static final _imageCache = <String, _PreparedImage>{};
+
   static Future<Map<int, _PreparedImage>> _prepareImages(RichDoc doc) async {
     final out = <int, _PreparedImage>{};
     for (var i = 0; i < doc.blocks.length; i++) {
       final b = doc.blocks[i];
-      if (b.type != BlockType.image || b.imagePath == null || !File(b.imagePath!).existsSync()) continue;
-      final prepared = await compute(_encodeJpeg, await File(b.imagePath!).readAsBytes());
-      if (prepared != null) out[i] = prepared;
+      if (b.type != BlockType.image || b.imagePath == null) continue;
+      final f = File(b.imagePath!);
+      if (!f.existsSync()) continue;
+      final st = f.statSync();
+      final key = '${f.path}|${st.size}|${st.modified.millisecondsSinceEpoch}';
+      var prepared = _imageCache[key];
+      if (prepared == null) {
+        prepared = await compute(_encodeJpeg, await f.readAsBytes());
+        if (prepared == null) continue;
+        if (_imageCache.length >= 24) _imageCache.remove(_imageCache.keys.first);
+        _imageCache[key] = prepared;
+      }
+      out[i] = prepared;
     }
     return out;
   }
@@ -122,7 +154,7 @@ class DocRenderService {
 
   // --------------------------------------------------------------- native
 
-  static Future<Uint8List> _renderNative(RichDoc doc, Map<int, _PreparedImage> images) async {
+  static Map<String, Object?> _nativeArgs(RichDoc doc, Map<int, _PreparedImage> images) {
     final s = doc.setup;
     final prefixes = DocRenderService.prefixes(doc);
     final blocks = <Map<String, Object?>>[];
@@ -162,29 +194,50 @@ class DocRenderService {
         blocks.add({...common, 'spaceBefore': 0.0, 'spaceAfter': 0.0});
       }
     }
-    final out = p.join(AppPaths.instance.work.path, 'doc-${DateTime.now().microsecondsSinceEpoch}.pdf');
-    final res = await _channel.invokeMapMethod<String, Object?>('renderDocument', {
+    final fontPath = FontManager.instance.byId(s.fontId).path;
+    final slots = PageDecor.slots(s);
+    return {
       'pageWidth': s.pageSize.width,
       'pageHeight': s.pageSize.height,
       'marginTop': s.marginTop,
       'marginBottom': s.marginBottom,
       'marginSide': s.marginSide,
       'lineHeight': s.lineHeight,
-      'outPath': out,
       'blocks': blocks,
-      if (s.pageNumbers)
-        'pageNumbers': {
-          'fontPath': FontManager.instance.byId(s.fontId).path,
-          'size': math.max(8, s.fontSize - 2),
-          'color': 0xFF616161,
-          'arabicDigits': s.arabicDigits,
-          'margin': math.max(14, s.marginBottom / 2 - 4),
-          'position': switch (_numberPosition(s)) {
-            StampPosition.bottomLeft => 'left',
-            StampPosition.bottomRight => 'right',
-            _ => 'center',
-          },
+      if (s.pageColor != null) 'background': s.pageColor!.withValues(alpha: 1).toARGB32(),
+      if (s.hasBorder)
+        'border': {
+          'style': s.borderStyle.name,
+          'color': s.borderColor.toARGB32(),
+          'width': s.borderWidth,
+          'inset': s.borderInsetMm * PageSetup.mm,
         },
+      if (s.hasWatermark)
+        'watermark': {
+          'text': s.watermark.trim(),
+          'fontPath': fontPath,
+          'size': s.watermarkSize,
+          'color': s.watermarkColor.withValues(alpha: s.watermarkOpacity.clamp(0.03, 1.0)).toARGB32(),
+          'angle': s.watermarkAngle,
+          'rtl': (Bidi.firstStrong(s.watermark) ?? (s.rtl ? TextDir.rtl : TextDir.ltr)) == TextDir.rtl,
+        },
+      if (slots.isNotEmpty)
+        'decor': {
+          'fontPath': fontPath,
+          'size': PageDecor.size(s),
+          'color': s.decorColor.toARGB32(),
+          'arabicDigits': s.arabicDigits,
+          'skipFirst': s.skipFirstPage,
+          'slots': [for (final e in slots) e.toMap()],
+        },
+    };
+  }
+
+  static Future<Uint8List> _renderNative(RichDoc doc, Map<int, _PreparedImage> images) async {
+    final out = p.join(AppPaths.instance.work.path, 'doc-${DateTime.now().microsecondsSinceEpoch}.pdf');
+    final res = await _channel.invokeMapMethod<String, Object?>('renderDocument', {
+      ..._nativeArgs(doc, images),
+      'outPath': out,
     });
     final file = File(out);
     try {
@@ -262,6 +315,10 @@ class DocRenderService {
     Uint8List fontBytes(String path) => fonts.putIfAbsent(path, () => File(path).readAsBytesSync());
     final prefixes = DocRenderService.prefixes(doc);
     final contentBottom = s.pageSize.height - s.marginBottom;
+    // Paper color, watermark and border go under the content of every page,
+    // including the ones Syncfusion adds while paginating long text.
+    final decorFontPath = _fallbackFont(fm.byId(s.fontId).path, '${s.watermark}${s.header}${s.footer}', fontBytes);
+    pdf.pages.pageAdded = (_, args) => _fallbackBackground(args.page, s, fontBytes(decorFontPath));
     var page = pdf.pages.add();
     var y = s.marginTop;
     // Picture with text beside it (see ImageWrap).
@@ -380,6 +437,7 @@ class DocRenderService {
       }
       y += bs.spaceAfter;
     }
+    _fallbackSlots(pdf, s, fontBytes(decorFontPath));
     try {
       return Uint8List.fromList(await pdf.save());
     } finally {
@@ -387,33 +445,94 @@ class DocRenderService {
     }
   }
 
-  // ---------------------------------------------------------- page numbers
+  // ----------------------------------------------------- fallback decor
 
-  static StampPosition _numberPosition(PageSetup s) => switch (s.numberPosition) {
-    NumberPosition.bottomCenter => StampPosition.bottomCenter,
-    NumberPosition.bottomStart => s.rtl ? StampPosition.bottomRight : StampPosition.bottomLeft,
-    NumberPosition.bottomEnd => s.rtl ? StampPosition.bottomLeft : StampPosition.bottomRight,
-  };
+  static String _fallbackFont(String path, String text, Uint8List Function(String) bytes) {
+    final cov = FontNameReader.coverage(bytes(path));
+    if (text.runes.any((r) => r > 0x20 && !cov.contains(r))) return FontManager.instance.byId('amiri').path;
+    return path;
+  }
 
-  static Future<Uint8List> _pageNumbers(RichDoc doc, Uint8List bytes) async {
-    final s = doc.setup;
-    final tmp = File(p.join(AppPaths.instance.work.path, 'docnum-${DateTime.now().microsecondsSinceEpoch}.pdf'));
-    await tmp.writeAsBytes(bytes);
-    try {
-      final position = _numberPosition(s);
-      return await PdfStampService.addPageNumbers(
-        PdfInput(tmp.path),
-        PageNumberOptions(
-          position: position,
-          fontId: s.fontId,
-          fontSize: math.max(8, s.fontSize - 2),
-          color: const Color(0xFF616161),
-          arabicDigits: s.arabicDigits,
-          margin: math.max(14, math.min(s.marginSide, s.marginBottom / 2)),
+  static sf.PdfColor _pdfColor(Color c) => sf.PdfColor((c.r * 255).round(), (c.g * 255).round(), (c.b * 255).round());
+
+  static void _fallbackBackground(sf.PdfPage page, PageSetup s, Uint8List font) {
+    final g = page.graphics;
+    final size = s.pageSize;
+    if (s.pageColor != null) {
+      g.drawRectangle(brush: sf.PdfSolidBrush(_pdfColor(s.pageColor!)), bounds: Offset.zero & size);
+    }
+    if (s.hasWatermark) {
+      final text = s.watermark.trim();
+      var fontSize = s.watermarkSize;
+      var pdfFont = sf.PdfTrueTypeFont(font, fontSize);
+      final rad = s.watermarkAngle * math.pi / 180;
+      final cos = math.cos(rad).abs(), sin = math.sin(rad).abs();
+      final room =
+          0.85 *
+          math.min(cos > 0.01 ? size.width / cos : double.infinity, sin > 0.01 ? size.height / sin : double.infinity);
+      final natural = pdfFont.measureString(text).width;
+      if (natural > room) {
+        fontSize *= room / natural;
+        pdfFont = sf.PdfTrueTypeFont(font, fontSize);
+      }
+      final box = pdfFont.measureString(text);
+      final rtl = (Bidi.firstStrong(text) ?? (s.rtl ? TextDir.rtl : TextDir.ltr)) == TextDir.rtl;
+      final st = g.save();
+      g.setTransparency(s.watermarkOpacity.clamp(0.03, 1.0));
+      g.translateTransform(size.width / 2, size.height / 2);
+      g.rotateTransform(s.watermarkAngle);
+      g.drawString(
+        text,
+        pdfFont,
+        brush: sf.PdfSolidBrush(_pdfColor(s.watermarkColor)),
+        bounds: Rect.fromLTWH(-box.width / 2 - 2, -box.height / 2, box.width + 4, box.height),
+        format: sf.PdfStringFormat(
+          textDirection: rtl ? sf.PdfTextDirection.rightToLeft : sf.PdfTextDirection.leftToRight,
+          alignment: sf.PdfTextAlignment.center,
         ),
       );
-    } finally {
-      await tmp.delete();
+      g.restore(st);
+    }
+    if (s.hasBorder) {
+      final inset = s.borderInsetMm * PageSetup.mm;
+      final pen = sf.PdfPen(_pdfColor(s.borderColor), width: s.borderWidth);
+      if (s.borderStyle == PageBorderStyle.dashed) pen.dashStyle = sf.PdfDashStyle.dash;
+      g.drawRectangle(pen: pen, bounds: Rect.fromLTRB(inset, inset, size.width - inset, size.height - inset));
+      if (s.borderStyle == PageBorderStyle.double) {
+        final gap = inset + s.borderWidth * 2.5;
+        g.drawRectangle(pen: pen, bounds: Rect.fromLTRB(gap, gap, size.width - gap, size.height - gap));
+      }
+    }
+  }
+
+  static void _fallbackSlots(sf.PdfDocument pdf, PageSetup s, Uint8List font) {
+    final slots = PageDecor.slots(s);
+    if (slots.isEmpty) return;
+    final pdfFont = sf.PdfTrueTypeFont(font, PageDecor.size(s));
+    final brush = sf.PdfSolidBrush(_pdfColor(s.decorColor));
+    final total = pdf.pages.count;
+    final h = pdfFont.height * 1.2;
+    for (var i = 0; i < total; i++) {
+      if (i == 0 && s.skipFirstPage) continue;
+      final g = pdf.pages[i].graphics;
+      for (final slot in slots) {
+        final cy = PageDecor.bandCenter(s, slot.top);
+        g.drawString(
+          slot.forPage(i + 1, total, arabicDigits: s.arabicDigits),
+          pdfFont,
+          brush: brush,
+          bounds: Rect.fromLTWH(s.marginSide, cy - h / 2, s.contentWidth, h),
+          format: sf.PdfStringFormat(
+            textDirection: slot.rtl ? sf.PdfTextDirection.rightToLeft : sf.PdfTextDirection.leftToRight,
+            alignment: switch (slot.side) {
+              SlotSide.left => sf.PdfTextAlignment.left,
+              SlotSide.center => sf.PdfTextAlignment.center,
+              SlotSide.right => sf.PdfTextAlignment.right,
+            },
+            lineAlignment: sf.PdfVerticalAlignment.middle,
+          ),
+        );
+      }
     }
   }
 }

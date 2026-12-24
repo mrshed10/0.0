@@ -84,15 +84,18 @@ class _DocPreviewScreenState extends State<DocPreviewScreen> {
     final l = AppLocalizations.of(context);
     final path = await _tempFile();
     if (!mounted) return;
-    // Exactly 2480 × 3508 px (portrait) — A4 at 300 DPI.
-    final px = PageSetup.pixelSize(widget.doc.setup.pageSize);
+    // Exactly 2480 × 3508 px for A4 at 300 DPI; big posters get a lower DPI
+    // so the images stay within phone memory.
+    final page = widget.doc.setup.pageSize;
+    final dpi = PageSetup.exportDpiFor(page);
+    final px = PageSetup.pixelSize(page, dpi);
     final files = await runWithProgress(
       context,
       () => PdfRenderService.exportImages(
         PdfInput(path),
         pages: [for (var i = 1; i <= _pageCount; i++) i],
         format: ExportImageFormat.png,
-        dpi: PageSetup.exportDpi,
+        dpi: dpi,
         exactPixels: px,
       ),
     );
@@ -252,7 +255,7 @@ class _DocPreviewScreenState extends State<DocPreviewScreen> {
                               l.printPreviewInfo(
                                 l.pages(_pageCount),
                                 '${widget.doc.setup.landscape ? l.landscape : l.portrait} · '
-                                '${a4DetailsText(l, widget.doc.setup)}',
+                                '${pageDetailsText(l, widget.doc.setup)}',
                               ),
                               style: Theme.of(context).textTheme.bodySmall,
                             ),

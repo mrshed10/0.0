@@ -183,9 +183,9 @@
   "rotation": "Rotation",
   "margin": "Margin",
   "startNumber": "Start at",
-  "numberFormat": "Format",
+  "numberFormat": "Number style",
   "arabicDigits": "Arabic-Indic digits (١٢٣)",
-  "skipFirstPage": "Skip first page",
+  "skipFirstPage": "Hide header, footer and number on the first page (cover)",
   "watermarkText": "Watermark text",
   "watermarkType": "Type",
   "typeText": "Text",
@@ -1138,5 +1138,88 @@
   "errorNoSpace": "Not enough storage on the device. Free some space and try again.",
   "errorOffline": "No internet connection. This step needs internet once; everything else works offline.",
   "errorPassword": "Wrong password, or the file is protected.",
-  "errorDamaged": "The file is damaged or not a valid PDF."
+  "errorDamaged": "The file is damaged or not a valid PDF.",
+  "pageTabPaper": "Paper",
+  "pageTabMargins": "Margins",
+  "pageTabText": "Text",
+  "pageTabDesign": "Design",
+  "pageTabHeaderFooter": "Header & footer",
+  "paperGroupIsoA": "ISO A",
+  "paperGroupIsoB": "ISO B",
+  "paperGroupIsoC": "ISO C & envelopes",
+  "paperGroupAnsi": "North American (ANSI)",
+  "paperGroupPhoto": "Photos & cards",
+  "paperGroupArch": "Architectural (ARCH)",
+  "paperGroupCustom": "Custom size",
+  "paperCustom": "Custom",
+  "paperWidth": "Width",
+  "paperHeight": "Height",
+  "paperUnit": "Unit",
+  "paperCustomRange": "From {min} to {max}. Your last custom size is remembered on this device.",
+  "@paperCustomRange": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "paperApply": "Apply",
+  "pageDetails": "{name} · {size} · {pt} pt",
+  "@pageDetails": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      },
+      "pt": {
+        "type": "String"
+      }
+    }
+  },
+  "marginsFitted": "Margins were reduced to fit the small page.",
+  "pageColor": "Page color",
+  "pageColorWhite": "White",
+  "pageBorder": "Page border",
+  "borderNone": "None",
+  "borderSingle": "Single",
+  "borderDouble": "Double",
+  "borderDashed": "Dashed",
+  "borderWidth": "Thickness",
+  "borderInset": "Distance from edge",
+  "borderColor": "Border color",
+  "watermarkNoneHint": "Leave empty for no watermark.",
+  "watermarkAngle": "Angle",
+  "headerText": "Header text",
+  "footerText": "Footer text",
+  "insertPageNumber": "+ Page number",
+  "insertPageCount": "+ Page count",
+  "decorTokensHint": "{a} = page number, {b} = page count.",
+  "decorColor": "Header & footer color",
+  "bandTop": "Top",
+  "bandBottom": "Bottom",
+  "docPagesLive": "{count, plural, =1{1 page} other{{count} pages}}",
+  "@docPagesLive": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "docPagesCounting": "Counting pages…",
+  "docPagesTooltip": "Pages after automatic layout — tap to preview",
+  "@decorTokensHint": {
+    "placeholders": {
+      "a": {
+        "type": "String"
+      },
+      "b": {
+        "type": "String"
+      }
+    }
+  }
 }
