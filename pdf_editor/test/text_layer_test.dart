@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui';
@@ -82,7 +83,10 @@ void main() {
       final src = sf.PdfDocument(inputBytes: hidden);
       final template = src.pages[0].createTemplate();
       final out = sf.PdfDocument();
+      // A wide size alone is turned to portrait: set the orientation too,
+      // or most of the block falls off the page.
       out.pageSettings
+        ..orientation = sf.PdfPageOrientation.landscape
         ..size = Size(size.width + 80, size.height + 80)
         ..margins.all = 0;
       final g = out.pages.add().graphics;
@@ -113,6 +117,18 @@ void main() {
       'قال مرحباً بكم',
       'السعر 25.50 ريال (شامل الضريبة)',
       line1,
+      // Several English words in a row: their order in the file must be
+      // the reading order, not the right-to-left order they are seen in.
+      'شراء كتاب Physics 101 من المكتبة الجامعية',
+      'مراجعة ملف PDF في تطبيق OneNote قبل الامتحان',
+      'السرعة Velocity = distance / time بالتعريف',
+      'نستخدم النظام الدولي للوحدات SI Units في كل الحسابات.',
+      'الموعد 15 مارس 2026 الساعة 09:30',
+      'لقاح COVID-19 (الجرعة الثانية) في Chapter 3: Motion',
+      'الإصدار v2.5 [beta] من OneNote مع «ملاحظات» و{أقواس}',
+      'Physics 101: Velocity = distance / time في كتاب',
+      'Lecture notes — Physics 101, chapter 3',
+      'محاضرة الفيزياء — Physics',
     ];
     for (final t in samples) {
       final out = sf.PdfDocument();
@@ -125,6 +141,26 @@ void main() {
       final bytes = Uint8List.fromList(out.saveSync());
       out.dispose();
       expect((await textOf(bytes)).trim(), t);
+    }
+  });
+
+  test('lines of every size share one embedded font', () async {
+    final out = sf.PdfDocument();
+    final session = StampSession();
+    final g = out.pages.add().graphics;
+    final lines = [
+      for (var i = 0; i < 30; i++)
+        NativeLine('السطر رقم $i من Physics 101', Rect.fromLTWH(20, 20.0 + i * 24, 200.0 + i * 9, 12.0 + i % 7), true),
+    ];
+    TextLayer.draw(g, lines, Offset.zero, session);
+    final bytes = Uint8List.fromList(out.saveSync());
+    out.dispose();
+    session.dispose();
+    // Each size of a TrueType font used to be embedded on its own.
+    expect(RegExp('FontFile2').allMatches(latin1.decode(bytes)).length, 1);
+    final text = await textOf(bytes);
+    for (var i = 0; i < 30; i++) {
+      expect(text, contains('السطر رقم $i من Physics 101'));
     }
   });
 

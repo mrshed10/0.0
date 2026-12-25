@@ -90,38 +90,121 @@ class TextLayer {
   static void _drawLine(PdfGraphics g, NativeLine line, Offset origin, Uint8List bytes, StampSession session) {
     final r = line.rect.shift(origin);
     if (r.width <= 0 || r.height <= 0) return;
+    // The line is written left to right exactly as [fileOrder] gives it: no
+    // shaping and no reordering by the PDF library. The glyphs never show;
+    // what matters is their Unicode mapping and their order.
+    final text = fileOrder(line.text);
+    if (text.trim().isEmpty) return;
     final format = PdfStringFormat(
-      textDirection: line.rtl ? PdfTextDirection.rightToLeft : PdfTextDirection.leftToRight,
-      alignment: line.rtl ? PdfTextAlignment.right : PdfTextAlignment.left,
+      textDirection: PdfTextDirection.none,
+      alignment: PdfTextAlignment.left,
       wordWrap: PdfWordWrapType.none,
     );
-    // Size the invisible text to cover the drawn line, so selection and search
-    // highlights land where the reader sees the words.
-    PdfFont font(double size) {
-      final key = 'tl|f|${size.toStringAsFixed(2)}';
-      return session.cache.putIfAbsent(key, () => PdfTrueTypeFont(bytes, size)) as PdfFont;
-    }
-
+    // One font object for every line: each size of a TrueType font is
+    // embedded in the PDF on its own, so lines take their size from a scale
+    // instead.
     const probe = 20.0;
-    final probeFont = font(probe);
-    final measured = probeFont.measureString(line.text, format: format).width;
+    final f = session.cache.putIfAbsent('tl|font', () => PdfTrueTypeFont(bytes, probe)) as PdfFont;
+    final measured = f.measureString(text, format: format).width;
     if (measured <= 0) return;
-    // Fit the line's width, and its height by the font's real line height
-    // (Syncfusion skips lines that do not fit their bounds vertically).
-    final byWidth = probe * r.width / measured;
-    final byHeight = probe * r.height / probeFont.height;
-    final size = math.max(1.0, math.min(byWidth, byHeight) * 0.98);
-    final f = font(double.parse(size.toStringAsFixed(1)));
-    final h = f.height;
-    final top = r.center.dy - h / 2;
-    final slack = r.width * 0.5 + size;
-    g.drawString(
-      line.text,
-      f,
-      brush: PdfBrushes.black,
-      bounds: Rect.fromLTRB(line.rtl ? r.left - slack : r.left, top, line.rtl ? r.right : r.right + slack, top + h * 2),
-      format: format,
-    );
+    // Cover the drawn line, so selection and search highlights land where
+    // the reader sees the words: fit its width, and its height by the
+    // font's real line height (Syncfusion skips lines that do not fit their
+    // bounds vertically).
+    final scale = math.max(1 / probe, math.min(r.width / measured, r.height / f.height) * 0.98);
+    // Drawn at the font's own size in a template, which the page scales:
+    // PdfGraphics has no scale transform.
+    final w = measured * 1.5 + probe;
+    final h = f.height * 2;
+    final t = PdfTemplate(w, h);
+    t.graphics!.drawString(text, f, brush: PdfBrushes.black, bounds: Rect.fromLTWH(0, 0, w, h), format: format);
+    g.drawPdfTemplate(t, Offset(r.left, r.center.dy - f.height * scale / 2), Size(w * scale, h * scale));
+  }
+
+  /// The characters of a line of logical [text], in the order to write them
+  /// left to right so that text extraction gives [text] back.
+  ///
+  /// PDF readers take the characters of a line left to right and run a bidi
+  /// algorithm on them to recover the reading order. PDFium (Chrome, Android
+  /// viewers, and this app's search and text export) runs a simplified one
+  /// (core/fxcrt/fx_bidi.cpp, core/fpdftext/cpdf_textpage.cpp): it splits
+  /// the line into strong-left, strong-right, weak (digits, harakat,
+  /// `.,:/+-%` ...) and neutral segments, and if right-to-left segments
+  /// outnumber left-to-right ones it reverses the order of all segments,
+  /// reversing (and mirroring) right-to-left ones and neutral ones read in
+  /// a right-to-left stretch. Given the true visual order, an English
+  /// phrase such as "Physics 101" in an Arabic line, three segments to it,
+  /// comes out as "101 Physics". This returns the order that its rules turn
+  /// back into [text]; where there is no such phrase it is the visual order
+  /// every other reader expects too.
+  static String fileOrder(String text) {
+    final chars = text.runes.toList();
+    final n = chars.length;
+    if (n == 0) return text;
+    final cls = [for (final c in chars) _pdfiumClass(c)];
+    final segments = <(int, int)>[];
+    for (var i = 0; i < n;) {
+      var j = i + 1;
+      while (j < n && cls[j] == cls[i]) {
+        j++;
+      }
+      segments.add((i, j));
+      i = j;
+    }
+    final nR = segments.where((s) => cls[s.$1] == _right).length;
+    final nL = segments.where((s) => cls[s.$1] == _left).length;
+    // A tie reads left to right in the PDFium Android and Chrome ship.
+    final rtlLine = nR > nL;
+    var cur = rtlLine ? _right : _left;
+    final out = <List<int>>[];
+    for (final (a, b) in segments) {
+      final c = cls[a];
+      final reverse = c == _right || (c == _neutral && cur == _right);
+      if (reverse) {
+        cur = _right;
+      } else if (c != _weak) {
+        cur = _left;
+      }
+      final seg = chars.sublist(a, b);
+      out.add(reverse ? [for (final ch in seg.reversed) _mirror[ch] ?? ch] : seg);
+    }
+    return String.fromCharCodes([for (final seg in rtlLine ? out.reversed : out) ...seg]);
+  }
+
+  static const _mirror = {
+    0x28: 0x29, 0x29: 0x28, 0x3C: 0x3E, 0x3E: 0x3C, 0x5B: 0x5D, 0x5D: 0x5B, 0x7B: 0x7D, 0x7D: 0x7B, //
+    0xAB: 0xBB, 0xBB: 0xAB, 0x2039: 0x203A, 0x203A: 0x2039,
+  };
+
+  static const _neutral = 0, _left = 1, _weak = 2, _right = 3;
+
+  /// The class PDFium's text extraction gives [c]: left (L), weak (EN, AN,
+  /// NSM, CS, ES, ET, BN), right (R, AL) or neutral.
+  static int _pdfiumClass(int c) {
+    if (c >= 0x30 && c <= 0x39) return _weak;
+    if ((c >= 0x41 && c <= 0x5A) || (c >= 0x61 && c <= 0x7A)) return _left;
+    if (c < 0x80) {
+      return switch (c) {
+        0x2B || 0x2D || 0x23 || 0x24 || 0x25 || 0x2C || 0x2E || 0x2F || 0x3A => _weak,
+        _ => _neutral,
+      };
+    }
+    if (c == 0xA0 || c == 0xB0 || c == 0xA2 || c == 0xA3 || c == 0xA5 || c == 0xB1) return _weak;
+    if (c >= 0x0300 && c <= 0x036F) return _weak;
+    if (c >= 0x0590 && c <= 0x08FF) {
+      if ((c >= 0x0660 && c <= 0x066C) || (c >= 0x06F0 && c <= 0x06F9) || c == 0x060C) return _weak;
+      if ((c >= 0x0610 && c <= 0x061A) || (c >= 0x064B && c <= 0x065F) || c == 0x0670) return _weak;
+      if ((c >= 0x06D6 && c <= 0x06DC) || (c >= 0x06DF && c <= 0x06E4) || c == 0x06E7 || c == 0x06E8) return _weak;
+      if (c >= 0x06EA && c <= 0x06ED) return _weak;
+      return _right;
+    }
+    if ((c >= 0xFB1D && c <= 0xFDFF) || (c >= 0xFE70 && c <= 0xFEFC)) return _right;
+    if (c >= 0x200B && c <= 0x200D) return _weak;
+    if (c == 0x200E) return _left;
+    if (c == 0x200F) return _right;
+    if (c >= 0x2000 && c <= 0x2BFF) return c == 0x2030 || c == 0x2031 ? _weak : _neutral;
+    if (c >= 0x00C0 && c != 0xD7 && c != 0xF7) return _left;
+    return _neutral;
   }
 
   static final _objRe = RegExp(r'(\d+) 0 obj');

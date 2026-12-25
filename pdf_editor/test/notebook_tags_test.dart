@@ -1,5 +1,8 @@
 import 'dart:math' as math;
 
+import 'package:arabic_pdf_editor/core/arabic/fallback_text_engine.dart';
+import 'package:arabic_pdf_editor/core/arabic/text_engine.dart';
+import 'package:arabic_pdf_editor/core/arabic/text_spec.dart';
 import 'package:arabic_pdf_editor/core/notebook/note_layout.dart';
 import 'package:arabic_pdf_editor/core/notebook/note_pdf.dart';
 import 'package:arabic_pdf_editor/core/notebook/note_tags.dart';
@@ -256,6 +259,17 @@ void main() {
       }
     });
 
+    test('every text is prepared in one batch (each font embedded once)', () async {
+      final engine = _RecordingEngine();
+      final tags = [NoteTag(paragraph: 0, todo: true, done: true), NoteTag(paragraph: 2, todo: true)];
+      await NotePdf.render(page(tags: tags), engine: engine);
+      expect(engine.batches, 1);
+      expect(engine.drawn, isNotEmpty);
+      // Nothing is laid out on its own after the batch.
+      expect(engine.drawn.where((k) => !engine.prepared.contains(k)), isEmpty);
+      expect(engine.measured.where((k) => !engine.prepared.contains(k)), isEmpty);
+    });
+
     test('tags change nothing in the text: same lines, same text layer', () async {
       final text = <(int, String, Rect)>[];
       final tagged = <(int, String, Rect)>[];
@@ -285,4 +299,41 @@ void main() {
       expect(b, contains('Lecture notes'));
     });
   });
+}
+
+/// Wraps the fallback engine and records what is prepared and drawn.
+class _RecordingEngine implements TextEngine {
+  final _inner = FallbackTextEngine();
+  var batches = 0;
+  final prepared = <String>{};
+  final drawn = <String>[];
+  final measured = <String>[];
+
+  static String _key(TextSpec s) =>
+      '${s.text}|${s.fontPath}|${s.fontSize}|${s.bold}|${s.color.toARGB32()}|${s.direction}|${s.align}';
+
+  @override
+  String get id => 'recording';
+
+  @override
+  Future<bool> isAvailable() async => true;
+
+  @override
+  Future<void> prepare(List<TextSpec> specs, StampSession session) async {
+    batches++;
+    prepared.addAll(specs.map(_key));
+    await _inner.prepare(specs, session);
+  }
+
+  @override
+  Future<Size> measure(TextSpec spec, StampSession session) {
+    measured.add(_key(spec));
+    return _inner.measure(spec, session);
+  }
+
+  @override
+  Future<Size> draw(sf.PdfGraphics graphics, TextSpec spec, Offset topLeft, StampSession session) {
+    drawn.add(_key(spec));
+    return _inner.draw(graphics, spec, topLeft, session);
+  }
 }

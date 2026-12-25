@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:flutter/painting.dart' show StrutStyle, TextStyle;
 import 'package:syncfusion_flutter_pdf/pdf.dart' as sf;
 
+import '../pdf/pdf_dedupe.dart';
 import '../arabic/arabic_text_service.dart';
 import '../arabic/text_engine.dart';
 import '../arabic/text_spec.dart';
@@ -46,10 +47,16 @@ class NotePdf {
       final color = NoteLayout.textColor(p);
       final dir = page.rtl ? TextDir.rtl : TextDir.ltr;
 
+      // Every text of the page, gathered by a first pass: the native engine
+      // then renders them together, and the PDF embeds each font once
+      // rather than once per line.
+      final pending = <TextSpec>[];
+      var gather = true;
+
       // Draws [text] on [slot] with its baseline where the editor has it;
       // a finished to-do's line is struck through.
       Future<void> put(
-        sf.PdfGraphics g,
+        sf.PdfGraphics? g,
         int sheet,
         int slot,
         String text,
@@ -67,6 +74,10 @@ class NotePdf {
           align: TextAlignX.start,
           direction: dir,
         );
+        if (gather || g == null) {
+          pending.add(spec);
+          return;
+        }
         final m = await eng.measure(spec, session);
         final baselineY = NoteLayout.slotTop(p, slot) + baseline;
         final top = baselineY - ascent * m.height;
@@ -99,6 +110,15 @@ class NotePdf {
         bold: bodySynth,
         color: TagGlyphs.doneText,
       );
+      await _header(null, page, font.family, put);
+      for (final sheet in pages.sheets) {
+        for (final line in sheet) {
+          await put(null, 0, 0, line.printed, done.contains(line.paragraph) ? doneBody : body, 0);
+        }
+      }
+      await eng.prepare(pending, session);
+      gather = false;
+
       final firstLines = pages.firstLines;
       var lineIndex = 0;
       for (var s = 0; s < pages.sheetCount; s++) {
@@ -123,7 +143,8 @@ class NotePdf {
           lineIndex++;
         }
       }
-      return Uint8List.fromList(await pdf.save());
+      // Native text brings its fonts along once per few lines: keep one copy.
+      return PdfDedupe.run(Uint8List.fromList(await pdf.save()));
     } finally {
       pdf.dispose();
       session.dispose();
@@ -131,10 +152,10 @@ class NotePdf {
   }
 
   static Future<void> _header(
-    sf.PdfGraphics g,
+    sf.PdfGraphics? g,
     NotePage page,
     String family,
-    Future<void> Function(sf.PdfGraphics, int, int, String, TextSpec, double) put,
+    Future<void> Function(sf.PdfGraphics?, int, int, String, TextSpec, double) put,
   ) async {
     final fm = FontManager.instance;
     final p = page.paper;
