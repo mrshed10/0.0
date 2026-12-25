@@ -12,54 +12,45 @@ import 'ink_editor.dart';
 /// The strokes of one surface: its highlighters (drawn under the text) or
 /// its pens (over everything).
 class InkStrokesLayer extends StatelessWidget {
-  const InkStrokesLayer({
-    super.key,
-    required this.editor,
-    required this.surface,
-    required this.highlighters,
-    this.multiply = false,
-  });
+  const InkStrokesLayer({super.key, required this.editor, required this.surface, required this.highlighters});
 
   final InkEditor editor;
   final String surface;
   final bool highlighters;
 
-  /// Highlighters multiply with what is under them (inserted PDF pages).
-  final bool multiply;
-
   @override
   Widget build(BuildContext context) => IgnorePointer(
-    child: CustomPaint(painter: _StrokesPainter(editor, surface, highlighters, multiply), size: Size.infinite),
+    child: CustomPaint(painter: _StrokesPainter(editor, surface, highlighters), size: Size.infinite),
   );
 }
 
 class _StrokesPainter extends CustomPainter {
-  _StrokesPainter(this.editor, this.surface, this.highlighters, this.multiply) : super(repaint: editor);
+  _StrokesPainter(this.editor, this.surface, this.highlighters) : super(repaint: editor);
 
   final InkEditor editor;
   final String surface;
   final bool highlighters;
-  final bool multiply;
 
   @override
   void paint(Canvas canvas, Size size) {
     for (final s in editor.drawing.strokesOn(surface)) {
       if (s.highlighter != highlighters) continue;
-      paintStroke(canvas, editor, s, multiply: multiply);
+      paintStroke(canvas, editor, s);
     }
   }
 
   @override
   bool shouldRepaint(_StrokesPainter old) =>
-      old.editor != editor || old.surface != surface || old.highlighters != highlighters || old.multiply != multiply;
+      old.editor != editor || old.surface != surface || old.highlighters != highlighters;
 }
 
 /// Paints [s] as the PDF does: the same smoothed curve, round ends.
-void paintStroke(Canvas canvas, InkEditor editor, NoteStroke s, {bool multiply = false}) {
+/// Marker ink is translucent and plain "over" blending: an advanced blend
+/// (multiply) draws nothing on some Android GPUs. The PDF export multiplies.
+void paintStroke(Canvas canvas, InkEditor editor, NoteStroke s) {
   final paint = Paint()
     ..color = s.paint
-    ..isAntiAlias = true
-    ..blendMode = multiply && s.highlighter ? BlendMode.multiply : BlendMode.srcOver;
+    ..isAntiAlias = true;
   if (s.points.length < 2) {
     if (s.points.isEmpty) return;
     canvas.drawCircle(s.points.first, s.width / 2, paint);

@@ -1243,5 +1243,10 @@
   "noteSelectionCount": "{count, plural, =1{عنصر واحد محدّد} =2{عنصران محدّدان} few{{count} عناصر محدّدة} other{{count} عنصراً محدّداً}}",
   "noteLassoHint": "ارسم حول ما تريد تحديده، أو انقر عليه.",
   "noteTwoFingers": "اسحب بإصبعين للتمرير.",
-  "noteClearSelection": "إلغاء التحديد"
+  "noteClearSelection": "إلغاء التحديد",
+  "exportWordDocx": "تصدير إلى Word",
+  "noteDocxNotConverted": "لا يظهر في Word (صدّر الصفحة إلى PDF لرؤيته):",
+  "noteDocxInk": "{n, plural, =1{ضربة واحدة بالقلم أو التمييز} =2{ضربتان بالقلم أو التمييز} few{{n} ضربات بالقلم أو التمييز} other{{n} ضربة بالقلم أو التمييز}}",
+  "noteDocxPdf": "ملف PDF المُدرج «{name}» ({pages} ص) وما كُتب عليه",
+  "noteDocxTurned": "{n} صورة أو جدول مُدار وُضع معتدلاً"
 }

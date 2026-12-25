@@ -6,6 +6,7 @@ import '../../core/notebook/notebook_repository.dart';
 import '../../l10n/gen/app_localizations.dart';
 import 'notebook_screen.dart';
 import 'tasks_screen.dart';
+import 'note_export.dart';
 
 /// All notebooks.
 class NotebooksScreen extends StatelessWidget {
@@ -95,6 +96,9 @@ class _NotebookTile extends StatelessWidget {
                   nb.color = c;
                   await repo.save(nb);
                 }
+              case 'docx':
+                final locale = Localizations.maybeLocaleOf(context);
+                await NoteExport.share(context, nb.title, () => NoteExport.notebookDocx(nb, repo, l, locale: locale));
               case 'delete':
                 if (await confirm(context, l.deleteNotebookConfirm)) await repo.delete(nb);
             }
@@ -102,6 +106,7 @@ class _NotebookTile extends StatelessWidget {
           itemBuilder: (_) => [
             PopupMenuItem(value: 'rename', child: Text(l.actionRename)),
             PopupMenuItem(value: 'color', child: Text(l.notebookColor)),
+            PopupMenuItem(value: 'docx', child: Text(l.exportWordDocx)),
             PopupMenuItem(value: 'delete', child: Text(l.actionDelete)),
           ],
         ),

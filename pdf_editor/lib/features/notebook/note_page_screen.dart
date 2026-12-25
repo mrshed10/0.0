@@ -27,6 +27,7 @@ import '../../shared/color/color_editor.dart';
 import '../../shared/color/eyedropper.dart';
 import '../document/doc_preview_screen.dart';
 import 'ink_editor.dart';
+import 'note_export.dart';
 import 'note_ink_layer.dart';
 import 'paper_painter.dart';
 
@@ -262,6 +263,17 @@ class _NotePageScreenState extends State<NotePageScreen> {
     _changed();
   }
 
+  Future<void> _exportDocx() async {
+    final l = AppLocalizations.of(context);
+    final locale = Localizations.maybeLocaleOf(context);
+    _save?.cancel();
+    _dirty = false;
+    await _repo.savePage(_page);
+    if (!mounted) return;
+    final page = NotePage.fromMap(_page.toMap());
+    await NoteExport.share(context, page.title, () => NoteExport.pageDocx(page, l, locale: locale));
+  }
+
   Future<void> _preview() async {
     final l = AppLocalizations.of(context);
     final locale = Localizations.maybeLocaleOf(context);
@@ -409,11 +421,7 @@ class _NotePageScreenState extends State<NotePageScreen> {
         ),
       ),
     );
-    final paper = SizedBox(
-      width: p.size.width,
-      height: height,
-      child: _surfaceStack(NoteSurface.text, textSheet, multiply: false),
-    );
+    final paper = SizedBox(width: p.size.width, height: height, child: _surfaceStack(NoteSurface.text, textSheet));
     final sheetCount = NotePdf.sheetCount(_page, layout);
 
     return Scaffold(
@@ -436,6 +444,12 @@ class _NotePageScreenState extends State<NotePageScreen> {
             tooltip: l.pageTabPaper,
             icon: const Icon(Icons.grid_on_outlined),
             onPressed: () => _paperSheet(context),
+          ),
+          IconButton(
+            key: const ValueKey('note-docx'),
+            tooltip: l.exportWordDocx,
+            icon: const Icon(Icons.description_outlined),
+            onPressed: _exportDocx,
           ),
           IconButton(
             key: const ValueKey('note-pdf'),
@@ -571,7 +585,7 @@ class _NotePageScreenState extends State<NotePageScreen> {
 
   /// [base] with what is placed and drawn on [surface] over it, and, while
   /// a drawing tool is on, the layer that takes the fingers.
-  Widget _surfaceStack(String surface, Widget base, {required bool multiply}) => Stack(
+  Widget _surfaceStack(String surface, Widget base) => Stack(
     key: _surfaceKeys.putIfAbsent(surface, GlobalKey.new),
     children: [
       Positioned.fill(child: base),
@@ -675,13 +689,11 @@ class _NotePageScreenState extends State<NotePageScreen> {
                     Positioned.fill(
                       child: PdfPageImage(render: () => _renderPdfPage(a, i), size: size, label: label),
                     ),
-                    // Marker ink multiplies with the page, like on paper.
                     Positioned.fill(
-                      child: InkStrokesLayer(editor: _ink, surface: surface, highlighters: true, multiply: true),
+                      child: InkStrokesLayer(editor: _ink, surface: surface, highlighters: true),
                     ),
                   ],
                 ),
-                multiply: true,
               ),
             ),
           ),

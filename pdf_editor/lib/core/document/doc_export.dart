@@ -361,11 +361,17 @@ class DocExport {
       final shade = block.shade == null || block.type == BlockType.textBox
           ? ''
           : '<w:shd w:val="clear" w:color="auto" w:fill="${_hex(block.shade!.toARGB32())}"/>';
-      // With <w:bidi/>, start/end follow the paragraph direction.
+      // In a <w:bidi/> paragraph Word (and LibreOffice after it) read
+      // "left" as the start and "right" as the end. Start is the default,
+      // so it is left out; "right" is the end in either direction.
+      final align = switch (jc) {
+        'start' => '',
+        'end' => '<w:jc w:val="right"/>',
+        _ => '<w:jc w:val="$jc"/>',
+      };
       return '<w:pPr>${style == null ? '' : '<w:pStyle w:val="$style"/>'}$extra$border$shade${rtl ? '<w:bidi/>' : ''}'
           '${spacing.isEmpty ? '' : '<w:spacing ${spacing.join(' ')}/>'}'
-          '<w:jc w:val="${jc == 'start' ? (rtl ? 'right' : 'left') : (jc == 'end' ? (rtl ? 'left' : 'right') : jc)}"/>'
-          '</w:pPr>';
+          '$align</w:pPr>';
     }
 
     String runs(DocBlock block) {
@@ -463,7 +469,7 @@ class DocExport {
           );
           for (final line in t.split('\n')) {
             b.write(
-              '<w:p><w:pPr>${cellRtl ? '<w:bidi/>' : ''}<w:spacing w:after="0"/><w:jc w:val="${cellRtl ? 'right' : 'left'}"/></w:pPr>'
+              '<w:p><w:pPr>${cellRtl ? '<w:bidi/>' : ''}<w:spacing w:after="0"/></w:pPr>'
               '<w:r><w:rPr>${head ? '<w:b/><w:bCs/>' : ''}${cellRtl ? '<w:rtl/>' : ''}</w:rPr><w:t xml:space="preserve">${_esc(line)}</w:t></w:r></w:p>',
             );
           }
@@ -657,10 +663,12 @@ class DocExport {
       final size = (PageDecor.size(s) * 2).round();
       final color = _hex(s.decorColor.toARGB32());
       for (final slot in slots.where((x) => x.top == top)) {
+        // Sides on the page; in a right-to-left paragraph "left" and
+        // "right" swap (see pPr).
         final jc = switch (slot.side) {
-          SlotSide.left => 'left',
+          SlotSide.left => slot.rtl ? 'right' : 'left',
           SlotSide.center => 'center',
-          SlotSide.right => 'right',
+          SlotSide.right => slot.rtl ? 'left' : 'right',
         };
         final rPr =
             '<w:rPr><w:color w:val="$color"/><w:sz w:val="$size"/><w:szCs w:val="$size"/>${slot.rtl ? '<w:rtl/>' : ''}</w:rPr>';

@@ -1798,5 +1798,34 @@
   },
   "noteLassoHint": "Draw around what you want to select, or tap it.",
   "noteTwoFingers": "Drag with two fingers to scroll.",
-  "noteClearSelection": "Clear selection"
+  "noteClearSelection": "Clear selection",
+  "exportWordDocx": "Export to Word",
+  "noteDocxNotConverted": "Not shown in Word (export the page to PDF to see it):",
+  "noteDocxInk": "{n, plural, =1{1 pen or highlighter stroke} other{{n} pen and highlighter strokes}}",
+  "@noteDocxInk": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "noteDocxPdf": "The inserted PDF “{name}” ({pages} p.) and what is written on it",
+  "@noteDocxPdf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "pages": {
+        "type": "int"
+      }
+    }
+  },
+  "noteDocxTurned": "{n} turned pictures or tables, placed upright",
+  "@noteDocxTurned": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  }
 }
