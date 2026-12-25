@@ -7162,6 +7162,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Section options'**
   String get sectionOptions;
+
+  /// No description provided for @tagTodo.
+  ///
+  /// In en, this message translates to:
+  /// **'To-do'**
+  String get tagTodo;
+
+  /// No description provided for @tagImportant.
+  ///
+  /// In en, this message translates to:
+  /// **'Important'**
+  String get tagImportant;
+
+  /// No description provided for @tagQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Question'**
+  String get tagQuestion;
+
+  /// No description provided for @tagLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Remind later'**
+  String get tagLater;
+
+  /// No description provided for @tagClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove tags'**
+  String get tagClear;
+
+  /// No description provided for @tasksTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks & tags'**
+  String get tasksTitle;
+
+  /// No description provided for @tasksOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get tasksOpen;
+
+  /// No description provided for @tasksDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get tasksDone;
+
+  /// No description provided for @tasksAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get tasksAll;
+
+  /// No description provided for @tasksAllTags.
+  ///
+  /// In en, this message translates to:
+  /// **'All tags'**
+  String get tasksAllTags;
+
+  /// No description provided for @tasksAllNotebooks.
+  ///
+  /// In en, this message translates to:
+  /// **'All notebooks'**
+  String get tasksAllNotebooks;
+
+  /// No description provided for @tasksAllSections.
+  ///
+  /// In en, this message translates to:
+  /// **'All sections'**
+  String get tasksAllSections;
+
+  /// No description provided for @tasksEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching tasks or tags.'**
+  String get tasksEmpty;
+
+  /// No description provided for @tasksMarkDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark done'**
+  String get tasksMarkDone;
+
+  /// No description provided for @tasksEmptyParagraph.
+  ///
+  /// In en, this message translates to:
+  /// **'(empty paragraph)'**
+  String get tasksEmptyParagraph;
+
+  /// No description provided for @tasksOpenPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Open page'**
+  String get tasksOpenPage;
+
+  /// No description provided for @tasksSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{open} open · {done} done'**
+  String tasksSummary(int open, int done);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

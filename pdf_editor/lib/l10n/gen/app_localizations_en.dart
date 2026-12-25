@@ -3725,4 +3725,57 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sectionOptions => 'Section options';
+
+  @override
+  String get tagTodo => 'To-do';
+
+  @override
+  String get tagImportant => 'Important';
+
+  @override
+  String get tagQuestion => 'Question';
+
+  @override
+  String get tagLater => 'Remind later';
+
+  @override
+  String get tagClear => 'Remove tags';
+
+  @override
+  String get tasksTitle => 'Tasks & tags';
+
+  @override
+  String get tasksOpen => 'Open';
+
+  @override
+  String get tasksDone => 'Done';
+
+  @override
+  String get tasksAll => 'All';
+
+  @override
+  String get tasksAllTags => 'All tags';
+
+  @override
+  String get tasksAllNotebooks => 'All notebooks';
+
+  @override
+  String get tasksAllSections => 'All sections';
+
+  @override
+  String get tasksEmpty => 'No matching tasks or tags.';
+
+  @override
+  String get tasksMarkDone => 'Mark done';
+
+  @override
+  String get tasksEmptyParagraph => '(empty paragraph)';
+
+  @override
+  String get tasksOpenPage => 'Open page';
+
+  @override
+  String tasksSummary(int open, int done) {
+    return '$open open · $done done';
+  }
 }

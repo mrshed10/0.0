@@ -48,6 +48,18 @@ class NotePagination {
   final double baseline;
 
   int get sheetCount => sheets.length;
+
+  /// Index (counting all text lines) of each paragraph's first line.
+  Map<int, int> get firstLines {
+    final out = <int, int>{};
+    var i = 0;
+    for (final l in lines) {
+      out.putIfAbsent(l.paragraph, () => i);
+      i++;
+    }
+    return out;
+  }
+
   Iterable<NoteLine> get lines => sheets.expand((s) => s);
 }
 

@@ -7,6 +7,7 @@ import '../../core/document/page_size.dart';
 import '../../core/fonts/font_manager.dart';
 import '../../core/notebook/note_layout.dart';
 import '../../core/notebook/note_pdf.dart';
+import '../../core/notebook/note_tags.dart';
 import '../../core/notebook/notebook_model.dart';
 import '../../core/notebook/notebook_repository.dart';
 import '../../core/notebook/paper.dart';
@@ -19,8 +20,12 @@ import 'paper_painter.dart';
 /// as it will print. The text runs on continuously; a dashed rule shows
 /// where each new sheet of the PDF begins.
 class NotePageScreen extends StatefulWidget {
-  const NotePageScreen({super.key, required this.pageId});
+  const NotePageScreen({super.key, required this.pageId, this.focusParagraph});
   final String pageId;
+
+  /// Opens scrolled to this paragraph, the caret at its start (from the
+  /// tasks screen).
+  final int? focusParagraph;
 
   @override
   State<NotePageScreen> createState() => _NotePageScreenState();
@@ -33,7 +38,11 @@ class _NotePageScreenState extends State<NotePageScreen> {
 
   late NotePage _page;
   late final TextEditingController _title;
-  late final TextEditingController _body;
+  late final _NoteTextController _body;
+  final _scroll = ScrollController();
+
+  /// Paragraph the caret is in, for the tag bar.
+  int _caretParagraph = 0;
   NotePagination? _layout;
   Timer? _save;
   Timer? _relayout;
@@ -47,7 +56,39 @@ class _NotePageScreenState extends State<NotePageScreen> {
     super.initState();
     _page = context.read<NotebookRepository>().page(widget.pageId)!;
     _title = TextEditingController(text: _page.title)..addListener(_onTitle);
-    _body = TextEditingController(text: _page.text)..addListener(_onBody);
+    _body = _NoteTextController(text: _page.text)
+      ..done = _page.doneTodos
+      ..addListener(_onBody);
+    final focus = widget.focusParagraph;
+    if (focus != null) WidgetsBinding.instance.addPostFrameCallback((_) => _reveal(focus));
+  }
+
+  /// Scrolls to paragraph [i] and puts the caret at its start.
+  void _reveal(int i) {
+    if (!mounted) return;
+    final p = _page.paper;
+    final line = _layout?.firstLines[i];
+    if (line == null) return;
+    // The paper sits 8 px down the scroll view, scaled to the screen.
+    final y = 8 + NoteLayout.slotTop(p, NoteLayout.headerLines + line) * _screenScale();
+    if (_scroll.hasClients) {
+      _scroll.jumpTo((y - 96).clamp(0.0, _scroll.position.maxScrollExtent));
+    }
+    var start = 0;
+    for (var k = 0; k < i; k++) {
+      start = _page.text.indexOf('\n', start) + 1;
+    }
+    _body.selection = TextSelection.collapsed(offset: start);
+  }
+
+  final _sheetKey = GlobalKey();
+
+  /// Screen pixels per point of paper.
+  double _screenScale() {
+    final box = _sheetKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return 1;
+    final w = box.localToGlobal(Offset(box.size.width, 0)).dx - box.localToGlobal(Offset.zero).dx;
+    return w / box.size.width;
   }
 
   @override
@@ -63,6 +104,7 @@ class _NotePageScreenState extends State<NotePageScreen> {
     if (_dirty) _repo.savePage(_page);
     _title.dispose();
     _body.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -84,7 +126,16 @@ class _NotePageScreenState extends State<NotePageScreen> {
   }
 
   void _onBody() {
-    if (_body.text == _page.text) return;
+    final sel = _body.selection;
+    final caret = NoteTags.paragraphAt(_body.text, sel.isValid ? sel.extentOffset : _body.text.length);
+    if (_body.text == _page.text) {
+      if (caret != _caretParagraph) setState(() => _caretParagraph = caret);
+      return;
+    }
+    // Tags follow their paragraphs through the edit.
+    _page.tags = NoteTags.remap(_page.text, _body.text, _page.tags);
+    _body.done = _page.doneTodos;
+    _caretParagraph = caret;
     _page.text = _body.text;
     _changed();
     // Re-spreading long text over sheets takes a few milliseconds: not on
@@ -93,6 +144,62 @@ class _NotePageScreenState extends State<NotePageScreen> {
     _relayout = Timer(const Duration(milliseconds: 200), () {
       if (mounted) setState(() => _layout = _paginate());
     });
+  }
+
+  /// Paragraphs the selection covers (the caret's, without one).
+  List<int> _selectedParagraphs() {
+    final sel = _body.selection;
+    final text = _body.text;
+    if (!sel.isValid) return [NoteTags.paragraphAt(text, text.length)];
+    return NoteTags.paragraphsIn(text, sel.start, sel.end);
+  }
+
+  /// Applies a tag change to the page.
+  void _retag(List<NoteTag> Function(List<NoteTag>) fn) {
+    setState(() {
+      _page.tags = fn(_page.tags);
+      _body.done = _page.doneTodos;
+    });
+    _changed();
+  }
+
+  void _toggleDone(int paragraph) {
+    final t = NoteTags.at(_page.tags, paragraph);
+    if (t == null) return;
+    _retag((tags) => NoteTags.setDone(tags, paragraph, !t.done));
+  }
+
+  /// Tag icons on the paper: (tag, its icon boxes), in points, slots
+  /// counted from the title's.
+  List<(NoteTag, List<(Rect, bool)>)> _marks(NotePagination layout) {
+    final firsts = layout.firstLines;
+    return [
+      for (final t in _page.tags)
+        if (firsts[t.paragraph] != null)
+          (
+            // A copy: tags change in place, and the painter compares the
+            // marks it drew with the new ones.
+            t.copy(),
+            TagGlyphs.boxes(_page.paper, t, NoteLayout.headerLines + firsts[t.paragraph]!, layout.baseline, _page.rtl),
+          ),
+    ];
+  }
+
+  /// A tap in the margin ticks the to-do (or resolves the flag) beside it.
+  void _onPaperTap(Offset at, List<(NoteTag, List<(Rect, bool)>)> marks) {
+    final p = _page.paper;
+    final c = NoteLayout.contentRect(p);
+    final inMargin = _page.rtl ? at.dx > c.right : at.dx < c.left;
+    if (!inMargin) return;
+    for (final (t, boxes) in marks) {
+      if (boxes.isEmpty) continue;
+      // The whole margin beside the line: icons are small on a phone.
+      final top = boxes.first.$1.center.dy - p.spacingPt / 2;
+      if (at.dy >= top && at.dy < top + p.spacingPt) {
+        _toggleDone(t.paragraph);
+        return;
+      }
+    }
   }
 
   /// Applies a paper or direction change.
@@ -146,84 +253,91 @@ class _NotePageScreenState extends State<NotePageScreen> {
     final slots = (NoteLayout.headerLines + total + 6).clamp(per, 1 << 20);
     final height = content.top + slots * p.spacingPt + NoteLayout.bottomMargin;
 
+    final marks = _marks(layout);
     final paper = SizedBox(
       key: const ValueKey('note-paper-sheet'),
       width: p.size.width,
       height: height,
-      child: CustomPaint(
-        painter: NotePaperPainter(
-          paper: p,
-          rtl: _page.rtl,
-          baseline: layout.baseline,
-          breaks: breaks,
-          labels: [for (var i = 0; i < breaks.length; i++) l.noteSheetN(i + 2)],
-          labelStyle: TextStyle(fontSize: 7, color: ink.withValues(alpha: 0.55)),
-        ),
-        child: Padding(
-          padding: EdgeInsets.only(
-            top: content.top,
-            left: content.left,
-            right: p.size.width - content.right - caretMargin / k,
+      child: GestureDetector(
+        key: _sheetKey,
+        behavior: HitTestBehavior.translucent,
+        onTapUp: (d) => _onPaperTap(d.localPosition, marks),
+        child: CustomPaint(
+          foregroundPainter: TagMarksPainter(marks),
+          painter: NotePaperPainter(
+            paper: p,
+            rtl: _page.rtl,
+            baseline: layout.baseline,
+            breaks: breaks,
+            labels: [for (var i = 0; i < breaks.length; i++) l.noteSheetN(i + 2)],
+            labelStyle: TextStyle(fontSize: 7, color: ink.withValues(alpha: 0.55)),
           ),
-          child: Directionality(
-            textDirection: dir,
-            // Each text is laid out in layout units and scaled back to points
-            // (see NoteLayout.layoutScale); the caret's margin stays outside
-            // the writing area at any scale.
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _InLayoutUnits(
-                  scale: k,
-                  child: SizedBox(
-                    height: p.spacingPt * k,
+          child: Padding(
+            padding: EdgeInsets.only(
+              top: content.top,
+              left: content.left,
+              right: p.size.width - content.right - caretMargin / k,
+            ),
+            child: Directionality(
+              textDirection: dir,
+              // Each text is laid out in layout units and scaled back to points
+              // (see NoteLayout.layoutScale); the caret's margin stays outside
+              // the writing area at any scale.
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _InLayoutUnits(
+                    scale: k,
+                    child: SizedBox(
+                      height: p.spacingPt * k,
+                      child: TextField(
+                        key: const ValueKey('note-title'),
+                        controller: _title,
+                        textDirection: dir,
+                        cursorWidth: 2,
+                        style: titleStyle,
+                        strutStyle: NoteLayout.strut(p, _family, NoteLayout.titleSize(p)),
+                        decoration: InputDecoration.collapsed(
+                          hintText: l.noteTitleHint,
+                          hintStyle: titleStyle.copyWith(color: ink.withValues(alpha: 0.35)),
+                        ),
+                      ),
+                    ),
+                  ),
+                  _InLayoutUnits(
+                    scale: k,
+                    child: SizedBox(
+                      height: p.spacingPt * k,
+                      child: Padding(
+                        padding: const EdgeInsetsDirectional.only(end: caretMargin),
+                        child: Text(
+                          NotePdf.dateLabel(_page),
+                          style: NoteLayout.textStyle(p, _family, NoteLayout.dateSize(p), ink.withValues(alpha: 0.6)),
+                          strutStyle: NoteLayout.strut(p, _family, NoteLayout.dateSize(p)),
+                        ),
+                      ),
+                    ),
+                  ),
+                  _InLayoutUnits(
+                    scale: k,
                     child: TextField(
-                      key: const ValueKey('note-title'),
-                      controller: _title,
+                      key: const ValueKey('note-body'),
+                      controller: _body,
                       textDirection: dir,
                       cursorWidth: 2,
-                      style: titleStyle,
-                      strutStyle: NoteLayout.strut(p, _family, NoteLayout.titleSize(p)),
+                      maxLines: null,
+                      minLines: first,
+                      keyboardType: TextInputType.multiline,
+                      style: bodyStyle,
+                      strutStyle: NoteLayout.bodyStrut(p, _family),
                       decoration: InputDecoration.collapsed(
-                        hintText: l.noteTitleHint,
-                        hintStyle: titleStyle.copyWith(color: ink.withValues(alpha: 0.35)),
+                        hintText: l.noteBodyHint,
+                        hintStyle: bodyStyle.copyWith(color: ink.withValues(alpha: 0.35)),
                       ),
                     ),
                   ),
-                ),
-                _InLayoutUnits(
-                  scale: k,
-                  child: SizedBox(
-                    height: p.spacingPt * k,
-                    child: Padding(
-                      padding: const EdgeInsetsDirectional.only(end: caretMargin),
-                      child: Text(
-                        NotePdf.dateLabel(_page),
-                        style: NoteLayout.textStyle(p, _family, NoteLayout.dateSize(p), ink.withValues(alpha: 0.6)),
-                        strutStyle: NoteLayout.strut(p, _family, NoteLayout.dateSize(p)),
-                      ),
-                    ),
-                  ),
-                ),
-                _InLayoutUnits(
-                  scale: k,
-                  child: TextField(
-                    key: const ValueKey('note-body'),
-                    controller: _body,
-                    textDirection: dir,
-                    cursorWidth: 2,
-                    maxLines: null,
-                    minLines: first,
-                    keyboardType: TextInputType.multiline,
-                    style: bodyStyle,
-                    strutStyle: NoteLayout.bodyStrut(p, _family),
-                    decoration: InputDecoration.collapsed(
-                      hintText: l.noteBodyHint,
-                      hintStyle: bodyStyle.copyWith(color: ink.withValues(alpha: 0.35)),
-                    ),
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -263,16 +377,96 @@ class _NotePageScreenState extends State<NotePageScreen> {
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        key: const ValueKey('note-scroll'),
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        // The paper is laid out in points and scaled to the screen's width,
-        // so lines break exactly where they will in the PDF.
-        child: MediaQuery(
-          data: MediaQuery.of(context).copyWith(textScaler: TextScaler.noScaling),
-          child: FittedBox(
-            fit: BoxFit.fitWidth,
-            child: Material(elevation: 2, color: p.pageColor, child: paper),
+      body: Column(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              key: const ValueKey('note-scroll'),
+              controller: _scroll,
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              // The paper is laid out in points and scaled to the screen's
+              // width, so lines break exactly where they will in the PDF.
+              child: MediaQuery(
+                data: MediaQuery.of(context).copyWith(textScaler: TextScaler.noScaling),
+                child: FittedBox(
+                  fit: BoxFit.fitWidth,
+                  child: Material(elevation: 2, color: p.pageColor, child: paper),
+                ),
+              ),
+            ),
+          ),
+          // Above the keyboard; counts as part of the text field, so using
+          // it keeps the selection it acts on.
+          TextFieldTapRegion(child: _tagBar(l)),
+        ],
+      ),
+    );
+  }
+
+  Widget _tagBar(AppLocalizations l) {
+    final t = Theme.of(context);
+    final current = NoteTags.at(_page.tags, _caretParagraph);
+    Widget button(String key, IconData icon, Color color, String tip, bool on, VoidCallback onTap) => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 2),
+      child: IconButton(
+        key: ValueKey(key),
+        tooltip: tip,
+        isSelected: on,
+        style: IconButton.styleFrom(backgroundColor: on ? color.withValues(alpha: 0.16) : null),
+        icon: Icon(icon, color: color),
+        onPressed: onTap,
+      ),
+    );
+    return Material(
+      color: t.colorScheme.surface,
+      elevation: 3,
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 52,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            children: [
+              button(
+                'tag-todo',
+                Icons.check_box_outlined,
+                TagGlyphs.todoColor,
+                l.tagTodo,
+                current?.todo ?? false,
+                () => _retag((tags) => NoteTags.toggleTodo(tags, _selectedParagraphs())),
+              ),
+              for (final (f, icon, label) in [
+                (NoteFlag.important, Icons.star_rounded, l.tagImportant),
+                (NoteFlag.question, Icons.help_rounded, l.tagQuestion),
+                (NoteFlag.later, Icons.schedule_rounded, l.tagLater),
+              ])
+                button(
+                  'tag-${f.name}',
+                  icon,
+                  TagGlyphs.flagColor(f),
+                  label,
+                  current?.flag == f,
+                  () => _retag((tags) => NoteTags.toggleFlag(tags, _selectedParagraphs(), f)),
+                ),
+              button(
+                'tag-clear',
+                Icons.label_off_outlined,
+                t.colorScheme.onSurfaceVariant,
+                l.tagClear,
+                false,
+                () => _retag((tags) => NoteTags.clear(tags, _selectedParagraphs())),
+              ),
+              const VerticalDivider(indent: 10, endIndent: 10),
+              button(
+                'tag-done',
+                Icons.task_alt,
+                TagGlyphs.doneColor,
+                l.tasksMarkDone,
+                current?.done ?? false,
+                current == null ? () {} : () => _toggleDone(_caretParagraph),
+              ),
+            ],
           ),
         ),
       ),
@@ -467,6 +661,35 @@ class _NotePageScreenState extends State<NotePageScreen> {
           );
         },
       ),
+    );
+  }
+}
+
+/// The body's text: finished to-dos grey and struck through. Spans only
+/// split at line breaks and change only colour and decoration, so lines
+/// break exactly as in the plain text.
+class _NoteTextController extends TextEditingController {
+  _NoteTextController({super.text});
+
+  Set<int> done = {};
+
+  @override
+  TextSpan buildTextSpan({required BuildContext context, TextStyle? style, required bool withComposing}) {
+    if (done.isEmpty || (withComposing && value.isComposingRangeValid)) {
+      return super.buildTextSpan(context: context, style: style, withComposing: withComposing);
+    }
+    final parts = text.split('\n');
+    final struck = style?.copyWith(
+      color: TagGlyphs.doneText,
+      decoration: TextDecoration.lineThrough,
+      decorationColor: TagGlyphs.doneText,
+    );
+    return TextSpan(
+      style: style,
+      children: [
+        for (final (i, s) in parts.indexed)
+          TextSpan(text: i < parts.length - 1 ? '$s\n' : s, style: done.contains(i) ? struck : null),
+      ],
     );
   }
 }

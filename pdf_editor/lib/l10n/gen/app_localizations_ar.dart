@@ -3755,4 +3755,57 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get sectionOptions => 'خيارات القسم';
+
+  @override
+  String get tagTodo => 'مربع مهمة';
+
+  @override
+  String get tagImportant => 'مهم';
+
+  @override
+  String get tagQuestion => 'سؤال';
+
+  @override
+  String get tagLater => 'تذكير لاحق';
+
+  @override
+  String get tagClear => 'إزالة العلامات';
+
+  @override
+  String get tasksTitle => 'المهام والعلامات';
+
+  @override
+  String get tasksOpen => 'مفتوحة';
+
+  @override
+  String get tasksDone => 'مكتملة';
+
+  @override
+  String get tasksAll => 'الكل';
+
+  @override
+  String get tasksAllTags => 'كل العلامات';
+
+  @override
+  String get tasksAllNotebooks => 'كل الدفاتر';
+
+  @override
+  String get tasksAllSections => 'كل الأقسام';
+
+  @override
+  String get tasksEmpty => 'لا توجد مهام أو علامات مطابقة.';
+
+  @override
+  String get tasksMarkDone => 'تم الإنجاز';
+
+  @override
+  String get tasksEmptyParagraph => '(فقرة فارغة)';
+
+  @override
+  String get tasksOpenPage => 'فتح الصفحة';
+
+  @override
+  String tasksSummary(int open, int done) {
+    return '$open مفتوحة · $done مكتملة';
+  }
 }

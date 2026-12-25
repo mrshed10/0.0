@@ -5,6 +5,7 @@ import '../../core/notebook/notebook_model.dart';
 import '../../core/notebook/notebook_repository.dart';
 import '../../l10n/gen/app_localizations.dart';
 import 'notebook_screen.dart';
+import 'tasks_screen.dart';
 
 /// All notebooks.
 class NotebooksScreen extends StatelessWidget {
@@ -24,7 +25,17 @@ class NotebooksScreen extends StatelessWidget {
     final repo = context.watch<NotebookRepository>();
     final all = repo.all;
     return Scaffold(
-      appBar: AppBar(title: Text(l.toolNotebooks)),
+      appBar: AppBar(
+        title: Text(l.toolNotebooks),
+        actions: [
+          IconButton(
+            key: const ValueKey('open-tasks'),
+            tooltip: l.tasksTitle,
+            icon: const Icon(Icons.checklist_rtl),
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TasksScreen())),
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         key: const ValueKey('new-notebook'),
         onPressed: () => create(context),

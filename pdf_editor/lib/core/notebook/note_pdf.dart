@@ -9,6 +9,7 @@ import '../arabic/text_engine.dart';
 import '../arabic/text_spec.dart';
 import '../fonts/font_manager.dart';
 import 'note_layout.dart';
+import 'note_tags.dart';
 import 'notebook_model.dart';
 import 'paper.dart';
 
@@ -19,7 +20,13 @@ typedef NoteDrawHook = void Function(int sheet, String text, Rect box, double ba
 /// A notebook page as PDF: one PDF page per sheet, at the paper's size in
 /// points, with the paper drawn under the text.
 class NotePdf {
-  static Future<Uint8List> render(NotePage page, {Locale? locale, TextEngine? engine, NoteDrawHook? onDraw}) async {
+  static Future<Uint8List> render(
+    NotePage page, {
+    Locale? locale,
+    TextEngine? engine,
+    NoteDrawHook? onDraw,
+    void Function(int sheet, int paragraph, Rect box, bool todo)? onTag,
+  }) async {
     final fm = FontManager.instance;
     final font = fm.byId(page.fontId);
     final p = page.paper;
@@ -39,8 +46,17 @@ class NotePdf {
       final color = NoteLayout.textColor(p);
       final dir = page.rtl ? TextDir.rtl : TextDir.ltr;
 
-      // Draws [text] on [slot] with its baseline where the editor has it.
-      Future<void> put(sf.PdfGraphics g, int sheet, int slot, String text, TextSpec base, double baseline) async {
+      // Draws [text] on [slot] with its baseline where the editor has it;
+      // a finished to-do's line is struck through.
+      Future<void> put(
+        sf.PdfGraphics g,
+        int sheet,
+        int slot,
+        String text,
+        TextSpec base,
+        double baseline, {
+        bool struck = false,
+      }) async {
         if (text.trim().isEmpty) return;
         final spec = TextSpec(
           text: text,
@@ -56,6 +72,14 @@ class NotePdf {
         final top = baselineY - ascent * m.height;
         final left = page.rtl ? content.right - m.width : content.left;
         await eng.draw(g, spec, Offset(left, top), session);
+        if (struck) {
+          final y = baselineY - spec.fontSize * 0.3;
+          g.drawLine(
+            sf.PdfPen(_c(base.color), width: spec.fontSize * 0.07),
+            Offset(left, y),
+            Offset(left + m.width, y),
+          );
+        }
         onDraw?.call(sheet, text, Rect.fromLTWH(left, top, m.width, m.height), baselineY);
       }
 
@@ -67,13 +91,36 @@ class NotePdf {
         bold: bodySynth,
         color: color,
       );
+      final done = page.doneTodos;
+      final doneBody = TextSpec(
+        text: '',
+        fontPath: bodyPath,
+        fontSize: body.fontSize,
+        bold: bodySynth,
+        color: TagGlyphs.doneText,
+      );
+      final firstLines = pages.firstLines;
+      var lineIndex = 0;
       for (var s = 0; s < pages.sheetCount; s++) {
         final g = section.pages.add().graphics;
         drawPaper(g, p, page.rtl, pages.baseline);
         if (s == 0) await _header(g, page, font.family, put);
         final first = s == 0 ? NoteLayout.headerLines : 0;
         for (final (i, line) in pages.sheets[s].indexed) {
-          await put(g, s, first + i, line.printed, body, pages.baseline);
+          final struck = done.contains(line.paragraph);
+          await put(g, s, first + i, line.printed, struck ? doneBody : body, pages.baseline, struck: struck);
+          // Tags: vector icons in the margin, beside the paragraph's first
+          // line; no text, so the PDF's text layer is just the notes.
+          if (firstLines[line.paragraph] == lineIndex) {
+            final tag = NoteTags.at(page.tags, line.paragraph);
+            if (tag != null) {
+              for (final (box, todo) in TagGlyphs.boxes(p, tag, first + i, pages.baseline, page.rtl)) {
+                drawShapes(g, TagGlyphs.shapes(tag, todo, box));
+                onTag?.call(s, line.paragraph, box, todo);
+              }
+            }
+          }
+          lineIndex++;
         }
       }
       return Uint8List.fromList(await pdf.save());
@@ -144,6 +191,26 @@ class NotePdf {
     para.dispose();
     if (m == null || m.ascent + m.descent <= 0) return 0.75;
     return m.ascent / (m.ascent + m.descent);
+  }
+
+  /// Draws tag icon shapes.
+  static void drawShapes(sf.PdfGraphics g, List<TagShape> shapes) {
+    for (final sh in shapes) {
+      if (sh.fill) {
+        g.drawPolygon(sh.points, brush: sf.PdfSolidBrush(_c(sh.color)));
+        continue;
+      }
+      final pen = sf.PdfPen(_c(sh.color), width: sh.width)
+        ..lineCap = sf.PdfLineCap.round
+        ..lineJoin = sf.PdfLineJoin.round;
+      if (sh.closed) {
+        g.drawPolygon(sh.points, pen: pen);
+      } else {
+        for (var k = 1; k < sh.points.length; k++) {
+          g.drawLine(pen, sh.points[k - 1], sh.points[k]);
+        }
+      }
+    }
   }
 
   /// Page colour, then lines, squares or dots. The editor's paper painter

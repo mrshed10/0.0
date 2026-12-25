@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import 'note_tags.dart';
 import 'paper.dart';
 
 /// A notebook: coloured sections, each a list of pages and subpages.
@@ -101,7 +102,9 @@ class NotePage {
     this.rtl = true,
     this.fontId = 'naskh',
     PaperSpec? paper,
-  }) : paper = paper ?? PaperSpec();
+    List<NoteTag>? tags,
+  }) : paper = paper ?? PaperSpec(),
+       tags = tags ?? [];
 
   final String id;
   String title;
@@ -116,6 +119,15 @@ class NotePage {
   String fontId;
   PaperSpec paper;
 
+  /// Tags of paragraphs, at most one per paragraph, in paragraph order.
+  List<NoteTag> tags;
+
+  /// Paragraph indexes of finished to-dos (drawn grey and struck through).
+  Set<int> get doneTodos => {
+    for (final t in tags)
+      if (t.todo && t.done) t.paragraph,
+  };
+
   Map<String, Object?> toMap() => {
     'id': id,
     'title': title,
@@ -125,6 +137,7 @@ class NotePage {
     'rtl': rtl,
     'font': fontId,
     'paper': paper.toMap(),
+    if (tags.isNotEmpty) 'tags': [for (final t in tags) t.toMap()],
   };
 
   static NotePage fromMap(Map m) => NotePage(
@@ -136,6 +149,10 @@ class NotePage {
     rtl: m['rtl'] as bool? ?? true,
     fontId: m['font'] as String? ?? 'naskh',
     paper: m['paper'] is Map ? PaperSpec.fromMap(m['paper'] as Map) : null,
+    tags: [
+      for (final t in (m['tags'] as List?) ?? const [])
+        if (t is Map) NoteTag.fromMap(t),
+    ],
   );
 }
 

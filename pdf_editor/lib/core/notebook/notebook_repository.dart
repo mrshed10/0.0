@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 
 import '../storage/hive_store.dart';
+import 'note_tags.dart';
 import 'notebook_model.dart';
 import 'paper.dart';
 
@@ -68,9 +69,10 @@ class NotebookRepository extends ChangeNotifier {
       final ref = s.pages.firstWhere((r) => r.id == page.id);
       if (ref.title != page.title) {
         ref.title = page.title;
+        await save(nb, touch: touch);
+        return;
       }
-      await save(nb);
-      return;
+      break;
     }
     notifyListeners();
   }
@@ -115,4 +117,51 @@ class NotebookRepository extends ChangeNotifier {
     await HiveStore.notebooks.delete(nb.id);
     notifyListeners();
   }
+
+  /// Every tagged paragraph in every notebook, in notebook, section and
+  /// page order.
+  List<TaskEntry> tasks() {
+    final out = <TaskEntry>[];
+    for (final nb in all) {
+      for (final s in nb.sections) {
+        for (final ref in s.pages) {
+          final page = this.page(ref.id);
+          if (page == null || page.tags.isEmpty) continue;
+          final paragraphs = page.text.split('\n');
+          for (final t in page.tags) {
+            if (t.paragraph >= paragraphs.length) continue;
+            out.add(TaskEntry(notebook: nb, section: s, page: page, tag: t, text: paragraphs[t.paragraph]));
+          }
+        }
+      }
+    }
+    return out;
+  }
+
+  /// Ticks or unticks a tagged paragraph.
+  Future<void> setDone(String pageId, int paragraph, bool done) async {
+    final p = page(pageId);
+    if (p == null) return;
+    p.tags = NoteTags.setDone(p.tags, paragraph, done);
+    await savePage(p, touch: false);
+  }
+}
+
+/// A tagged paragraph, with where it is.
+class TaskEntry {
+  const TaskEntry({
+    required this.notebook,
+    required this.section,
+    required this.page,
+    required this.tag,
+    required this.text,
+  });
+
+  final Notebook notebook;
+  final NoteSection section;
+  final NotePage page;
+  final NoteTag tag;
+
+  /// The paragraph's text.
+  final String text;
 }

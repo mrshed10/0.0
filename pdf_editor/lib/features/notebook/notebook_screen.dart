@@ -7,6 +7,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../shared/reveal_selected.dart';
 import 'note_page_screen.dart';
 import 'notebooks_screen.dart';
+import 'tasks_screen.dart';
 
 /// A notebook: its coloured sections as tabs, the chosen section's pages
 /// (subpages indented) below.
@@ -80,6 +81,12 @@ class _NotebookScreenState extends State<NotebookScreen> {
           ),
         ),
         actions: [
+          IconButton(
+            key: const ValueKey('open-tasks'),
+            tooltip: l.tasksTitle,
+            icon: const Icon(Icons.checklist_rtl),
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => TasksScreen(notebookId: nb.id))),
+          ),
           IconButton(
             key: const ValueKey('section-menu'),
             tooltip: l.sectionOptions,

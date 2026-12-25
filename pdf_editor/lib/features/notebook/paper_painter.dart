@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/notebook/note_layout.dart';
+import '../../core/notebook/note_tags.dart';
 import '../../core/notebook/paper.dart';
 
 /// The editor's paper, in points: the page colour, the lines, squares or
@@ -108,4 +109,41 @@ class NotePaperPainter extends CustomPainter {
       old.baseline != baseline ||
       old.breaks.join(',') != breaks.join(',') ||
       old.labelStyle != labelStyle;
+}
+
+/// Tag icons in the margin, drawn from the same shapes as the PDF's.
+class TagMarksPainter extends CustomPainter {
+  TagMarksPainter(this.marks);
+
+  final List<(NoteTag, List<(Rect, bool)>)> marks;
+
+  static void paintShapes(Canvas canvas, List<TagShape> shapes) {
+    for (final sh in shapes) {
+      final path = Path()..addPolygon(sh.points, sh.closed);
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = sh.color
+          ..style = sh.fill ? PaintingStyle.fill : PaintingStyle.stroke
+          ..strokeWidth = sh.width
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round,
+      );
+    }
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (final (t, boxes) in marks) {
+      for (final (box, todo) in boxes) {
+        paintShapes(canvas, TagGlyphs.shapes(t, todo, box));
+      }
+    }
+  }
+
+  String _sig(List<(NoteTag, List<(Rect, bool)>)> m) =>
+      [for (final (t, b) in m) '${t.toMap()}${b.map((e) => e.$1).join()}'].join('|');
+
+  @override
+  bool shouldRepaint(TagMarksPainter old) => _sig(old.marks) != _sig(marks);
 }

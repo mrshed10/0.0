@@ -1730,5 +1730,32 @@
       }
     }
   },
-  "sectionOptions": "Section options"
+  "sectionOptions": "Section options",
+  "tagTodo": "To-do",
+  "tagImportant": "Important",
+  "tagQuestion": "Question",
+  "tagLater": "Remind later",
+  "tagClear": "Remove tags",
+  "tasksTitle": "Tasks & tags",
+  "tasksOpen": "Open",
+  "tasksDone": "Done",
+  "tasksAll": "All",
+  "tasksAllTags": "All tags",
+  "tasksAllNotebooks": "All notebooks",
+  "tasksAllSections": "All sections",
+  "tasksEmpty": "No matching tasks or tags.",
+  "tasksMarkDone": "Mark done",
+  "tasksEmptyParagraph": "(empty paragraph)",
+  "tasksOpenPage": "Open page",
+  "tasksSummary": "{open} open · {done} done",
+  "@tasksSummary": {
+    "placeholders": {
+      "open": {
+        "type": "int"
+      },
+      "done": {
+        "type": "int"
+      }
+    }
+  }
 }

@@ -1209,5 +1209,22 @@
   "pageDirection": "اتجاه الصفحة",
   "noteSheets": "{count, plural, =1{ورقة واحدة} =2{ورقتان} few{{count} أوراق} other{{count} ورقة}}",
   "noteSheetN": "الورقة {n}",
-  "sectionOptions": "خيارات القسم"
+  "sectionOptions": "خيارات القسم",
+  "tagTodo": "مربع مهمة",
+  "tagImportant": "مهم",
+  "tagQuestion": "سؤال",
+  "tagLater": "تذكير لاحق",
+  "tagClear": "إزالة العلامات",
+  "tasksTitle": "المهام والعلامات",
+  "tasksOpen": "مفتوحة",
+  "tasksDone": "مكتملة",
+  "tasksAll": "الكل",
+  "tasksAllTags": "كل العلامات",
+  "tasksAllNotebooks": "كل الدفاتر",
+  "tasksAllSections": "كل الأقسام",
+  "tasksEmpty": "لا توجد مهام أو علامات مطابقة.",
+  "tasksMarkDone": "تم الإنجاز",
+  "tasksEmptyParagraph": "(فقرة فارغة)",
+  "tasksOpenPage": "فتح الصفحة",
+  "tasksSummary": "{open} مفتوحة · {done} مكتملة"
 }
