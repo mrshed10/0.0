@@ -1226,5 +1226,22 @@
   "tasksMarkDone": "تم الإنجاز",
   "tasksEmptyParagraph": "(فقرة فارغة)",
   "tasksOpenPage": "فتح الصفحة",
-  "tasksSummary": "{open} مفتوحة · {done} مكتملة"
+  "tasksSummary": "{open} مفتوحة · {done} مكتملة",
+  "noteToolType": "كتابة",
+  "noteToolPen": "قلم",
+  "noteToolHighlighter": "قلم تمييز",
+  "noteToolLasso": "تحديد حر",
+  "noteInsert": "إدراج",
+  "noteInsertPdf": "ملف PDF للكتابة عليه",
+  "noteInsertImage": "صورة",
+  "noteInsertPdfFailed": "تعذّر فتح الملف. إن كان محمياً بكلمة مرور فافتح قفله أولاً من المكتبة.",
+  "noteInsertFailed": "تعذّر إدراج الملف.",
+  "noteRemovePdf": "إزالة الملف المدرج",
+  "noteRemovePdfConfirm": "ستُزال صفحات «{name}» من الصفحة مع كل ما كُتب عليها. يمكنك التراجع عن ذلك.",
+  "notePdfPageN": "{name} — صفحة {n}",
+  "noteEditTable": "تحرير الجدول",
+  "noteSelectionCount": "{count, plural, =1{عنصر واحد محدّد} =2{عنصران محدّدان} few{{count} عناصر محدّدة} other{{count} عنصراً محدّداً}}",
+  "noteLassoHint": "ارسم حول ما تريد تحديده، أو انقر عليه.",
+  "noteTwoFingers": "اسحب بإصبعين للتمرير.",
+  "noteClearSelection": "إلغاء التحديد"
 }

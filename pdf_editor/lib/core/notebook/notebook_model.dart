@@ -1,5 +1,6 @@
 import 'dart:ui';
 
+import 'note_ink.dart';
 import 'note_tags.dart';
 import 'paper.dart';
 
@@ -103,8 +104,10 @@ class NotePage {
     this.fontId = 'naskh',
     PaperSpec? paper,
     List<NoteTag>? tags,
+    NoteDrawing? drawing,
   }) : paper = paper ?? PaperSpec(),
-       tags = tags ?? [];
+       tags = tags ?? [],
+       drawing = drawing ?? NoteDrawing();
 
   final String id;
   String title;
@@ -122,6 +125,9 @@ class NotePage {
   /// Tags of paragraphs, at most one per paragraph, in paragraph order.
   List<NoteTag> tags;
 
+  /// Ink, pictures, tables and inserted PDFs.
+  NoteDrawing drawing;
+
   /// Paragraph indexes of finished to-dos (drawn grey and struck through).
   Set<int> get doneTodos => {
     for (final t in tags)
@@ -138,6 +144,7 @@ class NotePage {
     'font': fontId,
     'paper': paper.toMap(),
     if (tags.isNotEmpty) 'tags': [for (final t in tags) t.toMap()],
+    if (!drawing.isEmpty) 'ink': drawing.toMap(),
   };
 
   static NotePage fromMap(Map m) => NotePage(
@@ -153,6 +160,7 @@ class NotePage {
       for (final t in (m['tags'] as List?) ?? const [])
         if (t is Map) NoteTag.fromMap(t),
     ],
+    drawing: NoteDrawing.fromMap(m['ink'] as Map?),
   );
 }
 

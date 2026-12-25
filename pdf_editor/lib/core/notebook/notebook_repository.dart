@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 
 import '../storage/hive_store.dart';
 import 'note_tags.dart';
+import 'notebook_files.dart';
 import 'notebook_model.dart';
 import 'paper.dart';
 
@@ -93,6 +94,7 @@ class NotebookRepository extends ChangeNotifier {
     await HiveStore.notePages.deleteAll([for (final p in s.pages) p.id]);
     nb.sections.removeWhere((e) => e.id == s.id);
     await save(nb);
+    await pruneFiles();
   }
 
   /// A new page after [after] (or at the end), or a subpage under it. The
@@ -110,13 +112,19 @@ class NotebookRepository extends ChangeNotifier {
   Future<void> deletePage(Notebook nb, NoteSection s, String id) async {
     await HiveStore.notePages.deleteAll(NotebookOps.removePage(s, id));
     await save(nb);
+    await pruneFiles();
   }
 
   Future<void> delete(Notebook nb) async {
     await HiveStore.notePages.deleteAll(nb.pageIds.toList());
     await HiveStore.notebooks.delete(nb.id);
     notifyListeners();
+    await pruneFiles();
   }
+
+  /// Deletes inserted PDFs and pictures no page uses any more.
+  Future<int> pruneFiles() =>
+      NotebookFiles.prune([for (final m in HiveStore.notePages.values) NotePage.fromMap(m).drawing.files]);
 
   /// Every tagged paragraph in every notebook, in notebook, section and
   /// page order.

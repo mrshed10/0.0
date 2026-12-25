@@ -1757,5 +1757,46 @@
         "type": "int"
       }
     }
-  }
+  },
+  "noteToolType": "Type",
+  "noteToolPen": "Pen",
+  "noteToolHighlighter": "Highlighter",
+  "noteToolLasso": "Lasso select",
+  "noteInsert": "Insert",
+  "noteInsertPdf": "PDF to write on",
+  "noteInsertImage": "Picture",
+  "noteInsertPdfFailed": "The file could not be opened. If it has a password, unlock it from the library first.",
+  "noteInsertFailed": "The file could not be inserted.",
+  "noteRemovePdf": "Remove inserted PDF",
+  "noteRemovePdfConfirm": "The pages of “{name}” leave this page with everything written on them. You can undo this.",
+  "@noteRemovePdfConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "notePdfPageN": "{name} — page {n}",
+  "@notePdfPageN": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "noteEditTable": "Edit table",
+  "noteSelectionCount": "{count, plural, =1{1 item selected} other{{count} items selected}}",
+  "@noteSelectionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noteLassoHint": "Draw around what you want to select, or tap it.",
+  "noteTwoFingers": "Drag with two fingers to scroll.",
+  "noteClearSelection": "Clear selection"
 }

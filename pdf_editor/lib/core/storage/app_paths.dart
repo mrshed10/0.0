@@ -49,6 +49,9 @@ class AppPaths {
   /// PDFs imported into or produced by the app.
   Directory get library => Directory(p.join(documents.path, 'library'));
 
+  /// PDFs and images inserted into notebook pages (named by id).
+  Directory get notebookFiles => Directory(p.join(documents.path, 'notebook-files'));
+
   /// Generated and custom cover images.
   Directory get covers => Directory(p.join(support.path, 'covers'));
 

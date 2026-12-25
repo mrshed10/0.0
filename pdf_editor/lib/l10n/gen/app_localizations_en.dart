@@ -3778,4 +3778,68 @@ class AppLocalizationsEn extends AppLocalizations {
   String tasksSummary(int open, int done) {
     return '$open open · $done done';
   }
+
+  @override
+  String get noteToolType => 'Type';
+
+  @override
+  String get noteToolPen => 'Pen';
+
+  @override
+  String get noteToolHighlighter => 'Highlighter';
+
+  @override
+  String get noteToolLasso => 'Lasso select';
+
+  @override
+  String get noteInsert => 'Insert';
+
+  @override
+  String get noteInsertPdf => 'PDF to write on';
+
+  @override
+  String get noteInsertImage => 'Picture';
+
+  @override
+  String get noteInsertPdfFailed =>
+      'The file could not be opened. If it has a password, unlock it from the library first.';
+
+  @override
+  String get noteInsertFailed => 'The file could not be inserted.';
+
+  @override
+  String get noteRemovePdf => 'Remove inserted PDF';
+
+  @override
+  String noteRemovePdfConfirm(String name) {
+    return 'The pages of “$name” leave this page with everything written on them. You can undo this.';
+  }
+
+  @override
+  String notePdfPageN(String name, int n) {
+    return '$name — page $n';
+  }
+
+  @override
+  String get noteEditTable => 'Edit table';
+
+  @override
+  String noteSelectionCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items selected',
+      one: '1 item selected',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get noteLassoHint => 'Draw around what you want to select, or tap it.';
+
+  @override
+  String get noteTwoFingers => 'Drag with two fingers to scroll.';
+
+  @override
+  String get noteClearSelection => 'Clear selection';
 }

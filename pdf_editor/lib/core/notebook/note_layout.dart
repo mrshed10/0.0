@@ -231,6 +231,49 @@ class NoteLayout {
     return NotePagination(sheets: sheets, linesPerSheet: per, baseline: baseline);
   }
 
+  /// Where a point of the editor's continuous writing area lands in the
+  /// PDF: its sheet, and its place on that sheet. The editor runs the
+  /// sheets' slots on without their margins, so a point keeps its slot and
+  /// its place within the slot.
+  static (int sheet, Offset at) sheetOf(PaperSpec p, Offset canvas) {
+    final top = contentRect(p).top, sp = p.spacingPt, per = linesPerSheet(p);
+    final slot = (canvas.dy - top) / sp;
+    if (slot < per) return (0, canvas);
+    final sheet = 1 + ((slot - per) / per).floor();
+    return (sheet, Offset(canvas.dx, canvas.dy - (sheet * per) * sp));
+  }
+
+  /// A line drawn on the writing area as pieces per sheet: it is cut where
+  /// it crosses into the next sheet, and both pieces reach the cut.
+  static List<(int sheet, List<Offset> points)> splitBySheet(PaperSpec p, List<Offset> canvas) {
+    final out = <(int, List<Offset>)>[];
+    if (canvas.isEmpty) return out;
+    final top = contentRect(p).top, height = linesPerSheet(p) * p.spacingPt;
+    var (sheet, first) = sheetOf(p, canvas.first);
+    var current = [first];
+    for (var i = 1; i < canvas.length; i++) {
+      final (s, at) = sheetOf(p, canvas[i]);
+      if (s != sheet) {
+        // Where the segment crosses each sheet boundary between the two.
+        final a = canvas[i - 1], b = canvas[i];
+        final step = s > sheet ? 1 : -1;
+        for (var k = sheet; k != s; k += step) {
+          final boundary = k + (step > 0 ? 1 : 0); // sheet whose top is crossed
+          final y = top + boundary * height;
+          final t = ((y - a.dy) / (b.dy - a.dy)).clamp(0.0, 1.0);
+          final x = a.dx + (b.dx - a.dx) * t;
+          current.add(Offset(x, step > 0 ? top + height : top));
+          out.add((k, current));
+          current = [Offset(x, step > 0 ? top : top + height)];
+        }
+        sheet = s;
+      }
+      current.add(at);
+    }
+    out.add((sheet, current));
+    return out;
+  }
+
   /// The slot on its sheet of text line [i] (counting from the page's first
   /// line), and that sheet.
   static (int sheet, int slot) placeOf(PaperSpec p, int i) {

@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui';
 
@@ -9,6 +10,7 @@ import '../arabic/arabic_text_service.dart';
 import '../arabic/text_engine.dart';
 import '../arabic/text_spec.dart';
 import '../fonts/font_manager.dart';
+import 'note_ink.dart';
 import 'note_layout.dart';
 import 'note_tags.dart';
 import 'notebook_model.dart';
@@ -27,6 +29,10 @@ class NotePdf {
     TextEngine? engine,
     NoteDrawHook? onDraw,
     void Function(int sheet, int paragraph, Rect box, bool todo)? onTag,
+    void Function(int sheet, String id, List<Offset> points)? onStroke,
+    void Function(int sheet, String id, Rect box)? onBox,
+    Uint8List? Function(String file)? images,
+    Uint8List? Function(String file)? pdfs,
   }) async {
     final fm = FontManager.instance;
     final font = fm.byId(page.fontId);
@@ -110,23 +116,120 @@ class NotePdf {
         bold: bodySynth,
         color: TagGlyphs.doneText,
       );
+      final drawing = page.drawing;
+      final (boldPath, boldSynth) = fm.resolvePath(font, true);
+      // Table cells: (box, cell, spec), laid out with the rest of the text.
+      List<(Rect, TextSpec)> cells(NoteTable t) => [
+        for (var r = 0; r < t.rows; r++)
+          for (var c = 0; c < t.columns; c++)
+            if (t.cells[r][c].trim().isNotEmpty)
+              (
+                t.cellRect(r, c, rtl: page.rtl),
+                TextSpec(
+                  text: t.cells[r][c],
+                  fontPath: t.header && r == 0 ? boldPath : bodyPath,
+                  fontSize: tableFontSize(p, t),
+                  bold: t.header && r == 0 ? boldSynth : bodySynth,
+                  color: color,
+                  align: TextAlignX.start,
+                  direction: dir,
+                  width: math.max(4, t.rect.width / t.columns - 2 * tableCellPad),
+                ),
+              ),
+      ];
+
       await _header(null, page, font.family, put);
       for (final sheet in pages.sheets) {
         for (final line in sheet) {
           await put(null, 0, 0, line.printed, done.contains(line.paragraph) ? doneBody : body, 0);
         }
       }
+      for (final b in drawing.boxes) {
+        if (b is NoteTable) pending.addAll(cells(b).map((c) => c.$2));
+      }
       await eng.prepare(pending, session);
       gather = false;
 
+      // What is drawn on the writing area, per sheet.
+      final textInk = <int, List<(NoteStroke, List<Offset>)>>{};
+      for (final st in drawing.strokesOn(NoteSurface.text)) {
+        for (final (sheet, pts) in NoteLayout.splitBySheet(p, st.points)) {
+          (textInk[sheet] ??= []).add((st, pts));
+        }
+      }
+      final textBoxes = <int, List<(NoteBox, Rect)>>{};
+      for (final b in drawing.boxesOn(NoteSurface.text)) {
+        final (sheet, at) = NoteLayout.sheetOf(p, b.rect.center);
+        (textBoxes[sheet] ??= []).add((b, b.rect.shift(at - b.rect.center)));
+      }
+      final sheetCount = textSheets(page, pages);
+
+      final bitmaps = <String, sf.PdfBitmap?>{};
+      sf.PdfBitmap? bitmap(String file) => bitmaps.putIfAbsent(file, () {
+        final f = images?.call(file);
+        if (f == null) return null;
+        try {
+          return sf.PdfBitmap(f);
+        } catch (_) {
+          return null;
+        }
+      });
+
+      Future<void> drawBox(sf.PdfGraphics g, NoteBox b, Rect rect) async {
+        final turned = b.rotation % 360 != 0;
+        final at = turned ? rect.shift(-rect.center) : rect;
+        if (turned) {
+          g.save();
+          g.translateTransform(rect.center.dx, rect.center.dy);
+          g.rotateTransform(b.rotation);
+        }
+        switch (b) {
+          case NoteImage():
+            final bm = bitmap(b.file);
+            if (bm != null) g.drawImage(bm, at);
+          case NoteTable():
+            final shift = at.topLeft - b.rect.topLeft;
+            final pen = sf.PdfPen(_c(TableStyle.border), width: 0.8);
+            if (b.header) {
+              final h = at.height / b.rows;
+              g.drawRectangle(
+                brush: sf.PdfSolidBrush(_c(TableStyle.headerFill)),
+                bounds: Rect.fromLTWH(at.left, at.top, at.width, h),
+              );
+            }
+            for (var r = 0; r <= b.rows; r++) {
+              final y = at.top + at.height * r / b.rows;
+              g.drawLine(pen, Offset(at.left, y), Offset(at.right, y));
+            }
+            for (var c = 0; c <= b.columns; c++) {
+              final x = at.left + at.width * c / b.columns;
+              g.drawLine(pen, Offset(x, at.top), Offset(x, at.bottom));
+            }
+            for (final (cell, spec) in cells(b)) {
+              final box = cell.shift(shift);
+              final m = await eng.measure(spec, session);
+              final left = page.rtl ? box.right - tableCellPad - m.width : box.left + tableCellPad;
+              await eng.draw(g, spec, Offset(left, box.center.dy - m.height / 2), session);
+            }
+        }
+        if (turned) g.restore();
+      }
+
       final firstLines = pages.firstLines;
       var lineIndex = 0;
-      for (var s = 0; s < pages.sheetCount; s++) {
+      for (var s = 0; s < sheetCount; s++) {
         final g = section.pages.add().graphics;
         drawPaper(g, p, page.rtl, pages.baseline);
+        final ink = textInk[s] ?? const [];
+        // Highlighter under the text, so it never covers a letter.
+        for (final (st, pts) in ink) {
+          if (!st.highlighter) continue;
+          drawStroke(g, st, pts);
+          onStroke?.call(s, st.id, pts);
+        }
         if (s == 0) await _header(g, page, font.family, put);
         final first = s == 0 ? NoteLayout.headerLines : 0;
-        for (final (i, line) in pages.sheets[s].indexed) {
+        for (final (i, line) in (s < pages.sheetCount ? pages.sheets[s] : const <NoteLine>[]).indexed) {
           final struck = done.contains(line.paragraph);
           await put(g, s, first + i, line.printed, struck ? doneBody : body, pages.baseline, struck: struck);
           // Tags: vector icons in the margin, beside the paragraph's first
@@ -141,6 +244,57 @@ class NotePdf {
             }
           }
           lineIndex++;
+        }
+        for (final (b, rect) in textBoxes[s] ?? const <(NoteBox, Rect)>[]) {
+          await drawBox(g, b, rect);
+          onBox?.call(s, b.id, rect);
+        }
+        for (final (st, pts) in ink) {
+          if (st.highlighter) continue;
+          drawStroke(g, st, pts);
+          onStroke?.call(s, st.id, pts);
+        }
+      }
+
+      // Inserted PDFs: each page at its own size, as it was (its text stays
+      // text), with what was written on it on top.
+      var sheet = sheetCount;
+      for (final a in drawing.attachments) {
+        final bytes = pdfs?.call(a.file);
+        sf.PdfDocument? src;
+        if (bytes != null) {
+          try {
+            src = sf.PdfDocument(inputBytes: bytes);
+            session.keepAlive(src);
+          } catch (_) {
+            src = null;
+          }
+        }
+        for (var i = 0; i < a.pages.length; i++, sheet++) {
+          final size = a.pages[i];
+          final sec = pdf.sections!.add();
+          sec.pageSettings
+            ..margins.all = 0
+            ..size = size
+            ..orientation = size.width > size.height ? sf.PdfPageOrientation.landscape : sf.PdfPageOrientation.portrait;
+          final g = sec.pages.add().graphics;
+          if (src != null && i < src.pages.count) _drawSourcePage(g, src.pages[i], size);
+          final surface = NoteSurface.pdf(a.id, i);
+          // Marker ink multiplies with the page under it, like a real one.
+          for (final st in drawing.strokesOn(surface)) {
+            if (!st.highlighter) continue;
+            drawStroke(g, st, st.points, multiply: true);
+            onStroke?.call(sheet, st.id, st.points);
+          }
+          for (final b in drawing.boxesOn(surface)) {
+            await drawBox(g, b, b.rect);
+            onBox?.call(sheet, b.id, b.rect);
+          }
+          for (final st in drawing.strokesOn(surface)) {
+            if (st.highlighter) continue;
+            drawStroke(g, st, st.points);
+            onStroke?.call(sheet, st.id, st.points);
+          }
         }
       }
       // Native text brings its fonts along once per few lines: keep one copy.
@@ -212,6 +366,91 @@ class NotePdf {
     para.dispose();
     if (m == null || m.ascent + m.descent <= 0) return 0.75;
     return m.ascent / (m.ascent + m.descent);
+  }
+
+  /// Sheets of the writing area: as many as the text takes, or more if
+  /// something is drawn or placed further down.
+  static int textSheets(NotePage page, NotePagination pages) {
+    final p = page.paper;
+    var n = pages.sheetCount;
+    for (final st in page.drawing.strokesOn(NoteSurface.text)) {
+      for (final pt in st.points) {
+        n = math.max(n, NoteLayout.sheetOf(p, pt).$1 + 1);
+      }
+    }
+    for (final b in page.drawing.boxesOn(NoteSurface.text)) {
+      n = math.max(n, NoteLayout.sheetOf(p, b.rect.center).$1 + 1);
+    }
+    return n;
+  }
+
+  /// Pages of the PDF: the writing area's sheets, then the inserted PDFs'.
+  static int sheetCount(NotePage page, NotePagination pages) =>
+      textSheets(page, pages) + page.drawing.attachments.fold(0, (n, a) => n + a.pages.length);
+
+  /// Inner padding of a table cell, points.
+  static const tableCellPad = 3.0;
+
+  /// Text size in [t]'s cells: the page's, or less in short rows.
+  static double tableFontSize(PaperSpec p, NoteTable t) =>
+      math.min(NoteLayout.fontSize(p), t.rect.height / t.rows * 0.55).clamp(4.0, 72.0);
+
+  /// Draws a stroke's smoothed line; a highlighter's translucent (and, over
+  /// an inserted page, multiplied with it).
+  static void drawStroke(sf.PdfGraphics g, NoteStroke st, List<Offset> pts, {bool multiply = false}) {
+    if (pts.isEmpty) return;
+    final c = st.paint;
+    final solid = sf.PdfColor((c.r * 255).round(), (c.g * 255).round(), (c.b * 255).round());
+    g.save();
+    if (c.a < 1) g.setTransparency(c.a, mode: multiply ? sf.PdfBlendMode.multiply : sf.PdfBlendMode.normal);
+    final curve = strokeCurve(pts);
+    if (curve.isEmpty) {
+      g.drawEllipse(
+        Rect.fromCircle(center: pts.first, radius: st.width / 2),
+        brush: sf.PdfSolidBrush(solid),
+      );
+    } else {
+      final path = sf.PdfPath();
+      for (final (a, q, b) in curve) {
+        // The quadratic piece as the cubic PDF draws.
+        path.addBezier(a, a + (q - a) * (2 / 3), b + (q - b) * (2 / 3), b);
+      }
+      final pen = sf.PdfPen(solid, width: st.width)
+        ..lineCap = sf.PdfLineCap.round
+        ..lineJoin = sf.PdfLineJoin.round;
+      g.drawPath(path, pen: pen);
+    }
+    g.restore();
+  }
+
+  /// Draws page [src] of an inserted PDF filling [size] (its displayed
+  /// size), turned as its /Rotate says.
+  static void _drawSourcePage(sf.PdfGraphics g, sf.PdfPage src, Size size) {
+    final t = src.createTemplate();
+    final turn = switch (src.rotation) {
+      sf.PdfPageRotateAngle.rotateAngle90 => 90,
+      sf.PdfPageRotateAngle.rotateAngle180 => 180,
+      sf.PdfPageRotateAngle.rotateAngle270 => 270,
+      _ => 0,
+    };
+    if (turn == 0) {
+      g.drawPdfTemplate(t, Offset.zero, size);
+      return;
+    }
+    // The unturned page; turned clockwise into the displayed box.
+    final raw = turn == 180 ? size : Size(size.height, size.width);
+    g.save();
+    switch (turn) {
+      case 90:
+        g.translateTransform(size.width, 0);
+      case 180:
+        g.translateTransform(size.width, size.height);
+      default:
+        g.translateTransform(0, size.height);
+    }
+    g.rotateTransform(turn.toDouble());
+    g.drawPdfTemplate(t, Offset.zero, raw);
+    g.restore();
   }
 
   /// Draws tag icon shapes.

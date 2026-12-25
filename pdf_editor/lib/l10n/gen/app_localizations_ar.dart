@@ -3808,4 +3808,69 @@ class AppLocalizationsAr extends AppLocalizations {
   String tasksSummary(int open, int done) {
     return '$open مفتوحة · $done مكتملة';
   }
+
+  @override
+  String get noteToolType => 'كتابة';
+
+  @override
+  String get noteToolPen => 'قلم';
+
+  @override
+  String get noteToolHighlighter => 'قلم تمييز';
+
+  @override
+  String get noteToolLasso => 'تحديد حر';
+
+  @override
+  String get noteInsert => 'إدراج';
+
+  @override
+  String get noteInsertPdf => 'ملف PDF للكتابة عليه';
+
+  @override
+  String get noteInsertImage => 'صورة';
+
+  @override
+  String get noteInsertPdfFailed => 'تعذّر فتح الملف. إن كان محمياً بكلمة مرور فافتح قفله أولاً من المكتبة.';
+
+  @override
+  String get noteInsertFailed => 'تعذّر إدراج الملف.';
+
+  @override
+  String get noteRemovePdf => 'إزالة الملف المدرج';
+
+  @override
+  String noteRemovePdfConfirm(String name) {
+    return 'ستُزال صفحات «$name» من الصفحة مع كل ما كُتب عليها. يمكنك التراجع عن ذلك.';
+  }
+
+  @override
+  String notePdfPageN(String name, int n) {
+    return '$name — صفحة $n';
+  }
+
+  @override
+  String get noteEditTable => 'تحرير الجدول';
+
+  @override
+  String noteSelectionCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count عنصراً محدّداً',
+      few: '$count عناصر محدّدة',
+      two: 'عنصران محدّدان',
+      one: 'عنصر واحد محدّد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get noteLassoHint => 'ارسم حول ما تريد تحديده، أو انقر عليه.';
+
+  @override
+  String get noteTwoFingers => 'اسحب بإصبعين للتمرير.';
+
+  @override
+  String get noteClearSelection => 'إلغاء التحديد';
 }

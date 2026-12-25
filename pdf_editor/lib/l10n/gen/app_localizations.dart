@@ -7264,6 +7264,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{open} open · {done} done'**
   String tasksSummary(int open, int done);
+
+  /// No description provided for @noteToolType.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get noteToolType;
+
+  /// No description provided for @noteToolPen.
+  ///
+  /// In en, this message translates to:
+  /// **'Pen'**
+  String get noteToolPen;
+
+  /// No description provided for @noteToolHighlighter.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlighter'**
+  String get noteToolHighlighter;
+
+  /// No description provided for @noteToolLasso.
+  ///
+  /// In en, this message translates to:
+  /// **'Lasso select'**
+  String get noteToolLasso;
+
+  /// No description provided for @noteInsert.
+  ///
+  /// In en, this message translates to:
+  /// **'Insert'**
+  String get noteInsert;
+
+  /// No description provided for @noteInsertPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF to write on'**
+  String get noteInsertPdf;
+
+  /// No description provided for @noteInsertImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture'**
+  String get noteInsertImage;
+
+  /// No description provided for @noteInsertPdfFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The file could not be opened. If it has a password, unlock it from the library first.'**
+  String get noteInsertPdfFailed;
+
+  /// No description provided for @noteInsertFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The file could not be inserted.'**
+  String get noteInsertFailed;
+
+  /// No description provided for @noteRemovePdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove inserted PDF'**
+  String get noteRemovePdf;
+
+  /// No description provided for @noteRemovePdfConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'The pages of “{name}” leave this page with everything written on them. You can undo this.'**
+  String noteRemovePdfConfirm(String name);
+
+  /// No description provided for @notePdfPageN.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} — page {n}'**
+  String notePdfPageN(String name, int n);
+
+  /// No description provided for @noteEditTable.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit table'**
+  String get noteEditTable;
+
+  /// No description provided for @noteSelectionCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 item selected} other{{count} items selected}}'**
+  String noteSelectionCount(int count);
+
+  /// No description provided for @noteLassoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw around what you want to select, or tap it.'**
+  String get noteLassoHint;
+
+  /// No description provided for @noteTwoFingers.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag with two fingers to scroll.'**
+  String get noteTwoFingers;
+
+  /// No description provided for @noteClearSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear selection'**
+  String get noteClearSelection;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
