@@ -18,7 +18,7 @@ import 'package:arabic_pdf_editor/core/storage/library_repository.dart';
 import 'package:arabic_pdf_editor/core/templates/user_templates.dart';
 import 'package:arabic_pdf_editor/features/signatures/signature_repository.dart';
 import 'package:arabic_pdf_editor/l10n/gen/app_localizations.dart';
-import 'package:flutter/rendering.dart' show RenderSliverGrid;
+import 'package:flutter/rendering.dart' show RenderParagraph, RenderSliverGrid;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
@@ -150,6 +150,26 @@ void main() {
         expect(errors, isEmpty, reason: errors.join('\n'));
       });
     }
+  }
+
+  for (final (locale, scale) in [(const Locale('ar'), 1.0), (const Locale('en'), 1.0), (const Locale('ar'), 1.3)]) {
+    testWidgets('library title fits beside its actions: ${locale.languageCode}, text ×$scale', (tester) async {
+      _setSize(tester, _sizes['small phone portrait']!);
+      await _pumpAndCollect(tester, _app(const HomeShell(), locale, scale));
+      final l = lookupAppLocalizations(locale);
+      final title = find.descendant(of: find.byType(AppBar), matching: find.text(l.appTitle));
+      expect(title, findsOneWidget);
+      final p = tester.renderObject<RenderParagraph>(title);
+      expect(p.didExceedMaxLines, isFalse, reason: 'the title is cut off');
+      expect(p.size.width, greaterThanOrEqualTo(p.getMaxIntrinsicWidth(double.infinity) - 0.5));
+
+      // Everything the app creates is in one menu.
+      await tester.tap(find.byKey(const ValueKey('library-create')));
+      await tester.pumpAndSettle();
+      for (final k in ['document', 'sheets', 'decks', 'canvas']) {
+        expect(find.byKey(ValueKey('create-$k')), findsOneWidget);
+      }
+    });
   }
 
   testWidgets('tools grid: one column on phones, two+ in landscape/tablet', (tester) async {

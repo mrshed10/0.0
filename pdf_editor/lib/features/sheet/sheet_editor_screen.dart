@@ -25,6 +25,7 @@ import '../../l10n/gen/app_localizations.dart';
 import '../../shared/color/color_editor.dart';
 import '../../shared/dialogs.dart';
 import '../../shared/file_result_sheet.dart';
+import '../../shared/reveal_selected.dart';
 import '../document/doc_preview_screen.dart';
 
 part 'sheet_grid.dart';

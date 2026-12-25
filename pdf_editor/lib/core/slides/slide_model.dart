@@ -112,7 +112,7 @@ class DeckTheme {
     ),
     _p(
       'ocean',
-      [0xFF0B2545, 0xFF13315C, 0xFFFFFFFF, 0xFFB8C7DD, 0xFF4FC3F7, 0xFFFFC857, 0xFF8EE3C8, 0xFFF28482],
+      [0xFF0B2545, 0xFF1E5A8C, 0xFFFFFFFF, 0xFFB8C7DD, 0xFF4FC3F7, 0xFFFFC857, 0xFF8EE3C8, 0xFFF28482],
       'tajawal',
       'tajawal',
       gradient: true,
@@ -125,7 +125,7 @@ class DeckTheme {
     ),
     _p(
       'night',
-      [0xFF121212, 0xFF262A33, 0xFFF5F5F5, 0xFFBDBDBD, 0xFFFFB300, 0xFF29B6F6, 0xFFEF5350, 0xFF66BB6A],
+      [0xFF121212, 0xFF2E3A4F, 0xFFF5F5F5, 0xFFBDBDBD, 0xFFFFB300, 0xFF29B6F6, 0xFFEF5350, 0xFF66BB6A],
       'cairo',
       'sans_ar',
       gradient: true,

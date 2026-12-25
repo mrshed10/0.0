@@ -1681,5 +1681,6 @@
       }
     }
   },
-  "toolPresentationsDesc": "Slides in 16:9 or 4:3 with one theme; export to PDF and PowerPoint"
+  "toolPresentationsDesc": "Slides in 16:9 or 4:3 with one theme; export to PDF and PowerPoint",
+  "libraryCreate": "Create"
 }

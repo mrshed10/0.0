@@ -77,6 +77,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => EditorScreen(item: item)));
   }
 
+  PopupMenuItem<String> _createItem(String value, IconData icon, String label) => PopupMenuItem(
+    key: ValueKey('create-$value'),
+    value: value,
+    child: ListTile(leading: Icon(icon), title: Text(label), contentPadding: EdgeInsets.zero),
+  );
+
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -92,26 +98,36 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 decoration: InputDecoration(hintText: l.searchFiles, border: InputBorder.none),
                 onChanged: repo.setQuery,
               )
-            : Text(l.appTitle),
+            // Shrinks rather than cuts the name when the actions leave
+            // little room (small phones, large text).
+            : FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text(l.appTitle)),
         actions: [
-          IconButton(
-            tooltip: l.toolCreateDocument,
-            icon: const Icon(Icons.edit_document),
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DocumentsScreen())),
+          // One menu for everything the app creates keeps the title readable
+          // on phones.
+          PopupMenuButton<String>(
+            key: const ValueKey('library-create'),
+            tooltip: l.libraryCreate,
+            icon: const Icon(Icons.add_box_outlined),
+            onSelected: (v) {
+              final Widget? screen = switch (v) {
+                'document' => const DocumentsScreen(),
+                'sheets' => const SheetsScreen(),
+                'decks' => const DecksScreen(),
+                _ => null,
+              };
+              if (screen == null) {
+                _newCanvas();
+              } else {
+                Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+              }
+            },
+            itemBuilder: (_) => [
+              _createItem('document', Icons.edit_document, l.toolCreateDocument),
+              _createItem('sheets', Icons.table_chart_outlined, l.toolSpreadsheets),
+              _createItem('decks', Icons.slideshow_outlined, l.toolPresentations),
+              _createItem('canvas', Icons.design_services_outlined, l.blankCanvas),
+            ],
           ),
-          IconButton(
-            key: const ValueKey('open-sheets'),
-            tooltip: l.toolSpreadsheets,
-            icon: const Icon(Icons.table_chart_outlined),
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SheetsScreen())),
-          ),
-          IconButton(
-            key: const ValueKey('open-decks'),
-            tooltip: l.toolPresentations,
-            icon: const Icon(Icons.slideshow_outlined),
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const DecksScreen())),
-          ),
-          IconButton(tooltip: l.blankCanvas, icon: const Icon(Icons.design_services_outlined), onPressed: _newCanvas),
           IconButton(
             icon: Icon(_searching ? Icons.close : Icons.search),
             onPressed: () {

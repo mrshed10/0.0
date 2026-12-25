@@ -323,6 +323,35 @@ void main() {
       two.dispose();
     });
 
+    test('gradients step one 8-bit level per band', () async {
+      const white = Color(0xFFFFFFFF), black = Color(0xFF000000);
+      expect(SlidePdf.gradientBands(white, black, 540), 256);
+      // Close colours need few bands; equal ones still draw.
+      expect(SlidePdf.gradientBands(const Color(0xFF0B2545), const Color(0xFF1E5A8C), 540), 0x8C - 0x45 + 1);
+      expect(SlidePdf.gradientBands(white, white, 540), 2);
+      // Never narrower than a quarter point.
+      expect(SlidePdf.gradientBands(white, black, 20), 80);
+
+      // A white-to-black slide for checking the rendered steps.
+      final d = Deck(id: 'g', title: '', updated: DateTime(2026));
+      d.slides.add(
+        Slide(
+          id: 'g',
+          background: SlideBackground(
+            kind: BgKind.gradient,
+            color: const SlideColor.fixed(white),
+            color2: const SlideColor.fixed(black),
+          ),
+        ),
+      );
+      final bytes = await SlidePdf.render(d);
+      const out = String.fromEnvironment('GRADIENT_PDF');
+      if (out.isNotEmpty) File(out).writeAsBytesSync(bytes);
+      final pdf = sf.PdfDocument(inputBytes: bytes);
+      expect(pdf.pages.count, 1);
+      pdf.dispose();
+    });
+
     test('empty placeholders print nothing', () async {
       final d = Deck(id: 'x', title: '', updated: DateTime(2026));
       d.slides.add(SlideOps.newSlide(SlideLayout.titleContent, d, _id));

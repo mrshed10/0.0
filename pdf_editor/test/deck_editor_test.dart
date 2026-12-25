@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:arabic_pdf_editor/core/fonts/app_font.dart';
 import 'package:arabic_pdf_editor/core/fonts/font_manager.dart';
@@ -20,7 +21,6 @@ void main() {
     final dir = Directory.systemTemp.createTempSync('deck_editor_test');
     AppPaths.initForTesting(dir);
     Hive.init(dir.path);
-    await Hive.openBox<Map>(HiveStore.decksBox);
     FontManager.instance.debugSetFonts([
       AppFont(
         id: FontManager.defaultFontId,
@@ -30,13 +30,26 @@ void main() {
         builtin: true,
       ),
     ]);
+  });
+
+  // Each test gets its own empty in-memory store, so no test sees another's
+  // presentations, and no file write is left waiting on the fake clock.
+  setUp(() async {
+    await Hive.openBox<Map>(HiveStore.decksBox, bytes: Uint8List(0));
     repo = DeckRepository();
+  });
+
+  tearDown(() async {
+    await Hive.box<Map>(HiveStore.decksBox).close();
   });
 
   Future<void> pump(WidgetTester tester, {String locale = 'ar'}) async {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 2.75;
     addTearDown(tester.view.reset);
+    // Close the editor while this test's store is still open: it saves on
+    // the way out, and would otherwise write into the next test's store.
+    addTearDown(() => tester.pumpWidget(const SizedBox()));
     await tester.pumpWidget(
       MultiProvider(
         providers: [
@@ -98,7 +111,7 @@ void main() {
   /// The deck as saved (after the autosave delay).
   Future<Deck> saved(WidgetTester tester) async {
     await tester.pump(const Duration(seconds: 1));
-    return repo.all.first;
+    return repo.all.single;
   }
 
   /// Screen position of slide point [p].
@@ -261,6 +274,43 @@ void main() {
     d = await saved(tester);
     expect(d.size, Deck.standardSize);
     expect(d.slides[1].elements.every((e) => e.frame.right <= 720.01), isTrue);
+  });
+
+  testWidgets('the chosen ribbon tab scrolls fully into view', (tester) async {
+    await pump(tester);
+    await tester.tap(find.byKey(const ValueKey('new-deck')));
+    await tester.pumpAndSettle();
+    final strip = tester.getRect(find.byKey(const ValueKey('deck-ribbon-tabs')));
+    final design = find.byKey(const ValueKey('deck-tab-design'));
+    // Scroll the strip so that only the edge of the last tab shows (the
+    // strip reads right to left, so scrolling on moves it right).
+    final hidden = tester.getRect(design);
+    final pos = tester
+        .state<ScrollableState>(
+          find.descendant(of: find.byKey(const ValueKey('deck-ribbon-tabs')), matching: find.byType(Scrollable)),
+        )
+        .position;
+    pos.jumpTo(pos.pixels + (strip.left - 20 - hidden.left));
+    await tester.pumpAndSettle();
+    final shown = tester.getRect(design).intersect(strip);
+    expect(shown.width, inExclusiveRange(1, tester.getRect(design).width));
+    // Tap the part of the chip that shows, as a person would.
+    await tester.tapAt(shown.center);
+    await tester.pumpAndSettle();
+    final r = tester.getRect(design);
+    expect(r.left, greaterThanOrEqualTo(strip.left - 0.5));
+    expect(r.right, lessThanOrEqualTo(strip.right + 0.5));
+
+    // The Ocean card shows the theme's real gradient.
+    await tool(tester, const ValueKey('theme'));
+    final card = find.byKey(const ValueKey('theme-preview-ocean'));
+    await tester.ensureVisible(card);
+    await tester.pumpAndSettle();
+    final box = tester.widget<DecoratedBox>(find.descendant(of: card, matching: find.byType(DecoratedBox)).first);
+    final g = (box.decoration as BoxDecoration).gradient! as LinearGradient;
+    final ocean = DeckTheme.preset('ocean');
+    expect(g.colors, [ocean.color(ThemeSlots.bg), ocean.color(ThemeSlots.bg2)]);
+    expect(g.colors.first, isNot(g.colors.last));
   });
 
   testWidgets('text formatting and fill from the theme', (tester) async {

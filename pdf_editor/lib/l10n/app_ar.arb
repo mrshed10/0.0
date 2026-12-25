@@ -1174,5 +1174,6 @@
   "deckEditText": "تعديل النص",
   "deckSlideOf": "الشريحة {n} من {total}",
   "deckSlides": "{count, plural, =0{لا شرائح} =1{شريحة واحدة} =2{شريحتان} few{{count} شرائح} many{{count} شريحة} other{{count} شريحة}}",
-  "toolPresentationsDesc": "شرائح 16:9 أو 4:3 بنسق موحّد، وتصدير PDF و PowerPoint"
+  "toolPresentationsDesc": "شرائح 16:9 أو 4:3 بنسق موحّد، وتصدير PDF و PowerPoint",
+  "libraryCreate": "إنشاء"
 }

@@ -142,6 +142,21 @@ void main() {
 
     // Insert a 2×2 table.
     Future<void> openTab(String label) async {
+      // The tab strip is lazy and centres the chosen tab: scroll to the one
+      // wanted, either way.
+      final pos = tester
+          .state<ScrollableState>(
+            find.descendant(of: find.byKey(const ValueKey('ribbon-tabs')), matching: find.byType(Scrollable)),
+          )
+          .position;
+      if (find.text(label).evaluate().isEmpty) {
+        pos.jumpTo(0);
+        await tester.pump();
+        while (find.text(label).evaluate().isEmpty && pos.pixels < pos.maxScrollExtent) {
+          pos.jumpTo((pos.pixels + 60).clamp(0, pos.maxScrollExtent));
+          await tester.pump();
+        }
+      }
       await tester.ensureVisible(find.text(label));
       await tester.pumpAndSettle();
       await tester.tap(find.text(label));

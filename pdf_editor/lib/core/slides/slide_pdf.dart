@@ -98,6 +98,20 @@ class SlidePdf {
     return Rect.fromCenter(center: box.center, width: w, height: h);
   }
 
+  /// How many bands a gradient from [a] to [b] over [span] points needs:
+  /// one per 8-bit level of the channel that changes most, the finest an
+  /// 8-bit colour can step, but no band narrower than a quarter point.
+  static int gradientBands(Color a, Color b, double span) {
+    int ch(double v) => (v * 255).round();
+    final delta = [
+      (ch(a.r) - ch(b.r)).abs(),
+      (ch(a.g) - ch(b.g)).abs(),
+      (ch(a.b) - ch(b.b)).abs(),
+      (ch(a.a) - ch(b.a)).abs(),
+    ].reduce(math.max);
+    return math.max(2, math.min(delta + 1, (span / 0.25).floor()));
+  }
+
   /// A linear gradient as thin overlapping bands ([angle] in degrees, 0 =
   /// left to right, 90 = top to bottom).
   static void gradient(sf.PdfGraphics g, Rect box, Color a, Color b, double angle) {
@@ -110,7 +124,7 @@ class SlidePdf {
     final rad = angle * math.pi / 180;
     final span = (box.width * math.cos(rad)).abs() + (box.height * math.sin(rad)).abs();
     final across = (box.width * math.sin(rad)).abs() + (box.height * math.cos(rad)).abs() + 4;
-    const bands = 96;
+    final bands = gradientBands(a, b, span);
     final step = span / bands;
     for (var i = 0; i < bands; i++) {
       final t = bands == 1 ? 0.0 : i / (bands - 1);

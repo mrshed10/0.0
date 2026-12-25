@@ -38,23 +38,26 @@ class _SheetRibbon extends StatelessWidget {
                 child: Row(
                   children: [
                     for (final (id, label) in tabs)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 3),
-                        child: Material(
-                          color: id == s._tab ? t.colorScheme.primary : Colors.transparent,
-                          borderRadius: BorderRadius.circular(16),
-                          child: InkWell(
-                            key: ValueKey('sheet-tab-${id.name}'),
+                      RevealWhenSelected(
+                        selected: id == s._tab,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 3),
+                          child: Material(
+                            color: id == s._tab ? t.colorScheme.primary : Colors.transparent,
                             borderRadius: BorderRadius.circular(16),
-                            onTap: () => s._set(() => s._tab = id),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 12),
-                              child: Center(
-                                child: Text(
-                                  label,
-                                  style: t.textTheme.labelLarge?.copyWith(
-                                    color: id == s._tab ? t.colorScheme.onPrimary : t.colorScheme.onSurfaceVariant,
-                                    fontWeight: FontWeight.w600,
+                            child: InkWell(
+                              key: ValueKey('sheet-tab-${id.name}'),
+                              borderRadius: BorderRadius.circular(16),
+                              onTap: () => s._set(() => s._tab = id),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 12),
+                                child: Center(
+                                  child: Text(
+                                    label,
+                                    style: t.textTheme.labelLarge?.copyWith(
+                                      color: id == s._tab ? t.colorScheme.onPrimary : t.colorScheme.onSurfaceVariant,
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
                                 ),
                               ),

@@ -381,44 +381,53 @@ extension _DeckSheets on _DeckEditorScreenState {
                                   Container(
                                     width: 104,
                                     height: 64,
-                                    decoration: BoxDecoration(
-                                      gradient: p.gradient
-                                          ? LinearGradient(
-                                              begin: Alignment.topCenter,
-                                              end: Alignment.bottomCenter,
-                                              colors: [p.color(ThemeSlots.bg), p.color(ThemeSlots.bg2)],
-                                            )
-                                          : null,
-                                      color: p.gradient ? null : p.color(ThemeSlots.bg),
+                                    foregroundDecoration: BoxDecoration(
                                       border: Border.all(
                                         color: t.id == p.id ? Theme.of(c).colorScheme.primary : Colors.black26,
                                         width: t.id == p.id ? 3 : 1,
                                       ),
                                       borderRadius: BorderRadius.circular(6),
                                     ),
-                                    padding: const EdgeInsets.all(6),
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                    clipBehavior: Clip.antiAlias,
+                                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(6)),
+                                    // The theme's own background, gradient included, drawn
+                                    // exactly as on a slide.
+                                    child: Stack(
+                                      key: ValueKey('theme-preview-${p.id}'),
                                       children: [
-                                        Text(
-                                          'Aa أب',
-                                          style: TextStyle(
-                                            fontFamily: fm.byId(p.titleFont).family,
-                                            color: p.color(ThemeSlots.text),
-                                            fontWeight: FontWeight.bold,
+                                        Positioned.fill(
+                                          child: SlideBackgroundView(
+                                            deck: Deck(id: '', title: '', updated: DateTime(2000), theme: p),
+                                            background: SlideBackground(),
                                           ),
                                         ),
-                                        const Spacer(),
-                                        Row(
-                                          children: [
-                                            for (final s in [
-                                              ThemeSlots.accent1,
-                                              ThemeSlots.accent2,
-                                              ThemeSlots.accent3,
-                                              ThemeSlots.accent4,
-                                            ])
-                                              Expanded(child: Container(height: 6, color: p.color(s))),
-                                          ],
+                                        Padding(
+                                          padding: const EdgeInsets.all(6),
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                'Aa أب',
+                                                style: TextStyle(
+                                                  fontFamily: fm.byId(p.titleFont).family,
+                                                  color: p.color(ThemeSlots.text),
+                                                  fontWeight: FontWeight.bold,
+                                                ),
+                                              ),
+                                              const Spacer(),
+                                              Row(
+                                                children: [
+                                                  for (final s in [
+                                                    ThemeSlots.accent1,
+                                                    ThemeSlots.accent2,
+                                                    ThemeSlots.accent3,
+                                                    ThemeSlots.accent4,
+                                                  ])
+                                                    Expanded(child: Container(height: 6, color: p.color(s))),
+                                                ],
+                                              ),
+                                            ],
+                                          ),
                                         ),
                                       ],
                                     ),

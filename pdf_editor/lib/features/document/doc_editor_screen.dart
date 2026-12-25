@@ -24,6 +24,7 @@ import '../../shared/color_palette.dart';
 import '../../shared/dialogs.dart';
 import '../../shared/file_result_sheet.dart';
 import '../../shared/image_edit/image_edit_screen.dart';
+import '../../shared/reveal_selected.dart';
 import '../fonts/fonts_screen.dart';
 import '../signatures/signatures_screen.dart';
 import 'doc_preview_screen.dart';

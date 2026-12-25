@@ -59,13 +59,16 @@ class _Ribbon extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 4),
                   children: [
                     for (final (id, label) in tabs)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 3),
-                        child: _TabChip(
-                          label: label,
-                          selected: id == tab,
-                          contextual: id == RibbonTab.object,
-                          onTap: () => s._set(() => s._tab = id),
+                      RevealWhenSelected(
+                        selected: id == tab,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 3),
+                          child: _TabChip(
+                            label: label,
+                            selected: id == tab,
+                            contextual: id == RibbonTab.object,
+                            onTap: () => s._set(() => s._tab = id),
+                          ),
                         ),
                       ),
                   ],
