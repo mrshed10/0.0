@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:arabic_pdf_editor/app/app.dart';
 import 'package:arabic_pdf_editor/app/modules.dart';
 import 'package:arabic_pdf_editor/app/settings_controller.dart';
+import 'package:arabic_pdf_editor/core/notebook/notebook_repository.dart';
 import 'package:arabic_pdf_editor/core/cv/cv_repository.dart';
 import 'package:arabic_pdf_editor/core/document/doc_repository.dart';
 import 'package:arabic_pdf_editor/core/sheet/sheet_repository.dart';
@@ -47,6 +48,7 @@ Widget _providers(Widget child) => MultiProvider(
     ChangeNotifierProvider(create: (_) => DocRepository()),
     ChangeNotifierProvider(create: (_) => SheetRepository()),
     ChangeNotifierProvider(create: (_) => DeckRepository()),
+    ChangeNotifierProvider(create: (_) => NotebookRepository()),
     ChangeNotifierProvider(create: (_) => CvRepository()),
     ChangeNotifierProvider(create: (_) => UserTemplateRepository()),
     ChangeNotifierProvider.value(value: FontManager.instance),
@@ -102,6 +104,8 @@ void main() {
       Hive.openBox<Map>(HiveStore.cvBox),
       Hive.openBox<Map>(HiveStore.workbooksBox),
       Hive.openBox<Map>(HiveStore.decksBox),
+      Hive.openBox<Map>(HiveStore.notebooksBox),
+      Hive.openBox<Map>(HiveStore.notePagesBox),
     ]);
     await HiveStore.settings.put('consentVersion', 999);
     FontManager.instance.debugSetFonts([
@@ -166,7 +170,7 @@ void main() {
       // Everything the app creates is in one menu.
       await tester.tap(find.byKey(const ValueKey('library-create')));
       await tester.pumpAndSettle();
-      for (final k in ['document', 'sheets', 'decks', 'canvas']) {
+      for (final k in ['document', 'sheets', 'decks', 'notebook', 'canvas']) {
         expect(find.byKey(ValueKey('create-$k')), findsOneWidget);
       }
     });

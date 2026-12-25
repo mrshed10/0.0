@@ -6958,6 +6958,210 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Create'**
   String get libraryCreate;
+
+  /// No description provided for @toolNotebooks.
+  ///
+  /// In en, this message translates to:
+  /// **'Notebooks'**
+  String get toolNotebooks;
+
+  /// No description provided for @toolNotebooksDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour sections and pages on ruled, grid or dotted paper'**
+  String get toolNotebooksDesc;
+
+  /// No description provided for @newNotebook.
+  ///
+  /// In en, this message translates to:
+  /// **'New notebook'**
+  String get newNotebook;
+
+  /// No description provided for @untitledNotebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Untitled notebook'**
+  String get untitledNotebook;
+
+  /// No description provided for @notebooksEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No notebooks yet. Create one to take notes.'**
+  String get notebooksEmpty;
+
+  /// No description provided for @deleteNotebookConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this notebook and all its pages?'**
+  String get deleteNotebookConfirm;
+
+  /// No description provided for @notebookColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour'**
+  String get notebookColor;
+
+  /// No description provided for @newSection.
+  ///
+  /// In en, this message translates to:
+  /// **'New section'**
+  String get newSection;
+
+  /// No description provided for @untitledSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Untitled section'**
+  String get untitledSection;
+
+  /// No description provided for @deleteSectionConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this section and all its pages?'**
+  String get deleteSectionConfirm;
+
+  /// No description provided for @newPage.
+  ///
+  /// In en, this message translates to:
+  /// **'New page'**
+  String get newPage;
+
+  /// No description provided for @newSubpage.
+  ///
+  /// In en, this message translates to:
+  /// **'Subpage'**
+  String get newSubpage;
+
+  /// No description provided for @untitledPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Untitled page'**
+  String get untitledPage;
+
+  /// No description provided for @pageMakeSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Make subpage'**
+  String get pageMakeSub;
+
+  /// No description provided for @pagePromote.
+  ///
+  /// In en, this message translates to:
+  /// **'Make main page'**
+  String get pagePromote;
+
+  /// No description provided for @deletePageConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this page and its subpages?'**
+  String get deletePageConfirm;
+
+  /// No description provided for @sectionEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No pages in this section.'**
+  String get sectionEmpty;
+
+  /// No description provided for @paperStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Paper style'**
+  String get paperStyle;
+
+  /// No description provided for @paperBlank.
+  ///
+  /// In en, this message translates to:
+  /// **'Blank'**
+  String get paperBlank;
+
+  /// No description provided for @paperRuled.
+  ///
+  /// In en, this message translates to:
+  /// **'Ruled'**
+  String get paperRuled;
+
+  /// No description provided for @paperGrid.
+  ///
+  /// In en, this message translates to:
+  /// **'Grid'**
+  String get paperGrid;
+
+  /// No description provided for @paperDots.
+  ///
+  /// In en, this message translates to:
+  /// **'Dots'**
+  String get paperDots;
+
+  /// No description provided for @spacingWide.
+  ///
+  /// In en, this message translates to:
+  /// **'Wide'**
+  String get spacingWide;
+
+  /// No description provided for @spacingCollege.
+  ///
+  /// In en, this message translates to:
+  /// **'College'**
+  String get spacingCollege;
+
+  /// No description provided for @spacingNarrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Narrow'**
+  String get spacingNarrow;
+
+  /// No description provided for @spacing5mm.
+  ///
+  /// In en, this message translates to:
+  /// **'5 mm'**
+  String get spacing5mm;
+
+  /// No description provided for @spacingQuarterIn.
+  ///
+  /// In en, this message translates to:
+  /// **'¼ in'**
+  String get spacingQuarterIn;
+
+  /// No description provided for @marginLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Margin line'**
+  String get marginLine;
+
+  /// No description provided for @noteTitleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get noteTitleHint;
+
+  /// No description provided for @noteBodyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write here…'**
+  String get noteBodyHint;
+
+  /// No description provided for @pageDirection.
+  ///
+  /// In en, this message translates to:
+  /// **'Page direction'**
+  String get pageDirection;
+
+  /// No description provided for @noteSheets.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 sheet} other{{count} sheets}}'**
+  String noteSheets(int count);
+
+  /// No description provided for @noteSheetN.
+  ///
+  /// In en, this message translates to:
+  /// **'Sheet {n}'**
+  String noteSheetN(int n);
+
+  /// No description provided for @sectionOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Section options'**
+  String get sectionOptions;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

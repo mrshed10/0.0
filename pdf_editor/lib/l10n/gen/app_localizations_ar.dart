@@ -3641,4 +3641,118 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get libraryCreate => 'إنشاء';
+
+  @override
+  String get toolNotebooks => 'دفاتر الملاحظات';
+
+  @override
+  String get toolNotebooksDesc => 'أقسام ملوّنة وصفحات على ورق مسطّر أو مربعات أو نقط';
+
+  @override
+  String get newNotebook => 'دفتر جديد';
+
+  @override
+  String get untitledNotebook => 'دفتر بلا عنوان';
+
+  @override
+  String get notebooksEmpty => 'لا توجد دفاتر بعد. أنشئ دفترًا لتدوين ملاحظاتك.';
+
+  @override
+  String get deleteNotebookConfirm => 'حذف هذا الدفتر وكل صفحاته؟';
+
+  @override
+  String get notebookColor => 'اللون';
+
+  @override
+  String get newSection => 'قسم جديد';
+
+  @override
+  String get untitledSection => 'قسم بلا عنوان';
+
+  @override
+  String get deleteSectionConfirm => 'حذف هذا القسم وكل صفحاته؟';
+
+  @override
+  String get newPage => 'صفحة جديدة';
+
+  @override
+  String get newSubpage => 'صفحة فرعية';
+
+  @override
+  String get untitledPage => 'صفحة بلا عنوان';
+
+  @override
+  String get pageMakeSub => 'جعلها صفحة فرعية';
+
+  @override
+  String get pagePromote => 'جعلها صفحة رئيسية';
+
+  @override
+  String get deletePageConfirm => 'حذف هذه الصفحة وصفحاتها الفرعية؟';
+
+  @override
+  String get sectionEmpty => 'لا توجد صفحات في هذا القسم.';
+
+  @override
+  String get paperStyle => 'نمط الورق';
+
+  @override
+  String get paperBlank => 'فارغ';
+
+  @override
+  String get paperRuled => 'مسطّر';
+
+  @override
+  String get paperGrid => 'مربعات';
+
+  @override
+  String get paperDots => 'نقط';
+
+  @override
+  String get spacingWide => 'عريض';
+
+  @override
+  String get spacingCollege => 'متوسط';
+
+  @override
+  String get spacingNarrow => 'ضيّق';
+
+  @override
+  String get spacing5mm => '5 مم';
+
+  @override
+  String get spacingQuarterIn => '¼ بوصة';
+
+  @override
+  String get marginLine => 'خط الهامش';
+
+  @override
+  String get noteTitleHint => 'العنوان';
+
+  @override
+  String get noteBodyHint => 'اكتب هنا…';
+
+  @override
+  String get pageDirection => 'اتجاه الصفحة';
+
+  @override
+  String noteSheets(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ورقة',
+      few: '$count أوراق',
+      two: 'ورقتان',
+      one: 'ورقة واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String noteSheetN(int n) {
+    return 'الورقة $n';
+  }
+
+  @override
+  String get sectionOptions => 'خيارات القسم';
 }

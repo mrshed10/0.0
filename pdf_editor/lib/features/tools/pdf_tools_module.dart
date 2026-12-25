@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../notebook/notebooks_screen.dart';
 import '../../core/modules/app_module.dart';
 import '../document/documents_screen.dart';
 import '../sheet/sheets_screen.dart';
@@ -44,6 +45,14 @@ class PdfToolsModule implements AppModule {
       subtitle: (l) => l.toolPresentationsDesc,
       category: ToolCategory.create,
       builder: (_) => const DecksScreen(),
+    ),
+    ToolDescriptor(
+      id: 'notebooks',
+      icon: Icons.menu_book_outlined,
+      title: (l) => l.toolNotebooks,
+      subtitle: (l) => l.toolNotebooksDesc,
+      category: ToolCategory.create,
+      builder: (_) => const NotebooksScreen(),
     ),
     ToolDescriptor(
       id: 'merge',

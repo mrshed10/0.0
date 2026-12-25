@@ -41,10 +41,7 @@ void main() {
     s1.elements[1].text = 'فريق التطوير · Offline';
 
     final s2 = SlideOps.newSlide(SlideLayout.comparison, d, id)
-      ..background = SlideBackground(
-        kind: BgKind.solid,
-        color: const SlideColor.fixed(Color(0xFFFFFFFF)),
-      );
+      ..background = SlideBackground(kind: BgKind.solid, color: const SlideColor.fixed(Color(0xFFFFFFFF)));
     final r = {for (final e in s2.elements) e.role: e};
     r[PhRole.title]!
       ..text = 'المقارنة'

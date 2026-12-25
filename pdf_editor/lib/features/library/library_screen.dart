@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
 
+import '../notebook/notebooks_screen.dart';
 import '../../core/pdf/pdf_page_service.dart';
 import '../../core/storage/hive_store.dart';
 import '../../core/storage/library_repository.dart';
@@ -113,6 +114,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 'document' => const DocumentsScreen(),
                 'sheets' => const SheetsScreen(),
                 'decks' => const DecksScreen(),
+                'notebook' => const NotebooksScreen(),
                 _ => null,
               };
               if (screen == null) {
@@ -125,6 +127,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
               _createItem('document', Icons.edit_document, l.toolCreateDocument),
               _createItem('sheets', Icons.table_chart_outlined, l.toolSpreadsheets),
               _createItem('decks', Icons.slideshow_outlined, l.toolPresentations),
+              _createItem('notebook', Icons.menu_book_outlined, l.toolNotebooks),
               _createItem('canvas', Icons.design_services_outlined, l.blankCanvas),
             ],
           ),

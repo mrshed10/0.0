@@ -3618,4 +3618,111 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get libraryCreate => 'Create';
+
+  @override
+  String get toolNotebooks => 'Notebooks';
+
+  @override
+  String get toolNotebooksDesc => 'Colour sections and pages on ruled, grid or dotted paper';
+
+  @override
+  String get newNotebook => 'New notebook';
+
+  @override
+  String get untitledNotebook => 'Untitled notebook';
+
+  @override
+  String get notebooksEmpty => 'No notebooks yet. Create one to take notes.';
+
+  @override
+  String get deleteNotebookConfirm => 'Delete this notebook and all its pages?';
+
+  @override
+  String get notebookColor => 'Colour';
+
+  @override
+  String get newSection => 'New section';
+
+  @override
+  String get untitledSection => 'Untitled section';
+
+  @override
+  String get deleteSectionConfirm => 'Delete this section and all its pages?';
+
+  @override
+  String get newPage => 'New page';
+
+  @override
+  String get newSubpage => 'Subpage';
+
+  @override
+  String get untitledPage => 'Untitled page';
+
+  @override
+  String get pageMakeSub => 'Make subpage';
+
+  @override
+  String get pagePromote => 'Make main page';
+
+  @override
+  String get deletePageConfirm => 'Delete this page and its subpages?';
+
+  @override
+  String get sectionEmpty => 'No pages in this section.';
+
+  @override
+  String get paperStyle => 'Paper style';
+
+  @override
+  String get paperBlank => 'Blank';
+
+  @override
+  String get paperRuled => 'Ruled';
+
+  @override
+  String get paperGrid => 'Grid';
+
+  @override
+  String get paperDots => 'Dots';
+
+  @override
+  String get spacingWide => 'Wide';
+
+  @override
+  String get spacingCollege => 'College';
+
+  @override
+  String get spacingNarrow => 'Narrow';
+
+  @override
+  String get spacing5mm => '5 mm';
+
+  @override
+  String get spacingQuarterIn => '¼ in';
+
+  @override
+  String get marginLine => 'Margin line';
+
+  @override
+  String get noteTitleHint => 'Title';
+
+  @override
+  String get noteBodyHint => 'Write here…';
+
+  @override
+  String get pageDirection => 'Page direction';
+
+  @override
+  String noteSheets(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count sheets', one: '1 sheet');
+    return '$_temp0';
+  }
+
+  @override
+  String noteSheetN(int n) {
+    return 'Sheet $n';
+  }
+
+  @override
+  String get sectionOptions => 'Section options';
 }

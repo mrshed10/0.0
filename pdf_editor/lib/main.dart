@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import 'app/app.dart';
 import 'app/settings_controller.dart';
+import 'core/notebook/notebook_repository.dart';
 import 'core/backup/backup_service.dart';
 import 'core/cv/cv_repository.dart';
 import 'core/document/doc_repository.dart';
@@ -35,6 +36,7 @@ Future<void> main() async {
         ChangeNotifierProvider(create: (_) => DocRepository()),
         ChangeNotifierProvider(create: (_) => SheetRepository()),
         ChangeNotifierProvider(create: (_) => DeckRepository()),
+        ChangeNotifierProvider(create: (_) => NotebookRepository()),
         ChangeNotifierProvider(create: (_) => CvRepository()),
         ChangeNotifierProvider(create: (_) => UserTemplateRepository()),
         ChangeNotifierProvider.value(value: FontManager.instance),

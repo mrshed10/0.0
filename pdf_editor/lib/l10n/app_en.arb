@@ -1682,5 +1682,53 @@
     }
   },
   "toolPresentationsDesc": "Slides in 16:9 or 4:3 with one theme; export to PDF and PowerPoint",
-  "libraryCreate": "Create"
+  "libraryCreate": "Create",
+  "toolNotebooks": "Notebooks",
+  "toolNotebooksDesc": "Colour sections and pages on ruled, grid or dotted paper",
+  "newNotebook": "New notebook",
+  "untitledNotebook": "Untitled notebook",
+  "notebooksEmpty": "No notebooks yet. Create one to take notes.",
+  "deleteNotebookConfirm": "Delete this notebook and all its pages?",
+  "notebookColor": "Colour",
+  "newSection": "New section",
+  "untitledSection": "Untitled section",
+  "deleteSectionConfirm": "Delete this section and all its pages?",
+  "newPage": "New page",
+  "newSubpage": "Subpage",
+  "untitledPage": "Untitled page",
+  "pageMakeSub": "Make subpage",
+  "pagePromote": "Make main page",
+  "deletePageConfirm": "Delete this page and its subpages?",
+  "sectionEmpty": "No pages in this section.",
+  "paperStyle": "Paper style",
+  "paperBlank": "Blank",
+  "paperRuled": "Ruled",
+  "paperGrid": "Grid",
+  "paperDots": "Dots",
+  "spacingWide": "Wide",
+  "spacingCollege": "College",
+  "spacingNarrow": "Narrow",
+  "spacing5mm": "5 mm",
+  "spacingQuarterIn": "¼ in",
+  "marginLine": "Margin line",
+  "noteTitleHint": "Title",
+  "noteBodyHint": "Write here…",
+  "pageDirection": "Page direction",
+  "noteSheets": "{count, plural, =1{1 sheet} other{{count} sheets}}",
+  "@noteSheets": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noteSheetN": "Sheet {n}",
+  "@noteSheetN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "sectionOptions": "Section options"
 }

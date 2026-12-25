@@ -193,16 +193,15 @@ class _DocPreviewScreenState extends State<DocPreviewScreen> {
             onPressed: ready ? () async => FileActions.share([await _tempFile()]) : null,
             icon: const Icon(Icons.share_outlined),
           ),
-          IconButton(
-            tooltip: l.actionPrint,
-            onPressed: ready ? () => Printing.layoutPdf(onLayout: (_) async => _bytes!, name: widget.title) : null,
-            icon: const Icon(Icons.print_outlined),
-          ),
           PopupMenuButton<String>(
             tooltip: l.moreActions,
             enabled: ready,
             onSelected: (v) async {
-              if (v == 'images') {
+              // Print sits in the menu: beside the title, share, the menu
+              // and «save to library» fill a phone's app bar.
+              if (v == 'print') {
+                await Printing.layoutPdf(onLayout: (_) async => _bytes!, name: widget.title);
+              } else if (v == 'images') {
                 await _exportImages();
               } else if (v == 'export') {
                 final o = await showExportOptionsSheet(context, pageCount: _pageCount);
@@ -215,6 +214,10 @@ class _DocPreviewScreenState extends State<DocPreviewScreen> {
               }
             },
             itemBuilder: (_) => [
+              PopupMenuItem(
+                value: 'print',
+                child: ListTile(leading: const Icon(Icons.print_outlined), title: Text(l.actionPrint)),
+              ),
               PopupMenuItem(
                 value: 'device',
                 child: ListTile(leading: const Icon(Icons.save_alt), title: Text(l.actionSaveToDevice)),
