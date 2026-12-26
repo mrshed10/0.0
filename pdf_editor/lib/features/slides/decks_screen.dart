@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:file_picker/file_picker.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
@@ -53,7 +51,7 @@ class DecksScreen extends StatelessWidget {
     Object? failure;
     final deck = await runWithProgress<Deck?>(context, () async {
       try {
-        final bytes = await File(path).readAsBytes();
+        final bytes = await OoxmlPackage.readFile(path);
         final title = name.replaceFirst(RegExp(r'\.pptx$', caseSensitive: false), '');
         final d = await DeckPptx.read(
           bytes,
@@ -74,7 +72,9 @@ class DecksScreen extends StatelessWidget {
     if (deck == null) {
       showSnack(
         context,
-        failure is OfficeFormatException ? l.officeLegacy : friendlyErrorMessage(l, failure ?? StateError('')),
+        failure is OfficeFormatException
+            ? ((failure as OfficeFormatException).tooLarge ? l.officeTooLarge : l.officeLegacy)
+            : friendlyErrorMessage(l, failure ?? StateError('')),
       );
       return;
     }

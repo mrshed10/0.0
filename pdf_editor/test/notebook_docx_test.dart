@@ -215,7 +215,14 @@ void main() {
       ..writeAsBytesSync(
         NoteDocx.page(p0, NoteLayout.paginate(p0, notebookFamily), text: words, file: (n) => '${dir.path}/$n'),
       );
-    final r = await Process.run(soffice, ['--headless', '--convert-to', 'txt:Text (encoded):UTF8', '--outdir', out.path, f.path]);
+    final r = await Process.run(soffice, [
+      '--headless',
+      '--convert-to',
+      'txt:Text (encoded):UTF8',
+      '--outdir',
+      out.path,
+      f.path,
+    ]);
     expect(r.exitCode, 0, reason: '${r.stderr}');
     final txt = File('${out.path}/note.txt').readAsStringSync();
     expect(txt, contains('مراجعة Physics 101'));

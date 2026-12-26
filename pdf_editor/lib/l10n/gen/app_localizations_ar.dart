@@ -3965,4 +3965,28 @@ class AppLocalizationsAr extends AppLocalizations {
   String noteDocxTurned(int n) {
     return '$n صورة أو جدول مُدار وُضع معتدلاً';
   }
+
+  @override
+  String get officeTooLarge =>
+      'الملف أكبر من الحد المسموح للاستيراد (100 ميجابايت)، أو أن محتواه المضغوط يتمدد إلى حجم غير معقول.';
+
+  @override
+  String get incomingTooLarge =>
+      'هذا الملف أكبر من 1 جيجابايت، ولا يمكن فتحه في التطبيق.';
+
+  @override
+  String get incomingBlocked =>
+      'تعذّر فتح هذا الملف: التطبيق يفتح فقط الملفات التي ترسلها التطبيقات الأخرى بشكل آمن.';
+
+  @override
+  String get linkBlocked =>
+      'لا يُفتح هذا الرابط: يُسمح فقط بروابط الويب (https) والبريد والهاتف.';
+
+  @override
+  String get linkInsecureTitle => 'رابط غير مشفّر';
+
+  @override
+  String linkInsecureBody(String url) {
+    return 'هذا الرابط يستخدم http بدون تشفير:\n$url\n\nهل تريد فتحه في المتصفح؟';
+  }
 }

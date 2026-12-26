@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
 import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 
@@ -17,6 +19,11 @@ class OcrPack {
   /// Expected SHA-256 of the pinned file.
   final String sha256;
   final int bytes;
+
+  /// Most a download may bring: each pack's size is known exactly, so a
+  /// server that sends more is cut off at once instead of after the hash
+  /// check, before it can fill the storage.
+  int get maxDownloadBytes => bytes + 64 * 1024;
 
   String get fileName => '$code.traineddata';
 
@@ -75,6 +82,10 @@ class OcrPacks {
 
   HttpClient? _client;
 
+  /// Tests point downloads at a local server.
+  @visibleForTesting
+  static Uri Function(OcrPack pack)? urlOverride;
+
   /// Downloads [pack], reporting `(received, total)`. Throws
   /// [OcrPackException] on network errors or a hash mismatch.
   Future<void> download(OcrPack pack, {void Function(int received, int total)? onProgress}) async {
@@ -82,9 +93,10 @@ class OcrPacks {
     final part = File('${file(pack).path}.part');
     final client = _client = HttpClient()..connectionTimeout = const Duration(seconds: 20);
     try {
-      final req = await client.getUrl(pack.url);
+      final req = await client.getUrl(urlOverride?.call(pack) ?? pack.url);
       final res = await req.close();
       if (res.statusCode != 200) throw OcrPackException('HTTP ${res.statusCode}');
+      if (res.contentLength > pack.maxDownloadBytes) throw const OcrPackException('too large');
       final total = res.contentLength > 0 ? res.contentLength : pack.bytes;
       final sink = part.openWrite();
       final digest = _DigestSink();
@@ -92,9 +104,10 @@ class OcrPacks {
       var received = 0;
       try {
         await for (final chunk in res) {
+          received += chunk.length;
+          if (received > pack.maxDownloadBytes) throw const OcrPackException('too large');
           sink.add(chunk);
           hasher.add(chunk);
-          received += chunk.length;
           onProgress?.call(received, total);
         }
       } finally {

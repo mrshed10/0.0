@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
@@ -112,7 +111,7 @@ class _OfficeImportScreenState extends State<OfficeImportScreen> {
     Object? failure;
     final parsed = await runWithProgress<_Parsed?>(context, () async {
       try {
-        final bytes = await File(path).readAsBytes();
+        final bytes = await OoxmlPackage.readFile(path);
         switch (kind) {
           case OfficeKind.docx:
             return _ParsedDoc(await DocxImporter(newId: _newId, saveImage: _saveImage).parse(bytes));
@@ -133,7 +132,7 @@ class _OfficeImportScreenState extends State<OfficeImportScreen> {
     if (parsed == null) {
       await _error(
         failure is OfficeFormatException
-            ? l.officeInvalid
+            ? ((failure as OfficeFormatException).tooLarge ? l.officeTooLarge : l.officeInvalid)
             : friendlyErrorKind(failure!) == ErrorKind.other
             ? l.officeError('$failure')
             : friendlyErrorMessage(l, failure!),

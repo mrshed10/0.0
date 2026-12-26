@@ -1827,5 +1827,18 @@
         "type": "int"
       }
     }
+  },
+  "officeTooLarge": "This file is over the import limit (100 MB), or its compressed content unpacks to an unreasonable size.",
+  "incomingTooLarge": "This file is larger than 1 GB and cannot be opened in the app.",
+  "incomingBlocked": "This file could not be opened: the app only opens files that other apps share securely.",
+  "linkBlocked": "This link is not opened: only web (https), e-mail and phone links are allowed.",
+  "linkInsecureTitle": "Unencrypted link",
+  "linkInsecureBody": "This link uses plain http, without encryption:\n{url}\n\nOpen it in the browser?",
+  "@linkInsecureBody": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
   }
 }

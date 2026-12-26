@@ -31,8 +31,11 @@ android {
     }
 
     // Release signing: create android/key.properties (never commit it) with
-    // storeFile, storePassword, keyAlias, keyPassword. Without it, release
-    // builds fall back to the debug key so they can still be installed for testing.
+    // storeFile, storePassword, keyAlias, keyPassword. Without it a release
+    // build stops with an error, so a debug-signed file is never published
+    // by mistake. For a throwaway test build only, opt in explicitly:
+    //   flutter build apk --release --android-project-arg=allowDebugSigning=true
+    // (or the environment variable ALLOW_DEBUG_SIGNING=true).
     val keystoreProperties = Properties()
     val keystoreFile = rootProject.file("key.properties")
     if (keystoreFile.exists()) keystoreFile.inputStream().use { keystoreProperties.load(it) }
@@ -48,12 +51,33 @@ android {
         }
     }
 
+    val allowDebugSigning = (project.findProperty("allowDebugSigning") as String?)?.toBoolean() == true ||
+        System.getenv("ALLOW_DEBUG_SIGNING")?.toBoolean() == true
+
     buildTypes {
         release {
-            signingConfig = if (keystoreFile.exists()) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
+            signingConfig = when {
+                keystoreFile.exists() -> signingConfigs.getByName("release")
+                allowDebugSigning -> signingConfigs.getByName("debug")
+                else -> null
+            }
+        }
+    }
+
+    // Checked when the build runs, not when Gradle configures the project, so
+    // debug and profile builds (and IDE sync) work without a key.
+    if (!keystoreFile.exists() && !allowDebugSigning) {
+        gradle.taskGraph.whenReady {
+            val release = allTasks.any { t ->
+                t.project == project && t.name.contains("Release") &&
+                    (t.name.startsWith("package") || t.name.startsWith("sign") || t.name.startsWith("bundle") || t.name.startsWith("assemble"))
+            }
+            if (release) {
+                throw GradleException(
+                    "Release signing key missing: create android/key.properties (storeFile, storePassword, " +
+                        "keyAlias, keyPassword). See docs/PLAY_RELEASE.md. For a throwaway test build only, " +
+                        "add --android-project-arg=allowDebugSigning=true (never publish that file)."
+                )
             }
         }
     }

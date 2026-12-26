@@ -71,7 +71,7 @@ Future<void> editTextDirectly(BuildContext context, LibraryItem item) async {
     try {
       return await reader.fromBytes(
         item.kind,
-        item.isPdf ? Uint8List(0) : await File(item.path).readAsBytes(),
+        item.isPdf ? Uint8List(0) : await OoxmlPackage.readFile(item.path),
         pdfPath: item.path,
         password: password,
       );
@@ -85,7 +85,7 @@ Future<void> editTextDirectly(BuildContext context, LibraryItem item) async {
     showSnack(
       context,
       failure is OfficeFormatException
-          ? l.officeInvalid
+          ? ((failure as OfficeFormatException).tooLarge ? l.officeTooLarge : l.officeInvalid)
           : friendlyErrorKind(failure!) == ErrorKind.other
           ? l.officeError('$failure')
           : friendlyErrorMessage(l, failure!),

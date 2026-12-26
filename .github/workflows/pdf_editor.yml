@@ -33,10 +33,13 @@ jobs:
         run: flutter analyze
       - name: Unit tests
         run: flutter test
-      - name: Build APKs (per ABI) and App Bundle
+      # CI has no upload key: these are test builds, signed with the debug
+      # key on purpose (never publish them). A real release is built where
+      # android/key.properties exists, and fails without it.
+      - name: Build APKs (per ABI) and App Bundle (test-signed)
         run: |
-          flutter build apk --release --split-per-abi
-          flutter build appbundle --release
+          flutter build apk --release --split-per-abi --android-project-arg=allowDebugSigning=true
+          flutter build appbundle --release --android-project-arg=allowDebugSigning=true
       - uses: actions/upload-artifact@v4
         with:
           name: arabic-pdf-editor-release

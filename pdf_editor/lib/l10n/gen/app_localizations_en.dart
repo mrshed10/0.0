@@ -3956,4 +3956,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String noteDocxTurned(int n) {
     return '$n turned pictures or tables, placed upright';
   }
+
+  @override
+  String get officeTooLarge =>
+      'This file is over the import limit (100 MB), or its compressed content unpacks to an unreasonable size.';
+
+  @override
+  String get incomingTooLarge =>
+      'This file is larger than 1 GB and cannot be opened in the app.';
+
+  @override
+  String get incomingBlocked =>
+      'This file could not be opened: the app only opens files that other apps share securely.';
+
+  @override
+  String get linkBlocked =>
+      'This link is not opened: only web (https), e-mail and phone links are allowed.';
+
+  @override
+  String get linkInsecureTitle => 'Unencrypted link';
+
+  @override
+  String linkInsecureBody(String url) {
+    return 'This link uses plain http, without encryption:\n$url\n\nOpen it in the browser?';
+  }
 }

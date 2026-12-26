@@ -7402,6 +7402,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{n} turned pictures or tables, placed upright'**
   String noteDocxTurned(int n);
+
+  /// No description provided for @officeTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is over the import limit (100 MB), or its compressed content unpacks to an unreasonable size.'**
+  String get officeTooLarge;
+
+  /// No description provided for @incomingTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is larger than 1 GB and cannot be opened in the app.'**
+  String get incomingTooLarge;
+
+  /// No description provided for @incomingBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'This file could not be opened: the app only opens files that other apps share securely.'**
+  String get incomingBlocked;
+
+  /// No description provided for @linkBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'This link is not opened: only web (https), e-mail and phone links are allowed.'**
+  String get linkBlocked;
+
+  /// No description provided for @linkInsecureTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unencrypted link'**
+  String get linkInsecureTitle;
+
+  /// No description provided for @linkInsecureBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This link uses plain http, without encryption:\n{url}\n\nOpen it in the browser?'**
+  String linkInsecureBody(String url);
 }
 
 class _AppLocalizationsDelegate

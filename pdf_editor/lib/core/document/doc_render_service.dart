@@ -108,7 +108,8 @@ class DocRenderService {
   static Map<String, Object?> _run(RunStyle st, String text, BlockStyle bs, PageSetup s) {
     final fm = FontManager.instance;
     final (path, synth) = fm.resolvePath(fm.byId(st.fontId ?? s.fontId), st.bold || bs.bold);
-    final link = st.link != null;
+    final target = st.link == null ? null : normalizeLink(st.link!);
+    final link = target != null;
     return {
       'text': text,
       'fontPath': path,
@@ -121,14 +122,31 @@ class DocRenderService {
       if (st.highlight != null) 'highlight': st.highlight!.toARGB32(),
       if (st.script != TextScript.normal) 'script': st.script.name,
       if (st.note != null) ...{'script': 'sup', 'note': st.note},
-      if (link) 'link': normalizeLink(st.link!),
+      'link': ?target,
     };
   }
 
+  /// Schemes a link may use.
+  static const linkSchemes = {'https', 'http', 'mailto', 'tel'};
+
+  /// Schemes opened straight away from the editor; anything else allowed
+  /// (plain http) asks first.
+  static const directLinkSchemes = {'https', 'mailto', 'tel'};
+
   /// "example.com" → "https://example.com"; e-mail and phone get their scheme.
-  static String normalizeLink(String raw) {
+  ///
+  /// Links come from imported Word files too, so anything but a web,
+  /// e-mail or phone link (javascript:, file:, intent:, content:…) gives
+  /// null: it is neither opened nor written into an exported file.
+  static String? normalizeLink(String raw) {
     final t = raw.trim();
-    if (RegExp(r'^[a-zA-Z][a-zA-Z0-9+.-]*:').hasMatch(t)) return t;
+    if (t.isEmpty) return null;
+    final scheme = RegExp(r'^([a-zA-Z][a-zA-Z0-9+.-]*):').firstMatch(t)?.group(1)?.toLowerCase();
+    if (scheme != null) {
+      if (linkSchemes.contains(scheme)) return t;
+      // "example.com:8080/x" is a host and a port, not a scheme.
+      if (!RegExp(r'^[a-zA-Z0-9.-]+:\d+(/|$)').hasMatch(t)) return null;
+    }
     if (RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(t)) return 'mailto:$t';
     if (RegExp(r'^\+?[0-9 ()-]{6,}$').hasMatch(t)) return 'tel:${t.replaceAll(RegExp(r'[ ()-]'), '')}';
     return 'https://$t';
@@ -779,12 +797,11 @@ class DocRenderService {
       }
       for (final r in b.runs) {
         final u = r.style.link;
-        if (u != null && result != null) {
+        final target = u == null ? null : normalizeLink(u);
+        if (target != null && result != null) {
           page.annotations.add(
-            sf.PdfUriAnnotation(
-              bounds: Rect.fromLTWH(x, result.bounds.top, width, result.bounds.height),
-              uri: normalizeLink(u),
-            )..border.width = 0,
+            sf.PdfUriAnnotation(bounds: Rect.fromLTWH(x, result.bounds.top, width, result.bounds.height), uri: target)
+              ..border.width = 0,
           );
           break;
         }

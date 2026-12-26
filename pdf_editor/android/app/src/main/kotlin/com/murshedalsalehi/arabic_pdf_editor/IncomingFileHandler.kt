@@ -13,6 +13,12 @@ import java.util.concurrent.Executors
  * Receives PDF and Office (docx/xlsx/pptx) files opened from other apps
  * ("Open with" / "Share to") and copies them into the app cache so the Dart
  * side gets a plain file path with the right extension.
+ *
+ * The activity is exported, so any app can send it an explicit intent with
+ * any URI, whatever the manifest's filters say. Only content:// URIs of
+ * other apps are read: a file:// URI or one of this app's own providers
+ * could otherwise make it open (and then let the user share) its own
+ * private files. Copies stop at [MAX_BYTES].
  */
 class IncomingFileHandler(private val context: Context, private val channel: MethodChannel) :
     MethodChannel.MethodCallHandler {
@@ -89,27 +95,73 @@ class IncomingFileHandler(private val context: Context, private val channel: Met
         return "pdf"
     }
 
-    private fun copyToCache(uri: Uri): String? = try {
-        val dir = File(context.cacheDir, "incoming").apply { mkdirs() }
-        val name = displayName(uri)
-        val tmp = File(dir, "incoming.part")
-        context.contentResolver.openInputStream(uri)?.use { input ->
-            tmp.outputStream().use { input.copyTo(it) }
+    /** Null when [uri] may be read, else the reason it is refused. */
+    private fun refusal(uri: Uri): String? {
+        if (uri.scheme?.lowercase() != "content") return REJECT_BLOCKED
+        val authority = uri.authority?.lowercase() ?: return REJECT_BLOCKED
+        val own = context.packageName.lowercase()
+        if (authority == own || authority.startsWith("$own.")) return REJECT_BLOCKED
+        return null
+    }
+
+    private fun declaredSize(uri: Uri): Long? = try {
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { c ->
+            if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else null
         }
-        val ext = extensionFor(uri, name, tmp)
-        val base = if (name.substringAfterLast('.', "").lowercase() == ext) name else "$name.$ext"
-        val out = File(dir, base)
-        out.delete()
-        if (!tmp.renameTo(out)) throw IllegalStateException("rename failed")
-        out.absolutePath
     } catch (_: Exception) {
-        File(context.cacheDir, "incoming/incoming.part").delete()
         null
     }
 
-    private companion object {
-        val known = setOf("pdf", "docx", "xlsx", "pptx")
-        val mimeToExt = mapOf(
+    /** Path of the copy, or `rejected:<reason>` (see [REJECT_BLOCKED], [REJECT_TOO_LARGE]), or null on failure. */
+    private fun copyToCache(uri: Uri): String? {
+        refusal(uri)?.let { return "rejected:$it" }
+        if ((declaredSize(uri) ?: 0L) > MAX_BYTES) return "rejected:$REJECT_TOO_LARGE"
+        try {
+            val dir = File(context.cacheDir, "incoming").apply { mkdirs() }
+            val name = displayName(uri)
+            val tmp = File(dir, "incoming.part")
+            var tooLarge = false
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                tmp.outputStream().use { out ->
+                    // The declared size can lie or be missing: count as it comes.
+                    val buf = ByteArray(64 * 1024)
+                    var total = 0L
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n < 0) break
+                        total += n
+                        if (total > MAX_BYTES) {
+                            tooLarge = true
+                            break
+                        }
+                        out.write(buf, 0, n)
+                    }
+                }
+            }
+            if (tooLarge) {
+                tmp.delete()
+                return "rejected:$REJECT_TOO_LARGE"
+            }
+            val ext = extensionFor(uri, name, tmp)
+            val base = if (name.substringAfterLast('.', "").lowercase() == ext) name else "$name.$ext"
+            val out = File(dir, base)
+            out.delete()
+            if (!tmp.renameTo(out)) throw IllegalStateException("rename failed")
+            return out.absolutePath
+        } catch (_: Exception) {
+            File(context.cacheDir, "incoming/incoming.part").delete()
+            return null
+        }
+    }
+
+    companion object {
+        /** Largest file accepted from another app (1 GB). */
+        const val MAX_BYTES = 1024L * 1024 * 1024
+        const val REJECT_BLOCKED = "blocked"
+        const val REJECT_TOO_LARGE = "tooLarge"
+
+        private val known = setOf("pdf", "docx", "xlsx", "pptx")
+        private val mimeToExt = mapOf(
             "application/pdf" to "pdf",
             "application/vnd.openxmlformats-officedocument.wordprocessingml.document" to "docx",
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" to "xlsx",

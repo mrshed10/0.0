@@ -309,7 +309,8 @@ class DocExport {
       if (st.script == TextScript.sup) t = '<sup>$t</sup>';
       if (st.script == TextScript.sub) t = '<sub>$t</sub>';
       if (css.isNotEmpty) t = '<span style="${css.join(';')}">$t</span>';
-      if (st.link != null) t = '<a href="${_esc(DocRenderService.normalizeLink(st.link!))}">$t</a>';
+      final href = st.link == null ? null : DocRenderService.normalizeLink(st.link!);
+      if (href != null) t = '<a href="${_esc(href)}">$t</a>';
       b.write(t);
     }
     return b.toString();
@@ -335,8 +336,9 @@ class DocExport {
     final marks = DocRenderService.noteMarks(doc);
     final noteIds = {for (final (i, id) in marks.keys.indexed) id: i + 1};
     final links = <String, String>{};
-    String linkId(String url) {
+    String? linkId(String url) {
       final target = DocRenderService.normalizeLink(url);
+      if (target == null) return null;
       return links.putIfAbsent(target, () => 'rIdLink${links.length + 1}');
     }
 

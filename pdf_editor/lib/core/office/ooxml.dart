@@ -1,7 +1,9 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path/path.dart' as p;
 import 'package:xml/xml.dart';
 
@@ -10,6 +12,10 @@ import 'package:xml/xml.dart';
 class OfficeFormatException implements Exception {
   const OfficeFormatException(this.message);
   final String message;
+
+  /// Refused by the size limits (see [OoxmlPackage]), not damaged.
+  bool get tooLarge => const {'file too large', 'part too large', 'too many parts'}.contains(message);
+
   @override
   String toString() => message;
 }
@@ -41,18 +47,61 @@ extension OoxmlElement on XmlElement {
 }
 
 /// A zipped Office package.
+///
+/// Office files come from anywhere ("Open with", mail, downloads), so a
+/// small file that unpacks to gigabytes (a zip bomb) must fail cleanly
+/// instead of running the device out of memory. The zip reader never
+/// inflates an entry past the size its directory declares, so checking the
+/// declared sizes before reading anything bounds what can be unpacked.
 class OoxmlPackage {
   OoxmlPackage._(this._zip);
 
+  /// Largest Office file accepted.
+  static const maxFileBytes = 100 * 1024 * 1024;
+
+  /// Largest single part once unpacked.
+  static const maxEntryBytes = 200 * 1024 * 1024;
+
+  /// All parts together once unpacked.
+  static const maxTotalBytes = 500 * 1024 * 1024;
+
+  /// Most parts in one package (real files have tens to a few thousand).
+  static const maxEntries = 10000;
+
+  /// Reads an Office file, refusing one larger than [maxFileBytes] before
+  /// loading it.
+  static Future<Uint8List> readFile(String path) async {
+    final f = File(path);
+    if (await f.length() > maxFileBytes) throw const OfficeFormatException('file too large');
+    return f.readAsBytes();
+  }
+
   factory OoxmlPackage.decode(Uint8List bytes) {
+    if (bytes.length > maxFileBytes) throw const OfficeFormatException('file too large');
     // Zip local header "PK\x03\x04"; OLE2 (legacy binary Office) starts D0 CF.
     if (bytes.length < 4 || bytes[0] != 0x50 || bytes[1] != 0x4B) {
       throw const OfficeFormatException('not an Office Open XML file');
     }
+    final Archive zip;
     try {
-      return OoxmlPackage._(ZipDecoder().decodeBytes(bytes));
+      zip = ZipDecoder().decodeBytes(bytes);
     } catch (_) {
       throw const OfficeFormatException('damaged file');
+    }
+    checkLimits(zip);
+    return OoxmlPackage._(zip);
+  }
+
+  /// Throws when [zip] has too many parts or unpacks too large.
+  @visibleForTesting
+  static void checkLimits(Archive zip) {
+    if (zip.length > maxEntries) throw const OfficeFormatException('too many parts');
+    var total = 0;
+    for (final f in zip) {
+      final size = f.size;
+      if (size < 0 || size > maxEntryBytes) throw const OfficeFormatException('part too large');
+      total += size;
+      if (total > maxTotalBytes) throw const OfficeFormatException('file too large');
     }
   }
 

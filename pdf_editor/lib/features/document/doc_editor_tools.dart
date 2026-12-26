@@ -429,7 +429,32 @@ extension _DocTools on _DocEditorScreenState {
   Future<void> _openLink() async {
     final link = _activeCtrl?.currentStyle.link;
     if (link == null) return;
-    final ok = await launchUrl(Uri.parse(DocRenderService.normalizeLink(link)), mode: LaunchMode.externalApplication);
+    final target = DocRenderService.normalizeLink(link);
+    final uri = target == null ? null : Uri.tryParse(target);
+    if (uri == null) {
+      showSnack(context, _l.linkBlocked);
+      return;
+    }
+    // Plain http is not encrypted: say so before leaving the app.
+    if (!DocRenderService.directLinkSchemes.contains(uri.scheme.toLowerCase())) {
+      final go = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: Text(_l.linkInsecureTitle),
+          content: Text(_l.linkInsecureBody(target!)),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: Text(_l.actionCancel)),
+            FilledButton(
+              key: const ValueKey('link-insecure-open'),
+              onPressed: () => Navigator.pop(c, true),
+              child: Text(_l.openLink),
+            ),
+          ],
+        ),
+      );
+      if (go != true || !mounted) return;
+    }
+    final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!ok && mounted) showSnack(context, _l.linkOpenFailed);
   }
 

@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:file_picker/file_picker.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
@@ -57,7 +55,7 @@ class SheetsScreen extends StatelessWidget {
     Object? failure;
     final book = await runWithProgress<Workbook?>(context, () async {
       try {
-        final bytes = await File(path).readAsBytes();
+        final bytes = await OoxmlPackage.readFile(path);
         final title = name.replaceFirst(RegExp(r'\.xlsx$', caseSensitive: false), '');
         final b = SheetXlsx.read(bytes, id: saved?.id ?? repo.newId(), title: title, truncated: () => cut = true)
           ..source = path;
@@ -72,7 +70,9 @@ class SheetsScreen extends StatelessWidget {
     if (book == null) {
       showSnack(
         context,
-        failure is OfficeFormatException ? l.officeLegacy : friendlyErrorMessage(l, failure ?? StateError('')),
+        failure is OfficeFormatException
+            ? ((failure as OfficeFormatException).tooLarge ? l.officeTooLarge : l.officeLegacy)
+            : friendlyErrorMessage(l, failure ?? StateError('')),
       );
       return;
     }

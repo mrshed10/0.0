@@ -60,7 +60,7 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
-  StreamSubscription<String>? _sub;
+  StreamSubscription<IncomingEvent>? _sub;
 
   @override
   void initState() {
@@ -68,8 +68,8 @@ class _HomeShellState extends State<HomeShell> {
     IncomingFiles.listen();
     _sub = IncomingFiles.stream.listen(_openIncoming);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      final path = await IncomingFiles.initialFile();
-      if (path != null) _openIncoming(path);
+      final event = await IncomingFiles.initialFile();
+      if (event != null) _openIncoming(event);
     });
   }
 
@@ -79,7 +79,19 @@ class _HomeShellState extends State<HomeShell> {
     super.dispose();
   }
 
-  Future<void> _openIncoming(String path) async {
+  Future<void> _openIncoming(IncomingEvent event) async {
+    final String path;
+    switch (event) {
+      case IncomingRejected(:final reason):
+        final ctx = navigatorKey.currentContext;
+        if (ctx != null && ctx.mounted) {
+          final l = AppLocalizations.of(ctx);
+          showSnack(ctx, reason == IncomingRejection.tooLarge ? l.incomingTooLarge : l.incomingBlocked);
+        }
+        return;
+      case IncomingFile(path: final p):
+        path = p;
+    }
     final repo = context.read<LibraryRepository>();
     final LibraryItem item;
     try {

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:archive/archive_io.dart';
 import 'package:flutter/foundation.dart';
@@ -41,6 +42,33 @@ class BackupService {
 
   /// Hive's folder (Hive.initFlutter('arabic_pdf_db') → documents/arabic_pdf_db).
   static const hiveDirName = 'arabic_pdf_db';
+
+  /// Most files one backup may hold.
+  static const maxEntries = 100000;
+
+  /// Ceiling on what a backup may unpack to, whatever its own size.
+  static const maxTotalBytes = 20 * 1024 * 1024 * 1024;
+
+  /// What a backup may unpack to beyond its own size. Pictures and PDFs are
+  /// stored as they are and only the database is compressed, so a real
+  /// backup unpacks to little more than its size; a zip bomb (tiny file,
+  /// gigabytes inside) is refused before anything is written.
+  static int allowedUnpacked(int zipBytes) => math.min(maxTotalBytes, zipBytes * 10 + 256 * 1024 * 1024);
+
+  /// Throws when [archive] holds too many files or unpacks too large. The
+  /// zip reader never inflates an entry past its declared size, so the
+  /// declared sizes bound what restoring writes.
+  @visibleForTesting
+  static void checkLimits(Archive archive, int zipBytes) {
+    if (archive.length > maxEntries) throw const BackupException('too many files');
+    final allowed = allowedUnpacked(zipBytes);
+    var total = 0;
+    for (final f in archive) {
+      if (f.size < 0) throw const BackupException('bad entry size');
+      total += f.size;
+      if (total > allowed) throw const BackupException('too large');
+    }
+  }
 
   AppPaths get _paths => AppPaths.instance;
 
@@ -135,6 +163,7 @@ class BackupService {
       }
       if (map['app'] != appId) throw const BackupException('not a backup of this app');
       if ((map['format'] as num? ?? 99) > format) throw const BackupException('backup from a newer version');
+      checkLimits(archive, zipFile.lengthSync());
       return BackupInfo(
         created: DateTime.tryParse('${map['created']}') ?? DateTime.now(),
         files: (map['files'] as num?)?.toInt() ?? 0,
@@ -168,6 +197,7 @@ class BackupService {
       Map<String, dynamic>? manifest;
       try {
         final archive = ZipDecoder().decodeStream(input);
+        checkLimits(archive, _pending.lengthSync());
         for (final f in archive) {
           if (!f.isFile) continue;
           if (f.name == manifestName) {
